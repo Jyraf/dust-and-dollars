@@ -1,0 +1,348 @@
+import { create } from 'zustand'
+import type { EventId } from '../content/events'
+import { checkAchievements } from '../core/engine/achievements'
+import {
+  buyBuilding,
+  buyEquipment,
+  clickBandit,
+  clickBilly,
+  debugAddDollars,
+  debugMaxEquipment,
+  debugRevealAll,
+  markDebugOpened,
+  setBuyMode,
+  unlockDebug,
+  updateSettings,
+} from '../core/engine/actions'
+import { checkKidnappings, kidnap } from '../core/engine/allies'
+import { resolveBossDuel, resolveRescue, type DuelOutcome } from '../core/engine/duels'
+import {
+  advanceEvents,
+  catchEvent,
+  catchTumbleweed,
+  clearEvent,
+  clearTumbleweed,
+  createEvents,
+  spawnEvent,
+  spawnTumbleweed,
+  type EventsState,
+} from '../core/engine/events'
+import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
+import { buyNode, foundTown } from '../core/engine/prestige'
+import { tick } from '../core/engine/tick'
+import { eventDurationMultiplier, eventFrequencyMultiplier } from '../core/formulas/modifiers'
+import { Decimal } from '../core/numbers/decimal'
+import { setDefaultNumberStyle } from '../core/numbers/format'
+import { createRng } from '../core/rng'
+import { exportSave } from '../core/save/codec'
+import type { LoadedSave } from '../core/save/serialize'
+import { claimSave, clearSave, ownsSave, readSave, stashSave, STASH_KEY, takeStash, writeSave, type KeyValueStore } from '../core/save/storage'
+import { createInitialState } from '../core/state/initialState'
+import type { BuyMode, GameState, Settings } from '../core/state/types'
+import { useUi } from './uiStore'
+
+/** Ce que l'interface a besoin de savoir après un tir, pour ses effets visuels. */
+export interface ShotFeedback {
+  crit: boolean
+  killed: boolean
+  bounty: Decimal
+  level: number
+}
+
+interface GameStore {
+  game: GameState
+  /** Multiplicateur de vitesse (debug). */
+  speed: number
+  /** Événements à l'écran et délais (non sauvegardés). */
+  events: EventsState
+  /** Pendant un duel, le planificateur d'événements est en pause. */
+  eventsPaused: boolean
+  setEventsPaused: (paused: boolean) => void
+  advance: (dtMs: number, visible: boolean) => void
+  /** Rattrape un trou anormal (veille, onglet figé) alors que le jeu était ouvert. */
+  catchUp: (gapMs: number) => void
+  /** Gains d'une absence, affichés jusqu'à ce que le joueur ferme la fenêtre de retour. */
+  offlineReport: OfflineReport | null
+  dismissOfflineReport: () => void
+  debugOffline: (hours: number) => void
+  /** Attrape l'événement à l'écran ; renvoie le gain en dollars, s'il y en a un. */
+  catchEvent: () => { id: EventId; gain: Decimal | null } | null
+  dismissEvent: () => void
+  catchTumbleweed: () => Decimal | null
+  resolveBossDuel: (outcome: DuelOutcome, bossId: string) => Decimal
+  resolveRescue: (allyId: string, outcome: DuelOutcome) => void
+  debugSpawnEvent: (id: EventId) => void
+  debugSpawnTumbleweed: () => void
+  debugKidnap: (allyId: string) => void
+  shoot: () => ShotFeedback
+  buy: (buildingId: string) => void
+  buyEquipment: (slotId: string) => void
+  foundTown: () => void
+  buyNode: (nodeId: string) => void
+  clickBilly: () => void
+  markDebugOpened: () => void
+  setBuyMode: (mode: BuyMode) => void
+  save: () => void
+  /** Le jeu a été ouvert dans un autre onglet : celui-ci s'arrête et n'écrit plus. */
+  takenOver: boolean
+  checkOwnership: () => boolean
+  debugMultiplyDollars: (factor: number) => void
+  exportSave: () => string
+  /** Remplace la partie par une partie importée (déjà validée) ; l'ancienne est mise de côté. */
+  importSave: (loaded: LoadedSave) => boolean
+  canUndoImport: () => boolean
+  undoImport: () => void
+  updateSettings: (patch: Partial<Settings>) => void
+  debugRevealAll: () => void
+  debugMaxEquipment: () => void
+  debugAddDollars: (amount: Decimal | number) => void
+  debugAddIngots: (amount: number) => void
+  setSpeed: (speed: number) => void
+  unlockDebug: () => void
+  resetAll: () => void
+}
+
+const rng = createRng((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0)
+
+/**
+ * En développement, `?slot=nom` dans l'URL utilise un emplacement de sauvegarde séparé
+ * (pour tester sans toucher à la vraie partie).
+ */
+function devSlot(): string | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null
+  const slot = new URLSearchParams(window.location.search).get('slot')
+  return slot && /^[\w-]{1,32}$/.test(slot) ? slot : null
+}
+
+function storage(): KeyValueStore | null {
+  try {
+    if (typeof window === 'undefined') return null
+    const local = window.localStorage
+    const slot = devSlot()
+    if (!slot) return local
+    const prefixed = (key: string) => `${key}:slot-${slot}`
+    return {
+      getItem: (key) => local.getItem(prefixed(key)),
+      setItem: (key, value) => local.setItem(prefixed(key), value),
+      removeItem: (key) => local.removeItem(prefixed(key)),
+    }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Toute modification de l'état passe par ici : on vérifie enlèvements et succès, et on notifie l'interface.
+ * Les notifications sont différées, pour ne pas modifier un autre store pendant un `set`.
+ */
+function commit(game: GameState): GameState {
+  const { state: checked, kidnapped } = checkKidnappings(game)
+  if (kidnapped.length > 0) queueMicrotask(() => useUi.getState().pushKidnappings(kidnapped))
+  const { state, unlocked } = checkAchievements(checked, Date.now())
+  if (unlocked.length > 0) queueMicrotask(() => useUi.getState().pushAchievements(unlocked))
+  return state
+}
+
+/** Propre à chaque chargement de page. */
+const instanceId = `${Date.now()}-${Math.random()}`
+
+function loadOrCreate(): { game: GameState; offlineReport: OfflineReport | null } {
+  const now = Date.now()
+  const store = storage()
+  if (store) claimSave(store, instanceId)
+  const loaded = store ? readSave(store, now, rng) : null
+  if (!loaded) return { game: commit(createInitialState(now, rng)), offlineReport: null }
+  const { state, report } = applyOffline(loaded.state, now - loaded.savedAt)
+  // Une ancienne sauvegarde obtient d'emblée les succès déjà mérités.
+  return { game: commit(state), offlineReport: report }
+}
+
+export const useGame = create<GameStore>((set, get) => ({
+  ...loadOrCreate(),
+  speed: 1,
+  events: createEvents(rng),
+  eventsPaused: false,
+  setEventsPaused: (eventsPaused) => set({ eventsPaused }),
+
+  advance: (dtMs, visible) =>
+    set((s) => ({
+      game: commit(tick(s.game, dtMs)),
+      events: s.eventsPaused
+        ? s.events
+        : advanceEvents(
+            s.events,
+            {
+              gameMs: dtMs,
+              realMs: dtMs / s.speed,
+              frequency: eventFrequencyMultiplier(s.game),
+              duration: eventDurationMultiplier(s.game),
+              visible,
+            },
+            rng,
+          ),
+    })),
+
+  catchUp: (gapMs) =>
+    set((s) => {
+      const { state, report } = catchUp(s.game, gapMs)
+      return { game: commit(state), offlineReport: mergeReports(s.offlineReport, report) }
+    }),
+
+  dismissOfflineReport: () => set({ offlineReport: null }),
+
+  debugOffline: (hours) =>
+    set((s) => {
+      const { state, report } = applyOffline(s.game, hours * 3_600_000)
+      return { game: commit(state), offlineReport: mergeReports(s.offlineReport, report) }
+    }),
+
+  catchEvent: () => {
+    const { active } = get().events
+    if (!active) return null
+    const result = catchEvent(get().game, active.id)
+    set((s) => ({ game: commit(result.state), events: clearEvent(s.events, rng) }))
+    return { id: active.id, gain: result.gain }
+  },
+
+  dismissEvent: () => set((s) => ({ events: clearEvent(s.events, rng) })),
+
+  catchTumbleweed: () => {
+    if (!get().events.tumbleweed) return null
+    const result = catchTumbleweed(get().game)
+    set((s) => ({ game: commit(result.state), events: clearTumbleweed(s.events, rng) }))
+    return result.gain
+  },
+
+  resolveBossDuel: (outcome, bossId) => {
+    const before = get().game
+    const result = resolveBossDuel(before, outcome, bossId)
+    set({ game: commit(result.state) })
+    if (outcome.type === 'win' && !before.permanent.bosses[bossId]) useUi.getState().pushPoster(bossId)
+    return result.gain
+  },
+
+  resolveRescue: (allyId, outcome) => set((s) => ({ game: commit(resolveRescue(s.game, allyId, outcome)) })),
+
+  debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),
+  debugSpawnTumbleweed: () => set((s) => ({ events: spawnTumbleweed(s.events, rng) })),
+  // Le debug lève aussi la limite d'un sauvetage par ville, pour pouvoir enchaîner les niveaux.
+  debugKidnap: (allyId) =>
+    set((s) => {
+      const run = { ...s.game.run, rescued: { ...s.game.run.rescued, [allyId]: 0 } }
+      const game = kidnap({ ...s.game, run }, allyId)
+      queueMicrotask(() => useUi.getState().pushKidnappings([allyId]))
+      return { game: commit(game) }
+    }),
+
+  shoot: () => {
+    const result = clickBandit(get().game, rng)
+    set({ game: commit(result.state) })
+    return { crit: result.crit, killed: result.killed, bounty: result.bounty, level: result.level }
+  },
+
+  buy: (buildingId) => set((s) => ({ game: commit(buyBuilding(s.game, buildingId, s.game.permanent.settings.buyMode)) })),
+
+  buyEquipment: (slotId) => set((s) => ({ game: commit(buyEquipment(s.game, slotId)) })),
+
+  foundTown: () => {
+    const before = get().game
+    // Pas de déménagement au milieu d'un duel.
+    if (get().eventsPaused) return
+    const next = foundTown(before, Date.now(), rng)
+    if (next === before) return
+    set({ game: commit(next), events: createEvents(rng) })
+    useUi.getState().pushTown(next.layer1.townName)
+    get().save()
+  },
+
+  buyNode: (nodeId) => {
+    set((s) => ({ game: commit(buyNode(s.game, nodeId)) }))
+    get().save()
+  },
+
+  clickBilly: () => set((s) => ({ game: commit(clickBilly(s.game)) })),
+
+  markDebugOpened: () => set((s) => ({ game: commit(markDebugOpened(s.game)) })),
+
+  setBuyMode: (mode) => set((s) => ({ game: setBuyMode(s.game, mode) })),
+
+  takenOver: false,
+
+  checkOwnership: () => {
+    const store = storage()
+    const owned = !store || ownsSave(store, instanceId)
+    if (owned === get().takenOver) set({ takenOver: !owned })
+    return owned
+  },
+
+  save: () => {
+    const store = storage()
+    if (store && get().checkOwnership()) writeSave(store, get().game, Date.now())
+  },
+
+  exportSave: () => exportSave(get().game, Date.now()),
+
+  importSave: (loaded) => {
+    const store = storage()
+    // Ni pendant un duel, ni si un autre onglet a la main.
+    if (get().eventsPaused || !get().checkOwnership()) return false
+    get().save()
+    if (store) stashSave(store)
+    const { state, report } = applyOffline(loaded.state, Date.now() - loaded.savedAt)
+    set({ game: commit(state), speed: 1, events: createEvents(rng), offlineReport: report })
+    get().save()
+    return true
+  },
+
+  canUndoImport: () => storage()?.getItem(STASH_KEY) != null,
+
+  undoImport: () => {
+    const store = storage()
+    if (!store || get().eventsPaused || !get().checkOwnership()) return
+    const loaded = takeStash(store, Date.now(), rng)
+    if (!loaded) return
+    set({ game: commit(loaded.state), speed: 1, events: createEvents(rng), offlineReport: null })
+    get().save()
+  },
+
+  updateSettings: (patch) => {
+    set((s) => ({ game: updateSettings(s.game, patch) }))
+    get().save()
+  },
+
+  debugRevealAll: () => set((s) => ({ game: commit(debugRevealAll(s.game)) })),
+  debugMaxEquipment: () => set((s) => ({ game: commit(debugMaxEquipment(s.game)) })),
+
+  debugMultiplyDollars: (factor) =>
+    set((s) => {
+      const current = s.game.run.dollars
+      const amount = Decimal.max(1000, current.mul(factor - 1))
+      return { game: commit(debugAddDollars(s.game, amount)) }
+    }),
+
+  debugAddDollars: (amount) => set((s) => ({ game: commit(debugAddDollars(s.game, new Decimal(amount))) })),
+
+  // Ajoutés à la bourse seulement : le calcul du prochain gain n'est pas faussé.
+  debugAddIngots: (amount) =>
+    set((s) => ({ game: { ...s.game, layer1: { ...s.game.layer1, ingots: s.game.layer1.ingots.add(amount) } } })),
+
+  setSpeed: (speed) => set({ speed }),
+
+  unlockDebug: () => set((s) => ({ game: unlockDebug(s.game) })),
+
+  resetAll: () => {
+    const store = storage()
+    if (store && !get().checkOwnership()) return
+    if (store) clearSave(store)
+    // Les préférences d'affichage ne font pas partie de la progression.
+    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight } = get().game.permanent.settings
+    const game = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight })
+    set({ game, speed: 1, events: createEvents(rng), offlineReport: null })
+  },
+}))
+
+// Abonné avant tout composant : le style des nombres est à jour quand l'interface se redessine.
+setDefaultNumberStyle(useGame.getState().game.permanent.settings.numberStyle)
+useGame.subscribe((s) => setDefaultNumberStyle(s.game.permanent.settings.numberStyle))
+
+export const isDebugEnabled = (game: GameState): boolean => import.meta.env.DEV || game.permanent.settings.debugUnlocked

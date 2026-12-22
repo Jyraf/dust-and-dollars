@@ -1,0 +1,76 @@
+import { useEffect } from 'react'
+import { ACHIEVEMENTS_BY_ID } from '../../content/achievements'
+import { Sprite } from '../../assets/sprites'
+import { allyLevel } from '../../core/formulas/modifiers'
+import { t } from '../../i18n'
+import { useGame } from '../../store/gameStore'
+import { useUi, type Toast } from '../../store/uiStore'
+import { achievementName } from './text'
+
+/** Durée d'affichage d'une notification de succès (GDD §8.1). */
+const TOAST_MS = 4000
+
+/** Notifications en bas de l'écran. Un clic ouvre l'onglet concerné (Succès ou Alliés). */
+export function Toasts() {
+  const toasts = useUi((s) => s.toasts)
+  return (
+    <div className="pointer-events-none fixed bottom-8 right-[30%] z-40 flex flex-col items-end gap-1.5 max-sm:inset-x-0 max-sm:items-center" aria-live="polite">
+      {toasts.map((toast) => (
+        <ToastItem key={toast.id} toast={toast} />
+      ))}
+    </div>
+  )
+}
+
+function achievementLabel(toast: Toast): string {
+  const def = toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
+  return def ? achievementName(def) : t('achievements.more', { count: toast.more ?? 0 })
+}
+
+function kidnappingLabel(toast: Toast): string {
+  if (!toast.refId) return t('allies.kidnappedMore', { count: toast.more ?? 0 })
+  const again = allyLevel(useGame.getState().game, toast.refId) > 0
+  return t(again ? 'allies.kidnappedLabel' : 'allies.kidnappedFirst', { name: t(`allies.${toast.refId}.name`) })
+}
+
+function ToastItem({ toast }: { toast: Toast }) {
+  const dismiss = useUi((s) => s.dismissToast)
+  useEffect(() => {
+    const timer = window.setTimeout(() => dismiss(toast.id), TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [toast.id, dismiss])
+
+  const kidnapping = toast.kind === 'kidnapping'
+  const town = toast.kind === 'town'
+  const poster = toast.kind === 'poster'
+  const label = poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        dismiss(toast.id)
+        const ui = useUi.getState()
+        if (town) return
+        if (poster) {
+          if (ui.panel !== 'wall') ui.togglePanel('wall')
+        } else if (kidnapping) ui.setTab('allies')
+        else if (ui.panel !== 'achievements') ui.togglePanel('achievements')
+      }}
+      className={`fx-pop-in pointer-events-auto flex items-center gap-2 rounded border-2 px-3 py-1.5 text-paper shadow-[3px_3px_0_rgba(59,36,22,0.6)] hover:brightness-110 ${
+        kidnapping ? 'border-paper bg-wanted' : 'border-gold bg-wood'
+      }`}
+    >
+      {kidnapping && toast.refId ? (
+        <Sprite id={`ally.${toast.refId}.tied`} className="w-8" />
+      ) : (
+        <span className="text-xl text-gold">{kidnapping ? '!' : '★'}</span>
+      )}
+      <span className="text-left leading-tight">
+        <span className="block text-[10px] uppercase tracking-wider text-sun">
+          {t(poster ? 'wall.newPoster' : town ? 'prestige.arrived' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+        </span>
+        <span className="font-western">{label}</span>
+      </span>
+    </button>
+  )
+}

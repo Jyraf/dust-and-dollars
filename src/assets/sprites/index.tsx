@@ -1,0 +1,82 @@
+import { ALLY_ART, allyCanvas } from './allies'
+import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
+import { BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
+import { BOSS_ART, BOSS_CAST } from './boss'
+import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
+import { Canvas } from './canvas'
+import { DECORATIONS, EVENT_ART } from './events'
+import { horseCanvas } from './horse'
+import { PixelSprite } from './PixelSprite'
+import { keys, Sheet } from './sheet'
+
+/**
+ * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
+ * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
+ */
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS }
+const drawn = new Map<string, Canvas>()
+
+registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })
+const SPEAKER = ['......kk....', '.....kwk....', '....kwwk....', 'kkkkwwwk....', 'kwwwwwwk....', 'kwwwwwwk....', 'kwwwwwwk....', 'kwwwwwwk....', 'kkkkwwwk....', '....kwwk....', '.....kwk....', '......kk....']
+const WHITE = { k: '#2a1614', w: '#f1e0c5', r: '#e0523c' }
+registry['ui.sound'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 2, ['...w', '.w..w', '..w.w', '..w.w', '..w.w', '..w.w', '.w..w', '...w'], WHITE)
+registry['ui.muted'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 3, ['r....r', '.r..r.', '..rr..', '..rr..', '.r..r.', 'r....r'], WHITE)
+registry['fx.hammer'] = () => new Sheet(13, 13).stamp(0, 0, ['.....kkkkkk..', '....klllmmdk.', '....klmmmddk.', '.....kkkkkk..', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kkk....'], keys('steel', { w: '#c98f58' }))
+for (const [look, draw] of Object.entries({ ...BOSS_ART, ...BOSS_CAST })) registry[`boss.${look}`] = draw
+registry['event.gangBoss'] = BOSS_ART.outlaw
+
+for (const id of BANDIT_SPRITE_IDS) registry[`bandit.${id}`] = () => banditCanvas(id)
+for (const id of BUILDING_SPRITE_IDS) for (let tier = 1; tier <= 5; tier++) registry[`building.${id}.${tier}`] = () => buildingCanvas(id, tier)
+
+// Icônes de la boutique. Celle du niveau 0 montre la pièce du niveau 1, en silhouette côté interface.
+for (let level = 0; level <= 5; level++) {
+  for (const layer of BILLY_LAYERS) registry[`icon.${layer}.${level}`] = () => iconCanvas(layer, Math.max(1, level))
+  registry[`icon.horse.${level}`] = () => horseCanvas(level)
+  if (level > 0) registry[`billy.horse.${level}`] = () => horseCanvas(level)
+}
+
+// Alliés : portrait normal, et ligoté sur les avis d'enlèvement.
+for (const id of Object.keys(ALLY_ART)) {
+  registry[`ally.${id}`] = () => allyCanvas(id, false)
+  registry[`ally.${id}.tied`] = () => allyCanvas(id, true)
+}
+
+export const SPRITE_IDS = Object.keys(registry)
+
+/** Carré rose : identifiant inconnu. */
+const missing = new Canvas(1, 1).px(0, 0, '#ff00ff')
+
+export function getSprite(id: string): Canvas {
+  const known = drawn.get(id)
+  if (known) return known
+  const canvas = registry[id]?.() ?? missing
+  drawn.set(id, canvas)
+  return canvas
+}
+
+export const isMissing = (id: string): boolean => getSprite(id) === missing
+
+export function Sprite({ id, className, title }: { id: string; className?: string; title?: string }) {
+  return <PixelSprite canvas={getSprite(id)} className={className} title={title} />
+}
+
+/** Dusty Billy avec son équipement du moment. */
+export function BillySprite({ levels, className }: { levels: Record<BillyLayer, number>; className?: string }) {
+  const id = `billy:${BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
+  let canvas = drawn.get(id)
+  if (!canvas) drawn.set(id, (canvas = billyCanvas(levels)))
+  return <PixelSprite canvas={canvas} className={className} />
+}
+
+/** Derniers bandits croisés : il y en a des centaines, on n'en garde que quelques-uns. */
+const recent = new Map<string, Canvas>()
+export function getBandit(type: string, first: number, nick: number): Canvas {
+  const key = `${type}:${first}:${nick}`
+  let canvas = recent.get(key)
+  if (!canvas) {
+    canvas = banditFor(type, first, nick)
+    recent.set(key, canvas)
+    if (recent.size > 40) recent.delete(recent.keys().next().value!)
+  }
+  return canvas
+}

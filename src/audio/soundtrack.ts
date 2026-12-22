@@ -1,0 +1,71 @@
+import { currentNight } from '../store/daylight'
+import { useDuel } from '../store/duelStore'
+import { useGame } from '../store/gameStore'
+import { useUi } from '../store/uiStore'
+import { play, unlockAudio } from './sound'
+
+const sum = (values: Record<string, number>) => Object.values(values).reduce((a, b) => a + b, 0)
+
+/** Branche les bruitages sur ce qui se passe dans le jeu : les moteurs et les composants n'en savent rien. */
+export function startSoundtrack(): () => void {
+  const wake = () => unlockAudio()
+  window.addEventListener('pointerdown', wake, true)
+  window.addEventListener('keydown', wake, true)
+
+  let dark = currentNight() > 0.5
+  const stopGame = useGame.subscribe((now, before) => {
+    if (now.events !== before.events) {
+      const { active, tumbleweed } = now.events
+      if (active && active.key !== before.events.active?.key) play(active.id === 'gangBoss' ? 'challenge' : 'event')
+      if (before.events.tumbleweed && !tumbleweed && now.game.permanent.stats.tumbleweedsCaught > before.game.permanent.stats.tumbleweedsCaught) play('coins')
+    }
+    if (now.game === before.game) return
+    const [a, b] = [before.game, now.game]
+    // Une partie chargée, importée ou effacée n'est pas une action du joueur.
+    if (a.permanent.createdAt !== b.permanent.createdAt) return
+    const [s, t] = [a.permanent.stats, b.permanent.stats]
+    if (t.clicks > s.clicks) play(t.crits > s.crits ? 'crit' : 'shot')
+    if (t.kills > s.kills) play('kill')
+    const night = currentNight() > 0.5
+    if (night !== dark && t.playTimeMs !== s.playTimeMs) play(night ? 'coyote' : 'rooster')
+    dark = night
+    if (t.buildingsBought > s.buildingsBought) play('buy')
+    if (a.run.equipment !== b.run.equipment && sum(b.run.equipment) > sum(a.run.equipment)) play('equip')
+    if (b.layer1.nodes !== a.layer1.nodes && sum(b.layer1.nodes) > sum(a.layer1.nodes)) play('equip')
+    if (t.eventsCaught > s.eventsCaught && before.events.active?.id !== 'gangBoss') play('coins')
+    if (b.layer1.townsFounded > a.layer1.townsFounded) play('town')
+  })
+
+  let heart: number | undefined
+  const stopDuel = useDuel.subscribe(({ duel: now }, { duel: before }) => {
+    if (now?.phase === before?.phase) return
+    window.clearInterval(heart)
+    if (now?.phase === 'waiting') {
+      play('heartbeat')
+      heart = window.setInterval(() => play('heartbeat'), 850)
+    }
+    if (now?.phase === 'draw') play('signal')
+    // Entre deux manches : la balle de Billy a porté, ou il vient d'en encaisser une.
+    if (now?.phase === 'round') play(now.round === 'hit' ? 'crit' : 'ricochet')
+    if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
+  })
+
+  const stopUi = useUi.subscribe((now, before) => {
+    const seen = new Set(before.toasts.map((toast) => toast.id))
+    for (const toast of now.toasts) {
+      if (seen.has(toast.id)) continue
+      if (toast.kind === 'achievement') play('achievement')
+      if (toast.kind === 'kidnapping') play('kidnapping')
+      if (toast.kind === 'poster') play('poster')
+    }
+  })
+
+  return () => {
+    window.removeEventListener('pointerdown', wake, true)
+    window.removeEventListener('keydown', wake, true)
+    window.clearInterval(heart)
+    stopGame()
+    stopDuel()
+    stopUi()
+  }
+}

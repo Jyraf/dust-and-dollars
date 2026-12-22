@@ -1,0 +1,152 @@
+import type { BuffId } from '../../content/events'
+import type { Decimal } from '../numbers/decimal'
+import type { NumberStyle } from '../numbers/format'
+
+/**
+ * État complet du jeu, découpé en portées de reset (GDD §10.6) :
+ * - `run`       : remis à zéro par la fondation d'une ville (couche 1) ;
+ * - `layer1`    : remis à zéro par une future 2ᵉ couche (lingots, arbre, historique) ;
+ * - `permanent` : jamais remis à zéro (succès, stats globales, réglages…).
+ */
+export interface GameState {
+  run: RunState
+  layer1: Layer1State
+  permanent: PermanentState
+}
+
+export interface BanditState {
+  level: number
+  hp: Decimal
+  maxHp: Decimal
+  /** Indices dans les listes de prénoms / surnoms. */
+  firstNameIndex: number
+  nicknameIndex: number
+}
+
+export interface RunStats {
+  earned: Decimal
+  earnedFromClicks: Decimal
+  earnedFromProduction: Decimal
+  /** Événements, virevoltants et duels. */
+  earnedFromEvents: Decimal
+  earnedOffline: Decimal
+  clicks: number
+  kills: number
+  crits: number
+  playTimeMs: number
+  spent: Decimal
+  buildingsBought: number
+  /** Temps écoulé depuis le dernier tir (succès secret « Le vrai idle »). */
+  msSinceLastClick: number
+}
+
+export interface RunState {
+  dollars: Decimal
+  buildings: Record<string, number>
+  /** Niveau (0 à 5) de chaque emplacement d'équipement. */
+  equipment: Record<string, number>
+  bandit: BanditState
+  /** Bonus temporaires restants (ms, ou bandits pour `wanted`) ; 0 = inactif. */
+  buffs: Record<BuffId, number>
+  /** Alliés déjà sauvés dans cette ville (1 = oui) : un seul sauvetage par allié et par ville. */
+  rescued: Record<string, number>
+  stats: RunStats
+  startedAt: number
+}
+
+/** Une ville quittée (GDD §10.4). */
+export interface TownRecord {
+  name: string
+  /** 1 = la ville de départ. */
+  number: number
+  startedAt: number
+  playTimeMs: number
+  earned: Decimal
+  ingots: Decimal
+}
+
+export interface Layer1State {
+  /** Lingots en poche. */
+  ingots: Decimal
+  /** Lingots gagnés en fondant des villes, dépensés ou non. */
+  ingotsEarned: Decimal
+  ingotsSpent: Decimal
+  townsFounded: number
+  /** Nom de la ville actuelle. */
+  townName: string
+  /** Niveau de chaque nœud de l'arbre de prestige. */
+  nodes: Record<string, number>
+  history: TownRecord[]
+}
+
+export type BuyMode = 1 | 10 | 100 | 'max'
+
+export interface Settings {
+  buyMode: BuyMode
+  debugUnlocked: boolean
+  /** « 33,2 billiards » ou « 33,2 Bd ». */
+  numberStyle: NumberStyle
+  /** S'ajoute au réglage du système (prefers-reduced-motion). */
+  reduceMotion: boolean
+  /** Petits « +X $ » au-dessus des bâtiments. */
+  floatingProduction: boolean
+  muted: boolean
+  /** Volume des bruitages, de 0 à 1. */
+  volume: number
+  /** Cycle du jour et de la nuit. */
+  dayNight: boolean
+}
+
+export interface AllyState {
+  level: number
+  /** Niveau visé par l'avis d'enlèvement en attente ; 0 = pas d'avis. Un avis apparu reste acquis. */
+  notice: number
+  /** Défaites consécutives sur le sauvetage en cours. */
+  defeats: number
+  /** Temps de jeu total (ms) à partir duquel on peut retenter. */
+  retryAt: number
+  /** Compteurs cumulés (bandits, critiques, duels) : valeur à partir de laquelle on compte vers le prochain enlèvement. */
+  base: number
+}
+
+export interface PermanentState {
+  stats: {
+    totalEarned: Decimal
+    clicks: number
+    kills: number
+    crits: number
+    playTimeMs: number
+    bestBounty: Decimal
+    maxBanditLevel: number
+    totalSpent: Decimal
+    /** Temps d'absence crédité (ms), distinct du temps de jeu. */
+    offlineMs: number
+    buildingsBought: number
+    /** Clics sur Dusty Billy lui-même (succès secret). */
+    billyClicks: number
+    /** 1 dès que le panneau debug a été ouvert (succès secret). */
+    debugOpened: number
+    eventsCaught: number
+    tumbleweedsCaught: number
+    /** Tous les duels gagnés, sauvetages compris. */
+    duelsWon: number
+    /** Duels gagnés contre des chefs de gang uniquement (Chasseur de primes, vitesse des chefs). */
+    bossDuelsWon: number
+    /** Meilleur temps de réaction (ms) ; 0 = aucun duel gagné. */
+    bestReactionMs: number
+    duelsLost: number
+    duelsFalseStarts: number
+    rescues: number
+    rescueDefeats: number
+    flawlessRescues: number
+  }
+  allies: Record<string, AllyState>
+  /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
+  bosses: Record<string, number>
+  /** Succès obtenus : identifiant → date d'obtention (ms). */
+  achievements: Record<string, number>
+  /** Bâtiments déjà révélés au moins une fois (ils restent révélés dans les villes suivantes). */
+  revealedBuildings: string[]
+  settings: Settings
+  createdAt: number
+}

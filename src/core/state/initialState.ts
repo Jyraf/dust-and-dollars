@@ -1,0 +1,90 @@
+import { ALLIES } from '../../content/allies'
+import { BUILDINGS } from '../../content/buildings'
+import { EQUIPMENT } from '../../content/equipment'
+import { PRESTIGE_NODES } from '../../content/prestigeNodes'
+import { FIRST_TOWN_NAME } from '../../content/towns'
+import { banditLevelForDamage, spawnBandit } from '../formulas/combat'
+import { Decimal } from '../numbers/decimal'
+import type { Rng } from '../rng'
+import type { GameState, Layer1State, PermanentState, RunState } from './types'
+
+export function createRunState(now: number, rng: Rng): RunState {
+  return {
+    dollars: new Decimal(0),
+    buildings: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
+    equipment: Object.fromEntries(EQUIPMENT.map((e) => [e.id, 0])),
+    buffs: { goldRush: 0, elixir: 0, triggerHappy: 0, wanted: 0 },
+    rescued: {},
+    bandit: spawnBandit(banditLevelForDamage(new Decimal(1)), rng),
+    stats: {
+      earned: new Decimal(0),
+      earnedFromClicks: new Decimal(0),
+      earnedFromProduction: new Decimal(0),
+      earnedFromEvents: new Decimal(0),
+      earnedOffline: new Decimal(0),
+      clicks: 0,
+      kills: 0,
+      crits: 0,
+      playTimeMs: 0,
+      spent: new Decimal(0),
+      buildingsBought: 0,
+      msSinceLastClick: 0,
+    },
+    startedAt: now,
+  }
+}
+
+export function createLayer1State(): Layer1State {
+  return {
+    ingots: new Decimal(0),
+    ingotsEarned: new Decimal(0),
+    ingotsSpent: new Decimal(0),
+    townsFounded: 0,
+    townName: FIRST_TOWN_NAME,
+    nodes: Object.fromEntries(PRESTIGE_NODES.map((n) => [n.id, 0])),
+    history: [],
+  }
+}
+
+export function createPermanentState(now: number): PermanentState {
+  return {
+    stats: {
+      totalEarned: new Decimal(0),
+      clicks: 0,
+      kills: 0,
+      crits: 0,
+      playTimeMs: 0,
+      bestBounty: new Decimal(0),
+      maxBanditLevel: 1,
+      totalSpent: new Decimal(0),
+      offlineMs: 0,
+      buildingsBought: 0,
+      billyClicks: 0,
+      debugOpened: 0,
+      eventsCaught: 0,
+      tumbleweedsCaught: 0,
+      duelsWon: 0,
+      bossDuelsWon: 0,
+      bestReactionMs: 0,
+      duelsLost: 0,
+      duelsFalseStarts: 0,
+      rescues: 0,
+      rescueDefeats: 0,
+      flawlessRescues: 0,
+    },
+    allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0 }])),
+    bosses: {},
+    achievements: {},
+    revealedBuildings: [],
+    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, floatingProduction: true, muted: false, volume: 0.6, dayNight: true },
+    createdAt: now,
+  }
+}
+
+export function createInitialState(now: number, rng: Rng): GameState {
+  return {
+    run: createRunState(now, rng),
+    layer1: createLayer1State(),
+    permanent: createPermanentState(now),
+  }
+}

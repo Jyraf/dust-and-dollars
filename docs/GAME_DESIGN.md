@@ -1,0 +1,1090 @@
+# Dust & Dollars — Game Design Document
+
+> **Statut** : **v1.1** : nouvelle direction artistique (Billy de dos, duel en face, bâtiments détaillés). Roadmap terminée ; suite possible : 2ᵉ couche de prestige (O1).
+> **Règle** : ce document est la référence du projet. Toute décision qui change est reportée ici (section 17, journal des décisions) **avant** d'être codée.
+
+---
+
+## Sommaire
+
+1. Vision et piliers
+2. Boucle de jeu et monnaies
+3. Le clic : abattre des bandits
+4. Bâtiments
+5. Équipement de Dusty Billy
+6. Alliés
+7. Formules de synthèse (production, dégâts, prime)
+8. Succès et statistiques
+9. Événements aléatoires, tumbleweed et duel
+10. Prestige : « Fonder une nouvelle ville »
+11. Progression hors-ligne
+12. Équilibrage : cibles de rythme et simulation
+13. Affichage des nombres
+14. Direction artistique et interface
+15. Architecture technique
+16. Roadmap
+17. Décisions à valider et journal des décisions
+
+---
+
+## 1. Vision et piliers
+
+**Dust & Dollars** est un idle game web parodique de western. Dusty Billy, pistolero fauché, chasse des bandits à coups de clic et bâtit un empire de l'orpaillage jusqu'au chemin de fer. Quand sa ville plafonne, il fonde une nouvelle ville plus loin dans l'Ouest et repart plus fort.
+
+Piliers :
+
+1. **Deux moteurs complémentaires** : le clic (stats du cowboy) et la production passive (bâtiments). Ils ne s'alimentent pas l'un l'autre : la prime ne dépend jamais des bâtiments.
+2. **Lisibilité** : peu de systèmes, chacun avec un rôle clair. Pas de synergies entre bâtiments, pas d'améliorations ponctuelles.
+3. **Progression infinie** : prestige répétable, nombres qui grandissent sans limite, jamais de notation scientifique.
+4. **Humour** : chaque nom et chaque description est une occasion de faire sourire.
+5. **Contenu piloté par les données** : ajouter un bandit, un succès ou un nœud de prestige ne touche pas la logique.
+
+Hors périmètre (rappel) : pub, microtransactions, mobile, événements négatifs, synergies, améliorations ponctuelles, narration, PNJ qui commentent, fil d'actus, objets à collectionner, autres mini-jeux, comptes ou cloud. Le son (14.6) et le mur des primes (9.6), exclus au départ, ont été ajoutés en v1.5 à la demande du joueur.
+
+---
+
+## 2. Boucle de jeu et monnaies
+
+| Monnaie | Gagnée par | Dépensée dans | Au prestige |
+|---|---|---|---|
+| **Dollars ($)** | primes des bandits, production des bâtiments, événements | bâtiments, équipement | perdus |
+| **Lingots d'or** | fondation d'une nouvelle ville | arbre de prestige | conservés |
+
+Boucle courte (secondes) : cliquer sur le bandit, encaisser la prime, voir la production tomber.
+Boucle moyenne (minutes) : acheter bâtiments et équipement, attraper les événements, sauver un allié enlevé.
+Boucle longue (heures) : débloquer les bâtiments, atteindre les paliers, faire monter ses alliés, fonder une ville.
+Boucle très longue (jours, semaines) : compléter l'arbre de prestige, les succès, l'équipement de légende.
+
+---
+
+## 3. Le clic : abattre des bandits
+
+### 3.1 Principe
+
+- Un bandit occupe la zone de clic avec une **barre de vie**. Chaque clic inflige **D** dégâts.
+- Chaque clic a une probabilité **c** d'être un **coup critique** : le bandit meurt immédiatement (one-shot), quels que soient ses PV restants.
+- À sa mort : billets qui tombent du corps, nombre qui s'envole (« +1 250 $ »), nouveau bandit après 0,25 s.
+- Les dégâts en excès sont perdus (pas de report sur le bandit suivant).
+
+### 3.2 Niveau du bandit (proposition)
+
+Pour que la prime ne dépende **que** des stats du cowboy, le bandit affronté est choisi **par les dégâts** de Dusty Billy :
+
+- Le **niveau** L du bandit est le plus haut niveau tel que `PV(L) ≤ 12 × D` (minimum 1).
+  Un bandit fraîchement « atteint » demande donc environ 12 tirs normaux ; plus on progresse entre deux niveaux, plus il tombe vite (jusqu'à environ 7 tirs).
+- `PV(L) = 4 × 1,6^(L−1)`
+- `PrimeDeBase(L) = 4 × 2^(L−1)`
+
+La prime croît plus vite que les PV : chaque gain de dégâts augmente le revenu par clic **plus que proportionnellement**. Le joueur qui investit dans l'équipement garde un clic utile ; celui qui l'ignore reste bloqué sur des bandits de bas niveau dont la prime devient anecdotique face aux bâtiments. C'est voulu.
+
+**Revenu attendu par clic** (utilisé par la simulation) :
+`R = M_prime × PrimeDeBase(L) × [ c + (1 − c) × min(1, D / PV(L)) ]`
+
+### 3.3 Les 5 types de bandits
+
+Les types sont des tranches de niveau (apparence, nom, description). Au-delà du niveau 25, le Pilleur de banques gagne des étoiles « Wanted ★n » (n = L − 24) : progression infinie sans nouveau contenu.
+
+| Type | Niveaux | Dégâts pour l'atteindre | PV (début de tranche) | Prime de base (début) | Description |
+|---|---|---|---|---|---|
+| Voleur de poules | 1–6 | 1 | 4 | 4 $ | « Plumé avant même d'avoir plumé. » |
+| Détrousseur de diligences | 7–12 | ≈ 6 | 67 | 256 $ | « Attaque les diligences. Surtout celles qui sont garées. » |
+| Voleur de bétail | 13–18 | ≈ 94 | 1 126 | 16 384 $ | « Il jure que la vache l'a suivi toute seule. » |
+| Attaqueur de trains | 19–24 | ≈ 1 600 | ≈ 18 900 | ≈ 1 million $ | « A raté trois trains. Littéralement. » |
+| Pilleur de banques | 25+ | ≈ 26 000 | ≈ 317 000 | ≈ 67 millions $ | « Spécialiste du hold-up et du hold-down. » |
+
+*(Les chiffres « début de tranche » sont arrondis ; la vérité est dans les formules.)*
+
+Chaque bandit reçoit un **nom généré** : prénom + surnom tirés de listes par type (ex. « Pete la Fouine », « Jimmy Deux-Doigts », « Hank Mauvais-Œil », « Ma Dalton-Pas-Dalton »). Listes dans `content/bandits.ts`.
+
+### 3.4 Coup critique
+
+`c = min(cap, 2 % + Foulard + Santiags + Tireuse d'élite + arbre de prestige)`, cap = **75 %** (85 % avec le nœud G5).
+Feedback : flash blanc, texte « CRITIQUE ! » ou une variante comique tirée au sort (« En plein dans le chapeau ! »), léger tremblement de la zone.
+
+### 3.5 Cadence de clic
+
+**Aucune limite** de clics par seconde (jeu entre amis, décision D7 ; à réévaluer si besoin). En jeu normal, maintenir Espace enfoncé ne tire qu'une fois : il faut relâcher la touche (pas de tir automatique intégré). **En mode debug**, maintenir Espace tire en continu (20 tirs/s) pour tester sans s'user le doigt.
+
+---
+
+## 4. Bâtiments
+
+### 4.1 Liste et valeurs de base
+
+| # | Bâtiment | Coût de base | Production de base ($/s) | Description |
+|---|---|---|---|---|
+| 1 | Orpailleur | 15 | 0,1 | « Trouve surtout des cailloux. Parfois des cailloux jaunes. » |
+| 2 | Ranch | 110 | 1 | « Des vaches, des cow-boys, et une odeur tenace. » |
+| 3 | Saloon | 1 200 | 8 | « Whisky tiède, piano faux, portes qui grincent : le luxe. » |
+| 4 | Pompes funèbres | 13 000 | 45 | « Le seul commerce qui profite de chacun de vos tirs. » |
+| 5 | Mine d'or | 140 000 | 250 | « Creusez, creusez, il en restera bien un peu. » |
+| 6 | Magasin général | 1,5 million | 1 400 | « Vend de tout, surtout ce dont vous n'avez pas besoin. » |
+| 7 | Relais de diligence | 20 millions | 7 500 | « Ponctualité garantie à trois jours près. » |
+| 8 | Banque | 300 millions | 42 000 | « Sûre et inviolable. Sauf le mardi. » |
+| 9 | Bureau du shérif | 4,5 milliards | 240 000 | « Encaisse les amendes, et parfois les bandits. » |
+| 10 | Chemin de fer | 70 milliards | 1,5 million | « Relie la ville à d'autres villes qui vous doivent de l'argent. » |
+
+### 4.2 Coût
+
+- Coût de la n+1ᵉ unité (n déjà possédées) : `coût(n) = base × 1,15^n × modCoût`
+- Coût de k unités : `coût(n, k) = base × 1,15^n × (1,15^k − 1) / 0,15 × modCoût`
+- Maximum achetable avec un argent A : `k = floor( log_1,15( A × 0,15 / (base × 1,15^n × modCoût) + 1 ) )`
+- `modCoût = 0,95^niveau(E2)` (nœud de prestige E2, jusqu'à −23 %).
+- Modes d'achat : ×1 / ×10 / ×100 / Max. En mode ×10 ou ×100, le bouton affiche le coût total et est grisé si inabordable. En mode Max, il affiche la quantité et le coût.
+- **Pas de revente** (proposition : simplifie l'équilibrage et l'interface).
+
+### 4.3 Paliers de quantité
+
+Production de l'unité ×2 à chaque palier atteint : **25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500**, puis **tous les 100** (600, 700…).
+`multPaliers(n) = 2^(nombre de paliers ≤ n)`
+
+Paliers visuels dans la ville (section 14) : 1, 25, 50, 100, 200.
+
+### 4.4 Déblocage progressif
+
+- Le 1ᵉʳ bâtiment est toujours visible.
+- Un bâtiment apparaît **en silhouette** avec « ??? » dès que les dollars gagnés dans la ville en cours atteignent **33 %** de son coût de base.
+- Il est **révélé** (nom, icône, description) dès que ces gains atteignent **100 %** de son coût de base, ou qu'on en possède un.
+- Un bâtiment déjà révélé dans une ville précédente apparaît révélé dès la silhouette (le joueur le connaît).
+
+### 4.5 Production d'un bâtiment
+
+`prod_i = baseProd_i × n_i × multPaliers(n_i) × multAllié_i`
+Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
+
+---
+
+## 5. Équipement de Dusty Billy
+
+8 emplacements, 5 niveaux chacun, achetés en dollars dans l'ordre (niveau 3 après niveau 2). Les valeurs sont des **totaux au niveau atteint**, pas des incréments. Chaque niveau change l'apparence (dessin dédié).
+
+- **Déblocage** (proposition, comme les bâtiments) : un emplacement apparaît en silhouette « ??? » à 33 % du coût de son niveau 1 (dollars gagnés dans la ville), et est révélé à 100 %. En début de partie, le Chapeau et le Foulard sont visibles presque tout de suite, le Pantalon vers 330 000 $ gagnés.
+- **Niveau 0** : chaque emplacement a un nom comique sans effet (Tête nue, Cou nu, Chemise sale, Rien qui tienne, Les poings, Pantalon troué, Pieds nus, À pied).
+- Le Cheval agit sur les gains hors-ligne (section 11).
+- Une hausse des dégâts s'applique au bandit suivant : le bandit en cours garde son niveau.
+
+### 5.1 Chapeau — dégâts ×, pas cher
+
+| Niv. | Nom | Coût | Dégâts |
+|---|---|---|---|
+| 1 | Chapeau de paille troué | 50 | ×2 |
+| 2 | Feutre cabossé | 1 500 | ×3 |
+| 3 | Chapeau de cow-boy | 50 000 | ×5 |
+| 4 | Stetson noir | 2 millions | ×8 |
+| 5 | Stetson en or | 100 millions | ×12 |
+
+### 5.2 Foulard — critique +, pas cher
+
+| Niv. | Nom | Coût | Critique |
+|---|---|---|---|
+| 1 | Mouchoir à carreaux | 200 | +1 % |
+| 2 | Bandana rouge | 20 000 | +2 % |
+| 3 | Foulard en soie | 2 millions | +3 % |
+| 4 | Foulard brodé main (par maman) | 200 millions | +5 % |
+| 5 | Foulard de la Légende | 20 milliards | +7 % |
+
+### 5.3 Veste — production globale ×, pas cher
+
+| Niv. | Nom | Coût | Production |
+|---|---|---|---|
+| 1 | Gilet rapiécé | 1 000 | ×1,1 |
+| 2 | Veste en daim | 100 000 | ×1,25 |
+| 3 | Cache-poussière | 10 millions | ×1,5 |
+| 4 | Poncho du pistolero sans nom | 1 milliard | ×2 |
+| 5 | Veste à franges dorées | 100 milliards | ×3 |
+
+### 5.4 Ceinture — fréquence des événements ×
+
+| Niv. | Nom | Coût | Fréquence |
+|---|---|---|---|
+| 1 | Bout de ficelle | 5 000 | ×1,15 |
+| 2 | Ceinture en cuir | 1 million | ×1,3 |
+| 3 | Cartouchière | 200 millions | ×1,5 |
+| 4 | Ceinture à boucle d'argent | 50 milliards | ×1,75 |
+| 5 | Ceinture de champion de rodéo | 10 billions | ×2 |
+
+### 5.5 Revolver — dégâts ×, cher
+
+| Niv. | Nom | Coût | Dégâts |
+|---|---|---|---|
+| 1 | Pistolet à bouchon | 2 000 | ×4 |
+| 2 | Derringer rouillé | 500 000 | ×15 |
+| 3 | Colt de l'armée | 30 millions | ×60 |
+| 4 | Colt à crosse de nacre | 2,5 milliards | ×250 |
+| 5 | « La Persuasion », revolver en or | 300 milliards | ×1 000 |
+
+### 5.6 Pantalon — production globale ×, cher
+
+| Niv. | Nom | Coût | Production |
+|---|---|---|---|
+| 1 | Caleçon long (et c'est tout) | 1 million | ×2 |
+| 2 | Jean délavé | 1 milliard | ×4 |
+| 3 | Pantalon de cavalier | 300 milliards | ×8 |
+| 4 | Chaps en cuir | 30 billions | ×16 |
+| 5 | Chaps en peau de crotale doré | 3 billiards | ×32 |
+
+### 5.7 Santiags — critique +, cher
+
+| Niv. | Nom | Coût | Critique |
+|---|---|---|---|
+| 1 | Sabots de bois | 50 000 | +3 % |
+| 2 | Bottes de travail | 10 millions | +6 % |
+| 3 | Santiags éperonnées | 2 milliards | +10 % |
+| 4 | Santiags en croco | 500 milliards | +15 % |
+| 5 | Santiags à éperons d'or | 100 billions | +20 % |
+
+### 5.8 Cheval — gains hors-ligne
+
+| Niv. | Nom | Coût | Plafond | Taux |
+|---|---|---|---|---|
+| 0 | *(à pied)* | — | 8 h | 50 % |
+| 1 | Âne têtu | 10 000 | 10 h | 60 % |
+| 2 | Mule | 5 millions | 12 h | 70 % |
+| 3 | Mustang | 2 milliards | 14 h | 80 % |
+| 4 | Pur-sang | 1 billion | 18 h | 90 % |
+| 5 | Tonnerre, l'étalon qui ne dort jamais | 500 billions | 24 h | 100 % |
+
+> Le **taux de base de 50 %** est une proposition (le brief ne fixe que le plafond). Voir section 17.
+
+---
+
+## 6. Alliés : les otages de l'Ouest
+
+### 6.1 Principe
+
+- Les alliés **ne s'achètent pas** : chaque niveau se gagne en **sauvant l'allié** d'un ravisseur, en duel.
+- Les alliés sont **permanents** : leurs niveaux ne retombent jamais à 0, même en fondant une ville. Ils grandissent sur toute la partie, comme des compagnons de route.
+- **5 niveaux** par allié. Le 1ᵉʳ sauvetage le fait rejoindre Dusty Billy (niveau 1), chaque sauvetage suivant lui fait gagner un niveau (« Il revient plus motivé que jamais. Et un peu traumatisé. »).
+- Gag récurrent : les alliés se font enlever sans arrêt. « Papy Pépite s'est encore fait enlever. Il jure que ce n'est pas sa faute. »
+- **Un allié est une récompense** : aucun enlèvement ne survient dans les 20 premières minutes, quel que soit le profil de joueur (cible C10).
+- **Alliés de bâtiment : un seul sauvetage par ville** (les quatre alliés globaux, eux, peuvent être sauvés plusieurs fois dans la même ville). Une fois libéré, l'allié est en sécurité jusqu'à la fondation de la ville suivante (« Le gang a besoin de temps pour se réorganiser. »). Un allié atteint donc le niveau 5 **au plus tôt dans la 5ᵉ ville**, et la progression des alliés suit celle des villes. Sans cette règle, un joueur qui ne fonde jamais de ville pouvait monter ses alliés de bâtiment au niveau 4 dans sa première ville (simulation : 12 h sans prestige).
+
+### 6.2 Déroulement d'un sauvetage
+
+1. Quand la **condition du niveau suivant** est remplie (6.3) et que Billy a le **Revolver du même niveau** (9.5), une notification « ENLÈVEMENT ! » apparaît et un **avis d'enlèvement** est épinglé dans l'onglet Alliés (et sur le mur du bureau du shérif dans la scène) : portrait de l'allié ligoté, nom du ravisseur.
+2. Le joueur clique sur l'avis **quand il le souhaite** : rien n'est aléatoire, rien n'expire. Plusieurs avis (d'alliés différents) peuvent attendre en même temps, et un avis pas encore réglé suit le joueur dans la ville suivante. Un allié de bâtiment déjà sauvé dans cette ville n'y risque plus rien, et **rien n'est mis de côté** : le prochain enlèvement demande d'atteindre un seuil plus haut dans une ville suivante.
+3. Duel de sauvetage contre le ravisseur (règles en 9.5).
+4. **Victoire** : l'allié gagne un niveau, petite scène de libération et réplique comique.
+   **Défaite** : rien n'est perdu. On peut réessayer au bout de 60 s, et le ravisseur devient plus lent à chaque défaite : tout le monde finit par gagner.
+
+Ravisseurs : pour le 1ᵉʳ enlèvement, chaque allié a un ravisseur écrit à la main (« Cinq-As Archie a enlevé Lucky Lou pour avoir un pianiste privé. »). Les suivants sont générés à partir de la famille du premier (« Le cousin de Black Bart veut venger l'honneur de la famille. », « La tante de Black Bart. Elle est pire. »).
+
+### 6.3 Conditions d'enlèvement (niveau 1 → 5)
+
+| Allié | Condition | Seuils |
+|---|---|---|
+| Allié de bâtiment | posséder N exemplaires de son bâtiment en même temps, dans la ville actuelle | 40 · 60 · 80 · 100 · 125 |
+| L'Armurier | bandits abattus depuis le dernier sauvetage | 2 500 · 4 000 · 7 000 · 12 000 · 20 000 |
+| La Tireuse d'élite | coups critiques depuis le dernier sauvetage | 500 · 1 500 · 4 000 · 8 000 · 15 000 |
+| Le Maire | bâtiments possédés en même temps, dans la ville actuelle | 250 · 500 · 800 · 1 200 · 2 000 |
+| Le Chasseur de primes | chefs de gang battus en duel depuis le dernier sauvetage | 2 · 3 · 4 · 5 · 6 |
+
+Chaque niveau est plus dur que le précédent, mais le prestige accélère les villes. Bandits, critiques et duels sont des compteurs : ils repartent de zéro **à chaque sauvetage** (jamais deux enlèvements d'affilée) et continuent d'une ville à l'autre. Joueur type : l'Armurier et la Tireuse sont sauvés 2 fois dans la 1ʳᵉ ville (3 fois pour un joueur actif) et atteignent le niveau 5 vers la 8ᵉ.
+
+**Rythme simulé** (v0.12, joueur type) : environ **60 sauvetages** en 10 villes, soit un toutes les 45 min de jeu actif, surtout entre le milieu et la fin de chaque ville. Avec des seuils de bâtiment plus durs (40 · 80 · 110 · 140 · 170), les villes 9 et 10 dépassent 18 h. Dans la 1ʳᵉ ville, on sauve au plus une fois chaque allié de bâtiment (niveau 1). À la fin de la couche 1, les alliés de bâtiment sont au niveau 5 et les alliés globaux entre 3 et 5.
+
+| Premier enlèvement | Joueur idle (0,3 clic/s) | Joueur type (1,5 clic/s) | Joueur actif (4 clics/s) |
+|---|---|---|---|
+| 1ᵉʳ allié de bâtiment | 2 h 55 | 2 h 35 | 1 h 50 |
+| La Tireuse d'élite | ≈ 8 h | 1 h 35 | 35 min |
+| L'Armurier | ≈ 13 h | 2 h 35 | 1 h |
+| Le Maire | 3 h 10 | 2 h 50 | 2 h |
+| Le Chasseur de primes | selon les duels (≈ 4 à 6 h) | | |
+
+### 6.4 Alliés de bâtiment
+
+- Effet : production **de ce bâtiment seulement** ×2 / ×4 / ×8 / ×16 / ×32 (niveaux 1 à 5).
+
+| Bâtiment | Allié | Description |
+|---|---|---|
+| Orpailleur | **Papy Pépite** | Vieux chercheur d'or qui parle à sa batée. Elle lui répond, parfois. |
+| Ranch | **Rosie Lasso** | Vachère qui attrape tout au lasso, y compris les mouches et les maris. |
+| Saloon | **Lucky Lou** | Pianiste qui ne connaît qu'un seul air, mais avec beaucoup de conviction. |
+| Pompes funèbres | **Mortimer Lapelle** | Croque-mort qui prend vos mesures en vous serrant la main. |
+| Mine d'or | **Dynamite Dan** | Artificier. N'a plus de sourcils depuis 1871. |
+| Magasin général | **Mabel Bric-à-Brac** | Vend de tout, y compris des choses qui n'existent pas encore. |
+| Relais de diligence | **Hank Sans-Frein** | Cocher qui n'a jamais freiné. Ni ralenti. Ni regardé. |
+| Banque | **Ebenezer Gros-Sous** | Banquier qui compte ses pièces en dormant. Et en ronflant. |
+| Bureau du shérif | **Adjoint Gédéon Bourde** | S'est déjà arrêté lui-même deux fois, par principe. |
+| Chemin de fer | **Le Baron Vapeur** | Magnat du rail. Sa moustache a son propre wagon. |
+
+### 6.5 Alliés globaux
+
+| Allié | Effet (niv. 1 → 5) |
+|---|---|
+| **L'Armurier** — « Smith & Fils (surtout Fils) » | dégâts ×1,5 / ×2 / ×3 / ×4 / ×6 |
+| **La Tireuse d'élite** — « Calamity Jeanne » | critique +2 / +4 / +6 / +8 / +10 % |
+| **Le Maire** — « Honoré Pot-de-Vin » | production ×1,25 / ×1,5 / ×2 / ×3 / ×5 |
+| **Le Chasseur de primes** — « Le Muet (qui parle beaucoup) » | prime ×1,5 / ×2 / ×3 / ×5 / ×8 |
+
+### 6.6 Onglet Alliés
+
+Grille de 14 portraits (silhouette « ??? » tant que l'allié n'a pas été sauvé une première fois), niveau en étoiles, effet actuel et suivant, condition du prochain enlèvement avec sa progression (« 52 / 55 Ranchs »). Les avis d'enlèvement en attente sont épinglés en haut avec un bouton **« Aller le chercher ! »**. Il n'y a plus de bouton d'achat.
+
+Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester lisible dans une colonne étroite. Une pastille rouge sur l'onglet compte les avis, et un avis cliquable est cloué au bureau du shérif (14.3). La règle « aucun enlèvement avant 20 min » est aussi garantie par le code (`BALANCE.firstKidnappingMs`), quel que soit le nombre de clics.
+
+---
+
+## 7. Formules de synthèse
+
+Notation : `Σ` somme, `Π` produit. Tous les nombres de jeu sont des `Decimal` (break_infinity.js).
+
+Les lingots d'or n'apparaissent dans aucune formule : seuls comptent les nœuds de l'arbre achetés avec eux (voir 10.3).
+
+**Bonus des succès** : `M_succès = 1 + 0,01 × nombreDeSuccèsObtenus` (production uniquement, voir 8.1).
+
+**Production globale ($/s)**
+```
+P = Σ_i [ baseProd_i × n_i × multPaliers(n_i) × multAllié_i ]
+    × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × MurComplet
+```
+
+**Dégâts par clic**
+```
+D = 1 × Chapeau × Revolver × Armurier × Π(nœuds dégâts) × Π(buffs dégâts)
+```
+
+**Chance de critique**
+```
+c = min(cap, 0,02 + Foulard + Santiags + Tireuse + Σ(nœuds crit))     (cap 0,75 ; 0,85 avec G5)
+```
+
+**Prime d'un bandit tué**
+```
+Prime = PrimeDeBase(L) × Chasseur × Π(nœuds prime) × Π(buffs prime) × (1 + 0,1 × sériesComplètes)
+```
+
+`MurComplet` vaut 1,25 quand toutes les affiches sont au mur, 1 sinon (voir 9.6).
+
+Les buffs temporaires (événements) se multiplient entre eux s'ils sont de types différents ; deux buffs identiques ne se cumulent pas, le second **rallonge** le premier.
+
+---
+
+## 8. Succès et statistiques
+
+### 8.1 Règles
+
+- Les succès sont **permanents** (conservés au prestige).
+- Chaque succès obtenu donne **+1 % de production** (additif : 100 succès = ×2), affiché dans l'onglet Succès (« Ta légende rapporte +87 % »). Les succès secrets comptent aussi.
+- Les succès ne débloquent plus les alliés : ce sont les enlèvements qui s'en chargent (section 6).
+- Notification en bas de l'écran (4 s) au déblocage. Succès secrets affichés « ??? » tant qu'ils ne sont pas obtenus.
+- Définis en données (`content/achievements.ts`) : `{ id, catégorie, nom, description, condition(état) → booléen, secret? }`. Les séries (seuils, par bâtiment, paliers de dollars, niveaux de bandit) sont **générées**. Les textes sont dans `i18n/fr.ts`. Total : **131 succès**.
+- **Vérification** : après chaque changement d'état (tick, tir, achat). Une sauvegarde plus ancienne obtient au chargement les succès déjà mérités.
+- **Notifications** (proposition) : au plus 3 à la fois ; au-delà, les 2 premières puis « … et N autres succès ». Un clic sur une notification ouvre l'onglet Succès.
+- **Onglet Succès** : bonus total en tête, puis une grille de badges par catégorie (★ obtenu, ☆ à obtenir, ? secret) ; nom, description et date d'obtention en info-bulle.
+- La catégorie « villes fondées » existe déjà, mais son compteur ne bouge qu'à partir de l'étape 7.
+- « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
+- « Arrête de me chatouiller » : cliquer sur Billy ne tire pas, ça compte les chatouilles.
+
+### 8.2 Liste (131 succès)
+
+| Catégorie | Seuils | Nombre | Notes |
+|---|---|---|---|
+| Bandits tués (total) | 1, 100, 1 000, 2 500, 10 000, 100 000, 1 million | 7 | |
+| Coups critiques | 10, 100, 500, 10 000, 100 000 | 5 | |
+| Clics | 100, 1 000, 10 000, 100 000, 1 million | 5 | |
+| Possession par bâtiment | 1, 10, 40, 100, 200 × 10 bâtiments | 50 | |
+| Bâtiments en même temps | 50, 100, 250, 500, 1 000, 2 000 | 6 | |
+| Dollars gagnés (une ville) | 1 000 puis chaque nom d'échelle : million → décillion, puis aa, ba, ca… | ≈ 20 | générés |
+| Niveau de bandit atteint | type 2, 3, 4, 5, puis ★5, ★10, ★25 | 7 | |
+| Duels | gagner 1, 3, 10, 50, 100 ; « Trop pressé » (perdre en tirant avant le signal) | 6 | |
+| Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») | 6 | |
+| Villes fondées | 1, 5, 10, 25, 50, 100 | 6 | |
+| Événements | attraper 1, 50, 500 événements ; 1 et 100 tumbleweeds | 5 | |
+| Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») | 2 | |
+| Secrets | cliquer 50 fois sur Dusty Billy (« Arrête de me chatouiller ») ; ouvrir le mode debug (« Shérif corrompu ») ; jouer 1 h sans cliquer (« Le vrai idle ») | 3 | |
+
+Noms des succès : tous humoristiques, ex. « Premier sang (de poulet) », « Plus rapide que son ombre », « Tycoon du crottin », « Il était une fois dans l'Ouest… puis deux fois… puis dix ».
+
+### 8.3 Statistiques
+
+Deux colonnes : **cette ville** et **depuis le début**.
+
+- Dollars gagnés (clic / production / événements, et total)
+- Dollars dépensés
+- Clics, bandits tués, coups critiques (et taux réel), niveau max de bandit atteint
+- Prime record (meilleur kill)
+- Bâtiments achetés
+- Événements attrapés, tumbleweeds attrapés
+- Duels gagnés / perdus, meilleur temps de réaction
+- Sauvetages réussis, défaites en sauvetage
+- Temps joué (en ligne), temps hors-ligne crédité
+- Villes fondées, lingots gagnés au total, lingots dépensés
+- Date de début de la partie, de la ville en cours
+
+---
+
+## 9. Événements aléatoires, tumbleweed et duel
+
+### 9.1 Apparition
+
+- Un événement apparaît dans la **scène centrale** à une position aléatoire, reste cliquable **12 s** (×1,5 avec Q5), puis s'efface.
+- Délai entre deux événements : tirage uniforme entre **3 et 8 minutes**, divisé par `fréquence = Ceinture × Π(nœuds fréquence)`.
+- Un seul événement à l'écran à la fois (hors tumbleweed).
+- Les événements ne se produisent pas hors-ligne.
+- **Onglet masqué** (proposition) : les délais courent, mais rien n'apparaît ni n'expire ; un événement prêt attend le retour du joueur. Pendant un duel, tout est en pause.
+- Les délais ne sont pas sauvegardés : ils repartent au rechargement de la page. Les bonus actifs, eux, sont sauvegardés.
+- **Gains en dollars** (diligence, virevoltant, duel) (proposition) : calculés **sans les bonus temporaires**, sinon une diligence pendant une Ruée vers l'or × Élixir vaudrait 14 fois plus.
+- « Gâchette folle » passe outre le plafond de critique.
+
+### 9.2 Liste (tous positifs)
+
+| Événement | Poids | Effet |
+|---|---|---|
+| **Diligence dorée** (traverse l'écran) | 30 | Gain immédiat = `max(4 min de production, 30 primes du bandit courant)` |
+| **Pépite géante** | 25 | « Ruée vers l'or » : production ×7 pendant 77 s |
+| **Élixir du Dr Miracle** | 15 | « Ça guérit tout, même la pauvreté » : production ×2 pendant 5 min |
+| **Gâchette folle** (bouteille de whisky) | 10 | 100 % de critiques pendant 15 s |
+| **Avis de recherche** | 10 | Les 10 prochains bandits rapportent ×25 |
+| **Chef de gang** | 10 | Propose un duel (9.4) |
+
+Les poids sont définis en données. Une petite fiche flottante affiche le buff actif et son compte à rebours sous le compteur de $.
+
+### 9.3 Tumbleweed
+
+- Traverse la scène de gauche à droite toutes les **60 à 180 s** (indépendant de la ceinture), en roulant et rebondissant.
+- Cliquable : gain = `max(15 s de production, 3 primes)`, avec un « +X $ » et un petit nuage de poussière.
+- Non cliqué : purement décoratif.
+
+### 9.4 Duel
+
+1. Un chef de gang apparaît (l'un des treize du mur des primes, 9.6) avec deux boutons **Accepter** / **Refuser**. Sans réponse en 12 s, il s'en va.
+2. Accepté : la scène centrale passe en mode duel (deux silhouettes face à face, fond rouge orangé).
+3. Attente aléatoire de **2 à 6 s** (le texte « … » vibre).
+4. Signal **« DÉGAINEZ ! »**. Le joueur doit cliquer (ou appuyer sur Espace) avant que le chef ne tire.
+5. Temps de réaction du chef :
+   `R = max(300 ms, 600 ms − 20 ms × duelsGagnés) + 25 ms × niveau(P3)`
+6. **Clic avant le signal** : défaite immédiate (« Trop pressé, cow-boy ! »).
+7. **Victoire** : gain = `max(15 min de production, 200 primes du bandit courant) × 1,5^niveau(P3)`. Le temps de réaction du joueur est affiché.
+8. **Défaite** : aucune pénalité, le bonus est perdu, petite phrase comique.
+9. **Treize chefs, cinq allures** (dessins 72 × 92), chaque chef ayant ses couleurs et son nom fixe : le Balafré, hors-la-loi borgne (Black Bart, Cole, Sancho) ; le Trappeur, colosse en manteau de bison (Vern, Gros Jim) ; la Veuve, en cache-poussière et colts dorés (Mad Maggie, Big Bertha, Dirty Dora, Calico Kate) ; le Colonel, déserteur de la cavalerie (Colonel Nick, Colonel Custard) ; le Prêcheur, bible et colt (Frère Joe, Pâle Sam). L'allure ne change pas la difficulté (`src/content/bosses.ts`).
+10. Précisions (étape 5) : `duelsGagnés` ne compte ici que les chefs de gang, pas les sauvetages. Les clics sont ignorés pendant la première demi-seconde, pour qu'un double-clic sur « Accepter » ne fasse pas perdre. Refuser ne compte pas comme un événement attrapé.
+
+### 9.5 Duel de sauvetage (alliés otages)
+
+Même geste que 9.4 (attendre « DÉGAINEZ ! », puis tirer le premier), avec ces différences :
+
+- **Déclenché par le joueur** depuis un avis d'enlèvement (section 6), jamais aléatoire.
+- Temps de réaction du ravisseur :
+  `R = 440 ms − 20 ms × (niveauVisé − 1) + 25 ms × défaitesConsécutives`, plafonné à 700 ms, `+ 25 ms × niveau(Q3)`.
+  Soit 440 / 420 / 400 / 380 / 360 ms pour les niveaux 1 à 5. Le ravisseur s'échauffe : −10 ms après chaque touche, sans passer sous 280 ms.
+- **En plusieurs manches** : il faut placer **1 / 2 / 3 / 4 / 5 touches** selon le niveau visé. Une seule balle reçue (trop lent ou trop tôt) et le duel est perdu. Attente du signal : 2 à 6 s à la première manche, 1,2 à 4 s ensuite.
+- **L'équipement compte** : Revolver niv. 5 = une touche de moins à placer (jamais moins d'une) ; Veste niv. 4 ou plus = encaisse une balle par duel.
+- **Faux signaux** à partir du niveau 3 : une manche sur deux, le ravisseur crie autre chose (« DÉJEUNEZ ! », « DÉGUISEZ-VOUS ! »…) pendant 0,55 s, sans la cloche. Tirer dessus est une faute.
+- **Revolver requis** : un ravisseur de niveau n demande un Revolver niv. n. Sans lui, pas d'enlèvement ; un avis apporté d'une ville précédente attend que Billy soit réarmé. L'allié garde son bonus pendant ce temps. Ce verrou ne ralentit pas la partie (simulation : aucun sauvetage retardé pour le joueur type), il garantit seulement d'être équipé. Un verrou plus dur, sur l'équipement total, retardait des sauvetages de 12 h ou bloquait la partie.
+- Chances estimées de gagner du premier coup (calcul, joueur équipé ; 250 à 400 ms de réaction, quelques départs anticipés) : environ 96 / 92 / 78 / 83 / 39 %. À ajuster en jouant.
+- **Défaite** : réessai possible au bout de 60 s, sans rien perdre.
+- **Victoire** : l'allié gagne un niveau, pas d'argent. Une victoire de sauvetage ne compte pas pour le Chasseur de primes, mais compte pour les succès de duel.
+- Le ravisseur a l'une des cinq allures de 9.4 : pour le premier, une allure et des couleurs propres à chaque allié, puis cousin (le Prêcheur, ou le Trappeur), tante (la Veuve), grand-père (le Colonel), mère (la Veuve).
+- Décor : l'allié en pied, bâillonné et ligoté à un poteau à côté du ravisseur, gigote pendant l'attente ; une fois sauvé, il s'avance, libre, avec son objet.
+
+### 9.6 Mur des primes
+
+Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche W). Elle est **permanente** : rien ne se perd au prestige.
+
+- **27 affiches en 6 séries** : les 13 chefs de gang, rangés par allure (Balafrés 3, Trappeurs 2, Veuves 4, Colonels 2, Prêcheurs 2), et les 14 premiers ravisseurs.
+- Un chef battu en duel donne son affiche ; les victoires suivantes ajoutent au tampon « VAINCU ×n ». L'affiche d'un ravisseur vient avec le premier sauvetage de son allié : les parties existantes les ont donc déjà. Les chefs battus avant la v1.5 n'étaient pas notés : ils sont à rebattre.
+- Une affiche manquante montre une silhouette et « ??? ».
+- **Bonus** : **primes +10 %** par série complète (soit +60 % en tout), et **production ×1,25** quand le mur est complet.
+- Pour que la fin ne traîne pas, un défi sur deux au moins vient d'un chef qui manque encore ; la fiche du défi le signale (« Manque à ton mur ! »).
+- Données dans `content/bosses.ts` (`BOSSES`, `WALL`), calcul dans `core/engine/wall.ts`, noms et crimes dans `i18n/fr.ts`. Le joueur simulé remplit aussi son mur : les cibles de la section 12 en tiennent compte.
+
+---
+
+## 10. Prestige : « Fonder une nouvelle ville »
+
+### 10.1 Lingots gagnés
+
+On note `L` les **dollars gagnés depuis le début de la partie**, toutes villes confondues.
+
+```
+lingotsTotaux(L) = floor( 10 × (L / (2 × 10^13))^0,4 )
+gainAuPrestige = lingotsTotaux(L) − lingotsDéjàGagnés
+```
+
+| Dollars gagnés au total | Lingots totaux |
+|---|---|
+| 64 milliards | 1 |
+| 2 billions | 3 |
+| 20 billions | 10 |
+| 200 billions | 25 |
+| 2 billiards | 63 |
+| 20 billiards | 158 |
+| 200 billiards | 398 |
+| 200 trillions (2 × 10^20) | ≈ 6 300 |
+| 200 trilliards (2 × 10^23) | 100 000 |
+| 200 quadrillions (2 × 10^26) | ≈ 1,58 million |
+
+La constante `2 × 10^13` (« seuil des lingots ») est **le principal réglage du rythme** : elle vit dans un seul fichier de configuration (`content/balance.ts`). La modifier demande une migration des lingots déjà gagnés (v3 en est le modèle). La multiplier par 10 rallonge chaque ville d'environ 40 à 50 % (voir 12.4).
+
+- Le bouton « Fonder une nouvelle ville » est actif dès que le gain est ≥ 1 lingot.
+- L'écran de prestige affiche le gain, les lingots en poche, les nœuds qu'on pourra s'offrir juste après la fondation, et un conseil : « Les pionniers avisés attendent de doubler leurs lingots. »
+- Précisions (étape 7) : une barre montre l'avancée vers le lingot suivant ; l'aperçu cite les améliorations accessibles, ancêtres à acheter compris. La fondation demande une confirmation qui rappelle ce qu'on perd et ce qu'on garde, et elle est impossible pendant un duel. Les avis d'enlèvement en attente sont annoncés de nouveau à l'arrivée.
+
+### 10.2 Reset
+
+| Perdu | Conservé |
+|---|---|
+| Dollars | Lingots (non dépensés) et lingots gagnés au total |
+| Bâtiments | Arbre de prestige |
+| Équipement | Succès |
+| Buffs en cours | Niveaux des alliés et avis d'enlèvement en attente |
+| | Statistiques « depuis le début » |
+| Stats « cette ville » | Historique des villes, réglages |
+
+### 10.3 Rôle des lingots d'or
+
+Les lingots d'or sont **uniquement une monnaie** (décision D2) :
+
+- on ne les gagne **qu'en fondant une nouvelle ville** ;
+- les posséder **ne donne aucun bonus** : ni production, ni prime ;
+- ils servent **seulement** à acheter des améliorations permanentes dans l'arbre de prestige (10.5).
+
+Conséquence d'équilibrage : l'arbre porte toute l'accélération d'une ville à l'autre. Il est donc dimensionné en conséquence, avec des nœuds à beaucoup de niveaux.
+
+### 10.4 Noms de villes
+
+Génération : `préfixe + suffixe`, sans doublon dans l'historique (retirage, puis suffixe numérique « II », « III » en dernier recours).
+
+- Préfixes : Dusty, Rattlesnake, Coyote, Buzzard, Dead Mule, Whiskey, Cactus, Lonesome, Sidewinder, Broken Spur, Greasy, Muddy, Lucky, Tumbleweed, Bouse, Saint-Crotale, Trou-Perdu, Poussière…
+- Suffixes : Gulch, Creek, Springs, Flats, Canyon, Junction, Ridge, Hollow, Bend, Mesa, Gap, Wells, City, -sur-Sable, -les-Bains…
+- Historique : liste `{ nom, numéro, fondéeLe, duréeDeLaVille, dollarsGagnés, lingotsGagnés }`, affichée dans l'onglet Prestige. La ville de départ s'appelle **Dusty Gulch**.
+
+### 10.5 Arbre de prestige (22 nœuds, 129 niveaux)
+
+Racine unique, puis 4 branches. Coûts en lingots d'or.
+
+- Un nœud peut avoir **plusieurs niveaux** (`niveauMax`). Coût du niveau n : `coûtNiv1 × croissance^(n−1)`, arrondi à l'entier.
+- Les effets se cumulent par niveau : les multiplicateurs se **multiplient** (G1 niveau 4 = dégâts ×1,25⁴ ≈ ×2,4), les ajouts s'**additionnent**.
+- Les nœuds de dégâts et de prime sont volontairement plus faibles que ceux de production : comme la prime d'un bandit croît plus vite que ses PV (3.2), chaque gain de dégâts rapporte plus que proportionnellement. En simulation, des nœuds de dégâts trop forts faisaient exploser le clic et tomber les villes à moins de 20 min.
+- Un nœud s'achète dès que son parent a **au moins 1 niveau**, à tout moment (pas seulement juste après une fondation).
+- Les achats sont définitifs : pas de remboursement (proposition).
+- Q5 allonge aussi l'avis de recherche (15 bandits au lieu de 10), mais pas les virevoltants. P3 et Q3 s'ajoutent après les limites de temps de réaction des duels.
+
+| ID | Nom | Effet par niveau | Niv. max | Coût niv. 1 | Croissance | Effet au max | Parent |
+|---|---|---|---|---|---|---|---|
+| R0 | Charte de la ville | production et prime ×1,5 | 1 | 1 | — | ×1,5 | — |
+| **Économie** | | | | | | | |
+| E1 | Bureau de poste | production ×1,25 | 25 | 3 | ×2,2 | ×265 | R0 |
+| E2 | Main-d'œuvre pas chère | coût des bâtiments ×0,95 | 5 | 25 | ×4 | −23 % | E1 |
+| E3 | Ruée vers l'or | production ×1,5 | 10 | 30 | ×3,5 | ×57,7 | E2 |
+| E4 | Grenier à blé | production ×1,5 | 3 | 300 | ×4 | ×3,4 | E3 |
+| E5 | Capitale du Far West | production ×2 | 1 | 2 000 | — | ×2 | E4 |
+| **Gâchette** | | | | | | | |
+| G1 | Poudre de qualité | dégâts ×1,25 | 20 | 3 | ×2,2 | ×86,7 | R0 |
+| G2 | Œil de lynx | critique +1 % | 5 | 25 | ×3 | +5 % | G1 |
+| G3 | Balles en argent | dégâts ×2 | 5 | 40 | ×3,5 | ×32 | G2 |
+| G4 | Stand de tir | dégâts ×1,5 | 3 | 400 | ×5 | ×3,4 | G3 |
+| G5 | Main la plus rapide de l'Ouest | critique +10 %, plafond porté à 85 % | 1 | 3 000 | — | | G4 |
+| G6 | Légende vivante | dégâts ×3 | 1 | 50 000 | — | ×3 | G5 |
+| **Primes** | | | | | | | |
+| P1 | Affiches « Wanted » | prime ×1,25 | 20 | 4 | ×2,2 | ×86,7 | R0 |
+| P2 | Réputation sulfureuse | prime ×1,5 | 3 | 100 | ×5 | ×3,4 | P1 |
+| P3 | Duelliste | chef de gang +25 ms de réaction ; gains de duel ×1,5 | 4 | 300 | ×3 | +100 ms ; ×5,1 | P2 |
+| P4 | Tête mise à prix | prime ×2 | 5 | 150 | ×3,5 | ×32 | P3 |
+| **Pionnier** | | | | | | | |
+| Q1 | Écurie | plafond hors-ligne +2 h | 6 | 10 | ×3 | +12 h | R0 |
+| Q2 | Almanach du fermier | fréquence des événements ×1,1 | 5 | 50 | ×3 | ×1,61 | Q1 |
+| Q3 | Négociateur | ravisseurs +25 ms de réaction en duel de sauvetage | 2 | 200 | ×10 | +50 ms | Q2 |
+| Q4 | Pension du pionnier | taux hors-ligne +10 points (plafonné à 100 %) | 2 | 500 | ×4 | +20 points | Q3 |
+| Q5 | Bonne étoile | événements visibles et buffs ×1,5 plus longs | 1 | 1 500 | — | ×1,5 | Q4 |
+| Q6 | Grand Ouest | plafond hors-ligne +12 h | 1 | 25 000 | — | +12 h | Q5 |
+
+Repères de coût : la 1ʳᵉ ville rapporte environ 10 lingots, de quoi acheter R0 et 2 ou 3 premiers niveaux. Le niveau 15 d'E1 coûte environ 190 000 lingots ; le niveau 25 dépasse 10^9, il n'est pas atteignable dans la couche 1 et laisse de la marge pour la 2ᵉ couche. En simulation, un joueur type possède environ 500 000 lingots vers la 16ᵉ ville, avec E1 au niveau 15, E3 au niveau 7, G1 au niveau 12 et P1 au niveau 11.
+
+Quand un niveau est abordable, son bouton brille dans l'arbre et l'écran de prestige l'annonce, pour que dépenser ses lingots reste un moment plaisant.
+
+Interface : nœuds en cercles reliés par des cordes, niveau affiché « 3/10 », info-bulle avec l'effet actuel, l'effet au niveau suivant et le coût.
+
+### 10.6 Architecture prête pour une 2ᵉ couche
+
+- L'état est découpé en **portées de reset** : `run` (remis à zéro par la couche 1), `layer1` (lingots, arbre, historique : remis à zéro par une future couche 2), `permanent` (succès, niveaux des alliés et avis d'enlèvement, stats globales, réglages).
+- La fondation est une fonction pure (`core/engine/prestige.ts`) qui recrée la seule portée `run`. Une 2ᵉ couche ferait de même avec `run` et `layer1`. La description des couches sous forme de données attendra qu'il y en ait deux.
+
+### 10.7 Proposition de 2ᵉ couche : « Devenir Gouverneur » (à ne pas implémenter maintenant)
+
+**Quand** : la simulation montre qu'après 10 villes environ (≈ 45 h de jeu actif, environ deux semaines en jeu occasionnel), chaque ville prend de plus en plus longtemps. C'est le moment d'offrir une nouvelle boucle.
+
+**Fiction** : Dusty Billy a fondé tant de villes qu'il peut faire **rattacher son Territoire à l'Union** et en devenir Gouverneur. Il repart de zéro dans un nouveau territoire vierge, avec des lois qui facilitent la vie des pionniers.
+
+**Monnaie : les Concessions** (titres de propriété, un parchemin scellé à la cire).
+```
+concessionsTotales = floor( (lingotsGagnésAuTotal / 5 000)^0,5 )
+```
+Première Concession vers 5 000 lingots gagnés au total, soit vers la 10ᵉ ville.
+
+**Reset** : tout ce que réinitialise la couche 1, plus les **lingots, l'arbre de prestige et l'historique des villes** (archivé dans « Archives du Territoire »). On garde les succès (et leur bonus), les alliés débloqués, les Concessions et les Lois, les statistiques globales.
+
+**Effets** : même principe que les lingots, les Concessions sont **une monnaie sans bonus passif**. Elles s'échangent contre des **Lois du Territoire**, surtout du **confort et de l'automatisation** (la récompense classique d'une 2ᵉ couche), plus une Loi du Trésor qui fait défiler très vite les premières villes du nouveau territoire.
+
+| Loi | Effet | Coût |
+|---|---|---|
+| Loi du Trésor (5 niveaux) | lingots gagnés ×1,5 par niveau | 1, 2, 4, 8, 16 |
+| Loi des prospecteurs | chaque ville démarre avec 10 Orpailleurs, Ranchs et Saloons | 1 |
+| Loi du contremaître | **achat automatique des bâtiments** (activable, avec réserve d'argent minimale) | 2 |
+| Loi du tailleur | l'équipement garde son niveau 1 au prestige | 3 |
+| Loi de l'intendant | **achat automatique de l'équipement** et sauvetages automatiques (les avis d'enlèvement se règlent seuls) | 5 |
+| Loi du télégraphe | débloque un 11ᵉ bâtiment, le **Télégraphe** (contenu nouveau) | 8 |
+| Loi des légendes | les alliés peuvent atteindre le **niveau 6**, puis 7 (nouveaux enlèvements, ravisseurs légendaires) | 15 |
+| Loi de l'Ouest sauvage | débloque un 12ᵉ bâtiment, la **Fabrique de dynamite** | 25 |
+| Loi du gouverneur | +1 lingot d'or par tranche de 10 villes fondées dans le territoire | 40 |
+
+**Alternative plus légère** : « La Ruée vers l'Ouest ». Pas de nouvelle monnaie : à chaque changement de région (Désert → Montagnes → Côte Pacifique), le décor, les noms des bâtiments et les bandits changent, avec un multiplicateur global permanent ×10. C'est plus simple à coder, mais cela offre moins de décisions au joueur.
+
+L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au moteur de la couche 1.
+
+---
+
+## 11. Progression hors-ligne
+
+- Au chargement, si `maintenant − dernièreSauvegarde > 60 s` :
+  `gain = P_sans_buffs × min(absence, plafond) × taux`
+- `P_sans_buffs` : production au moment de la sauvegarde, **sans** buffs temporaires.
+- Plafond : 8 h de base, porté par le Cheval (jusqu'à 24 h), plus Q1 (+2 h par niveau) et Q6 (+12 h) : 48 h au maximum. Taux : 50 % de base, Cheval jusqu'à 100 %, Q4 +10 points par niveau, plafonné à 100 %.
+- Pas de clic, pas d'événements hors-ligne.
+- Fenêtre au retour : « Pendant ton absence, tu as gagné… **X $** » avec la durée créditée, la durée réelle si elle dépasse le plafond (« ton cheval s'est endormi au bout de 8 h ») et un bouton « Yeehaw ! ».
+- Onglet masqué : la boucle continue à 1 Hz (les navigateurs ralentissent les timers), **à 100 %** (le jeu est ouvert).
+- **Ordinateur en veille ou onglet figé, jeu ouvert** (proposition) : un trou de plus de 2 min est rattrapé en un seul pas. La **première heure compte à 100 %**, le reste suit les règles hors-ligne (taux, plafond, fenêtre de retour). Sinon, laisser l'ordinateur dormir avec le jeu ouvert rendrait le Cheval inutile. Cette première heure compte comme du temps de jeu.
+- Les bonus temporaires sont figés pendant l'absence et reprennent au retour.
+- Les gains hors-ligne comptent dans les dollars gagnés (succès, déblocages, lingots). Le temps d'absence crédité a sa propre statistique et ne compte pas comme temps de jeu.
+- Une horloge système reculée ne rapporte et ne retire rien. L'avancer triche : accepté, c'est un jeu entre amis.
+- Deux absences successives non lues sont additionnées dans la même fenêtre. Entrée, Espace ou Échap la ferment. Sans aucun gain, elle ne s'affiche pas.
+
+---
+
+## 12. Équilibrage : cibles de rythme et simulation
+
+### 12.1 Joueur type (pour la simulation)
+
+- Achète l'option au meilleur retour sur investissement : `score = temps pour pouvoir payer + coût / gain de revenu`.
+- Clique en moyenne **1,5 clic/s** sur le temps de jeu actif (profils testés aussi : 0,3 « idle » et 4 « actif »).
+- Fonde une ville quand le gain ≥ max(10, lingots totaux), c'est-à-dire quand il double ses lingots.
+- Juste après chaque fondation, dépense tous ses lingots dans l'arbre, niveau par niveau, en choisissant le meilleur gain de revenu par lingot (pondéré par la part production / clic de la ville précédente).
+- Attrape une partie des événements et des virevoltants (30 % idle, 60 % type, 90 % actif), avec des tirages à graine fixe ; réagit en 250 à 400 ms face aux chefs de gang (`sim/events.ts`).
+- Variante « occasionnel » : deux sessions de 30 min par jour, le reste hors-ligne.
+
+### 12.2 Résultats de la simulation de calibrage (prototype)
+
+Version v0.4 : alliés permanents montés par sauvetages (seuils de 6.3, sauvetage immédiat dès l'avis), +1 % de production par succès, lingots sans bonus passif, arbre de prestige simulé (branches Économie, Gâchette et Primes ; la branche Pionnier n'est pas modélisée).
+
+Ville 1, joueur type à 1,5 clic/s :
+
+| Temps | $ gagnés | Production | Revenu du clic | Part du clic |
+|---|---|---|---|---|
+| 10 min | 69 000 | 250 $/s | 110 $/s | 30 % |
+| 30 min | 1,7 million | 2 200 $/s | 2 100 $/s | 49 % |
+| 1 h | 54 millions | 62 000 $/s | 4 600 $/s | 7 % |
+| 2 h | 1,7 milliard | 710 000 $/s | 200 000 $/s | 22 % |
+| 3 h | 22 milliards | 18 millions $/s | 200 000 $/s | 1 % |
+| 4 h | 214 milliards | 106 millions $/s | 3,4 millions $/s | 3 % |
+| 6 h | 5,5 billions | 2,6 milliards $/s | 4 millions $/s | < 1 % |
+
+Joueur actif (4 clics/s) : le clic représente 47 % à 68 % du revenu entre 30 min et 2 h, puis 2 à 10 % au-delà de 3 h.
+
+Premier achat de chaque bâtiment (minutes, joueur type) : Ranch 1 · Saloon 5 · Pompes funèbres 8 · Mine 19 · Magasin 40 · Relais 64 · Banque 106 · Shérif 172 · Chemin de fer 236.
+
+Durée des villes successives (heures de jeu actif, joueur type, avec achats dans l'arbre) :
+`6,1 · 3,2 · 2,7 · 2,7 · 2,5 · 3,5 · 3,1 · 3,7 · 6,9 · 9,0 · 11 · 13 · 30…`
+Soit ≈ 17 h pour 5 villes et ≈ 44 h pour 10 villes (option B, décision D14 ; un seul sauvetage par allié et par ville). Les alliés permanents adoucissent les premières villes suivantes (ils sont déjà là au démarrage). Au-delà de la 10ᵉ ville environ, la progression ralentit nettement : c'est la fin de la couche 1 et l'emplacement prévu de la 2ᵉ couche (10.7). Les événements et la branche Pionnier raccourciront ces durées ; ce sera revérifié avec la vraie simulation à l'étape 9.
+
+Le joueur simulé fonde sa ville dès qu'il double ses lingots, une stratégie rigide. En fin de couche, un vrai joueur fondera plus souvent avec des gains plus petits, ce qui adoucit le ralentissement.
+
+### 12.4 Temps de jeu actif et temps réel
+
+Les durées ci-dessus sont des **heures de jeu actif** (jeu ouvert en continu). Le jeu progresse aussi fermé (50 % de la production, jusqu'à 8 h au départ) : un joueur occasionnel (environ 1 h de jeu par jour, le reste hors-ligne) avance à peu près comme s'il jouait 4 à 6 h par jour.
+
+| Option de rythme (seuil des lingots) | 1ʳᵉ ville | 10 villes (jeu actif) | Joueur occasionnel (estimation) |
+|---|---|---|---|
+| A (10^11) | 4 h | ≈ 22 h | moins d'une semaine |
+| **B (10^12), retenue** | **6 h** | **≈ 44 h** | **≈ 2 semaines** |
+| C (10^13) | 8 h 30 | ≈ 89 h | ≈ 3 semaines, mais villes de plus de 15 h dès la 8ᵉ |
+
+Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) permet de sentir le rythme, et le seuil se corrige en une ligne.
+
+### 12.3 Cibles vérifiées par la simulation (Vitest)
+
+| # | Cible | Fourchette acceptée |
+|---|---|---|
+| C1 | 1ᵉʳ Orpailleur | < 1 min |
+| C2 | Bâtiments 2 à 5 | chacun ≤ 12 min après le précédent |
+| C3 | Chemin de fer | entre 2 h 30 et 5 h |
+| C4 | Première ville « rentable » (≥ 10 lingots) | entre 5 h et 7 h 30 |
+| C5 | Villes 2 à 8 | chacune entre 1 h 30 et 5 h |
+| C6 | 10ᵉ ville | entre 35 h et 60 h de jeu actif |
+| C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
+| C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
+| C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
+| C10 | Alliés = récompense | aucun enlèvement avant 20 min, quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
+| C11 | Premier enlèvement (joueur type) | entre 1 h et 3 h |
+| C12 | Rythme des sauvetages | entre 1 sauvetage / 20 min et 1 / 60 min de jeu actif sur la couche 1 |
+| C13 | Pas de vague à l'arrivée | au plus 1 sauvetage sur 10 pendant les 10 premiers % d'une ville (villes 2 à 10) |
+| C14 | Chasseur de primes | au moins niveau 3 après 10 villes |
+| C15 | Pas de longue économie forcée | jamais plus de 1 h 30 entre deux achats sur 10 villes |
+| C16 | Joueur occasionnel | 10 villes en 10 à 25 jours réels |
+
+La simulation réutilise **le vrai code de `core/`** (aucune formule dupliquée), avec un générateur aléatoire à graine fixe, et avance par sauts (« temps jusqu'au prochain achat ») pour tourner en quelques secondes. `npm run sim` affiche le rapport détaillé des 3 profils.
+
+Chaque cible s'active quand le contenu dont elle dépend existe : C1 dès l'étape 2, C2 dès l'étape 3, **C3 dès l'étape 4** (avec les succès).
+
+Mesure de l'étape 3 (bâtiments + équipement, joueur type) : Ranch 46 s, Saloon 5 min, Pompes funèbres 8 min, Mine 20 min (C2 respectée), Magasin 42 min, Relais 1 h 11, Banque 2 h 09, Shérif 3 h 49, **Chemin de fer 6 h 12** (cible C3 : 2 h 30–5 h ; prototype avec alliés et succès : 3 h 56). Part du clic : 65 % à 30 min, 10 % à 1 h, 21 % à 2 h, ≈ 0 % après 5 h. Joueur actif (4 clics/s) : Chemin de fer à 5 h 26. Plus longue attente sans achat dans les 3 premières heures : 25 min (cible C9 : 20 min, à revoir à l'étape 9). Aucune valeur n'est retouchée à ce stade : les alliés de bâtiment et les +1 % par succès doivent combler l'écart, ce que l'étape 5 vérifiera.
+
+Mesure de l'étape 4 (bâtiments + équipement + succès ; la simulation estime tirs, bandits abattus et critiques pour les compter) : Chemin de fer à **4 h 47** pour le joueur type (C3 respectée), 5 h 14 pour l'idle, 4 h 14 pour l'actif ; environ 48 succès obtenus à ce moment-là, soit +48 % de production. Les alliés (étape 5) avanceront encore ce moment ; il faudra vérifier qu'il reste au-dessus de 2 h 30. **Point ouvert** : la plus longue attente sans achat est d'environ 30 min, juste avant le Chemin de fer (cible C9 : 20 min). À traiter à l'étape 9.
+
+Mesure de l'étape 5 (avec les alliés, sauvés dès l'avis ; sans événements ni chefs de gang) : Chemin de fer à **4 h 19** pour le joueur type (C3 respectée), 4 h 45 pour l'idle, 3 h 29 pour l'actif. Premier enlèvement à 1 h 34 (type), 2 h 50 (idle), 37 min (actif) : C10 et C11 respectées et activées. Les enlèvements tombent à quelques minutes près sur le tableau de 6.3. **Point ouvert** (C9) : la plus longue attente sans achat descend à 23 min pour le joueur type (à 4 h 19), mais l'actif attend 46 min vers 5 h 43. À traiter à l'étape 9.
+
+Mesure de l'étape 7 (villes successives, vrai code, sans événements ni branche Pionnier ; enlèvements selon la règle v0.12) :
+
+| Joueur | Ville 1 | Villes 2 à 8 | Villes 9 et 10 | 10 villes | Sauvetages |
+|---|---|---|---|---|---|
+| idle | 6 h 13 | 2 h 37 à 4 h 33 | 8 h 48 · 9 h 00 | ≈ 47 h | 58 |
+| type | 5 h 44 | 2 h 33 à 4 h 25 | 8 h 36 · 8 h 55 | ≈ 46 h | 62 |
+| actif | 4 h 51 | 2 h 24 à 4 h 23 | 8 h 31 · 8 h 49 | ≈ 44 h | 62 |
+
+C4, C5 et C6 sont respectées et activées, sans retouche des réglages. Le ralentissement attendu à partir de la 9ᵉ ville est bien là. Avec la première règle des enlèvements, 10 villes prenaient ≈ 38 h : la v0.12 ramène près des 44 h visées (D14). Les événements raccourciront un peu ces durées (à mesurer à l'étape 9).
+
+**Mesure de l'étape 9** (référence actuelle : vrai code, événements, duels et branche Pionnier compris) :
+
+| Joueur | Ville 1 | Villes 2 à 8 | Villes 9 et 10 | 10 villes | Sauvetages |
+|---|---|---|---|---|---|
+| idle | 6 h 40 | 2 h 26 à 6 h 00 | 10 h 16 · 17 h 39 | ≈ 60 h | 65 |
+| type | 5 h 19 | 1 h 58 à 4 h 55 | 8 h 38 · 14 h 17 | ≈ 48 h | 69 |
+| actif | 4 h 13 | 1 h 41 à 4 h 03 | 7 h 34 · 12 h 43 | ≈ 41 h | 69 |
+| occasionnel (1 h par jour) | 2 jours | 1 à 2 jours | 3 à 4 jours | ≈ 20 jours | 66 |
+
+Ce que la simulation complète a révélé, et les réglages choisis :
+- **Les événements divisaient la durée du jeu par deux** (24 h pour 10 villes, 1ʳᵉ ville en 3 h 14). Diligence 10 → 4 min de production, virevoltant 30 → 15 s, duel 30 → 15 min, seuil des lingots 10^12 → 2 × 10^13.
+- **Mur du Pantalon** : il fallait économiser 5 à 9 h pour ses niveaux 4 et 5 en fin de couche. Niveaux 3 à 5 moins chers ; attente maximale ≈ 1 h.
+- **Chasseur de primes** presque jamais enlevé : chefs de gang deux fois plus fréquents, seuils 2 · 3 · 4 · 5 · 6.
+- **Chefs de gang** : plancher de réaction 220 → 300 ms, injouable sinon après une quinzaine de victoires.
+- **Clic** : Revolver 3 à 5 moins cher, pour garder 15 % du revenu au clic (C7).
+- E4 et E5 un peu moins chers, pour adoucir les villes 9 et 10. La 10ᵉ reste longue : c'est la fin de la couche 1 (10.7).
+
+Toutes les cibles C1 à C16 sont actives. Les mesures des étapes 2 à 7 ci-dessus et ci-dessous sont historiques.
+
+Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueur type) : Ranch 1 min, Saloon 6 min, Pompes funèbres 15 min, Mine 32 min, Magasin 1 h 03, Relais 2 h 11, Banque 5 h 06, Chemin de fer au-delà de 6 h ; le clic reste à 1 dégât et pèse moins de 1 % du revenu après 30 min. Les valeurs des bâtiments ne sont pas retouchées : c'est l'équipement (Veste, Pantalon, Chapeau, Revolver) qui doit combler l'écart.
+
+---
+
+## 13. Affichage des nombres
+
+- **Jamais de notation scientifique**, à aucun endroit, même en débogage.
+- Séparateur de milliers : espace fine insécable (U+202F). Virgule décimale.
+- **< 1 million** : nombre entier groupé (« 12 345 »). En dessous de 100, une décimale si nécessaire (« 0,1 $/s », « 12,5 »).
+- **≥ 1 million** : 3 chiffres significatifs + nom, au pluriel à partir de 2 : « 1,25 million », « 12,5 millions », « 125 milliards ».
+
+Échelle longue :
+
+| Puissance | Nom | Abrégé |
+|---|---|---|
+| 10^6 | million | M |
+| 10^9 | milliard | Md |
+| 10^12 | billion | Bn |
+| 10^15 | billiard | Bd |
+| 10^18 | trillion | Tn |
+| 10^21 | trilliard | Td |
+| 10^24 | quadrillion | Qan |
+| 10^27 | quadrilliard | Qad |
+| 10^30 | quintillion | Qin |
+| 10^33 | quintilliard | Qid |
+| 10^36 | sextillion | Sxn |
+| 10^39 | sextilliard | Sxd |
+| 10^42 | septillion | Spn |
+| 10^45 | septilliard | Spd |
+| 10^48 | octillion | On |
+| 10^51 | octilliard | Od |
+| 10^54 | nonillion | Nn |
+| 10^57 | nonilliard | Nd |
+| 10^60 | décillion | Dn |
+
+- **Au-delà** (≥ 10^63) : lettres, un pas par ×1 000 : `aa` = 10^63, `ab` = 10^66, … `az` = 10^138, `ba` = 10^141, … `zz` = 10^2088, puis `aaa`, `aab`… Exemple : « 4,56 ab ».
+- Deux formats : **long** (compteur principal, info-bulles) et **court** (boutons de boutique, listes : « 1,25 Md »).
+- Info-bulle sur tout nombre ≥ 10^9 : nombre de zéros (« 1 billion = 10^12, soit 1 000 milliards ») pour aider les joueurs habitués à l'échelle courte. *(Ce texte d'aide est la seule exception tolérée à l'affichage des puissances, à confirmer, voir 17.)*
+- Temps : « 1 j 4 h », « 12 min 5 s ».
+- Implémentation pure (`core/numbers/format.ts`), entièrement testée, y compris arrondis aux frontières (999 999 → « 999 999 » ; 999 950 000 → « 1 milliard »).
+
+---
+
+## 14. Direction artistique et interface
+
+### 14.1 Style
+
+- **Pixel art à plat, dessiné par le code** puis converti en image : trois teintes nettes par matière, contour sombre, gros pixels, aucun rendu 3D sur les personnages. Silhouettes élancées. Grilles : bâtiments 128 × 60, bandits 46 × 66 (variables), chef de gang 72 × 92, Billy 42 × 80, chevaux 72 × 60, alliés 30 × 32, icônes 28 × 24.
+- **Un seul écran** : une rue de western en perspective, le saloon au fond. Elle est à la fois la ville qui se construit, le champ de tir et le lieu des duels. **Billy de dos au premier plan, l'adversaire en face** ; le cheval attend à gauche, l'otage est ligoté à côté du ravisseur.
+- **Chaque ville a son ambiance** (ciel, sable, montagnes) : plein jour, couchant, aube mauve, turquoise, puis on recommence.
+- Palette (à affiner) :
+
+| Rôle | Couleur |
+|---|---|
+| Papier sépia (fond panneaux) | `#F1E0C5` |
+| Sépia moyen | `#C9A97E` |
+| Terre de Sienne | `#A0522D` |
+| Sienne brûlée | `#8A3A1E` |
+| Bois sombre / texte | `#3B2416` |
+| Ciel haut | `#F28C38` |
+| Ciel bas | `#FFC867` |
+| Soleil | `#FFE29A` |
+| Or | `#E8B923` |
+| Vert cactus | `#6B8E3D` |
+| Rouge « Wanted » | `#B3261E` |
+
+- Polices : une police pixel/western pour les titres (libre de droits, ex. « Rye » ou une police pixel), une police lisible pour le texte.
+
+### 14.2 Assets isolés
+
+- Chaque sprite est une **toile de pixels** (`src/assets/sprites/canvas.ts`). Personnages et objets : formes pleines à trois teintes (`sheet.ts`). Bâtiments : peinture en relief, où chaque pixel a une hauteur d'où viennent les ombres portées, les arêtes et les halos (`relief.ts`). Chaque sprite est dessiné à sa première utilisation, et enregistré dans un **registre** : `building.saloon.2`, `icon.hat.3`, `bandit.trainRobber`. Un test vérifie que chaque élément du jeu a son dessin.
+- **La rue** (`src/assets/street/`) n'est pas un assemblage de sprites : un petit moteur de rendu (`engine.ts`) dessine en perspective des volumes simples, en 520 × 312 pixels, avec matières, ombres au sol, contours et halos des lanternes. Le calcul prend une à deux secondes : il se fait dans un **Web Worker**, pendant que le jeu continue. On ne redessine que si un palier visuel ou la ville change. Le ciel et les bâtiments sont deux images séparées, pour que le train passe entre les deux.
+- **Bandits** : un corps commun, mais un chapeau et des accessoires propres à chaque type (poule volée, cache-poussière, lasso, clé anglaise, sac de billets).
+- **Bâtiments de la boutique** : enseigne lisible (SALOON, BANQUE, GARE…) et détails ajoutés aux paliers 25 et 50 (vache et silo, tonneaux, caisses…).
+- Le code de jeu ne référence que des **identifiants**. Remplacer un sprite par une image (PNG, WebP) revient à changer l'entrée du registre.
+- **Dusty Billy** est vu de dos. Chaque emplacement a six niveaux (0 à 5), décrits par une matière et parfois une forme : gilet rapiécé, veste, cache-poussière, poncho, veste à franges ; sabots ou bottes à éperons ; cartouchière ou conchos. Les icônes de l'onglet Équipement ont leurs propres dessins, avec les mêmes matières. Registre : `billy.horse.<niveau>`, `icon.<emplacement>.<niveau>`.
+
+### 14.3 Mise en page (la rue et la boutique)
+
+```
+┌─────────────────────────────────────────────┬─────────────────┐
+│ LA RUE (fluide)                             │ BOUTIQUE 29 %   │
+│ ┌ Ville ─────┐   train       ┌ Bandit ────┐ │ Bât|Équip|Alliés│
+│ │ 12,5 M $   │  ══════════   │ ▓▓▓▓░░ PV  │ │  ×1 ×10 ×100 Max│
+│ └────────────┘    mine d'or  └────────────┘ │  liste d'achats │
+│ MAGASIN  BANQUE   SALOON   RANCH RELAIS     │                 │
+│          (alliés devant)            SHÉRIF  │                 │
+│                                             │                 │
+│   cheval           bandit                   │ Prestige Succès │
+│            BILLY                            │ Stats  Options  │
+└─────────────────────────────────────────────┴─────────────────┘
+```
+
+- **La rue** : sur le ciel, le nom de la ville, le compteur, les $/s et les bonus actifs à gauche ; la fiche du bandit à droite. Chaque bâtiment a un emplacement fixe : saloon au fond ; magasin, banque et pompes funèbres à gauche ; shérif, relais et ranch à droite ; tente de l'orpailleur dans la rue ; mine dans la montagne ; train sur le viaduc. Le nombre possédé est affiché dessus, et le terrain du prochain bâtiment porte une pancarte « À VENDRE » (sauf la mine et le train). Panneaux, événements et duels s'ouvrent par-dessus.
+- **Paliers visuels** (1, 25, 50, 100, 200) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200). La mine gagne un wagonnet (25), un chevalement (50), des filons (100) et des dorures (200) ; le train gagne des wagons (4 au plus).
+- **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
+- **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
+- **Droite** : onglets boutique ; en bas, boutons Prestige, Succès, Stats, Options qui ouvrent des panneaux en surimpression sur la rue.
+- Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
+- Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
+
+### 14.4 Animations
+
+| Animation | Détail |
+|---|---|
+| Billets qui tombent | 3 à 12 billets (selon log de la prime) jaillissent du bandit, tombent avec gravité et rotation, disparaissent en 1,2 s |
+| Nombre qui s'envole | « +1 250 $ » monte de 40 px et s'estompe en 1 s ; doré et plus gros en cas de critique |
+| Coup normal | le bandit recule de 2 px, flash rouge 80 ms |
+| Critique | flash blanc, tremblement 150 ms, texte « CRITIQUE ! » |
+| Tir | recul de Billy et flamme au bout du canon (s'il a un revolver) |
+| Bandit abattu | s'envole en tournoyant (0,6 s), le suivant arrive par la droite |
+| Achat d'un bâtiment | l'étiquette du nombre rebondit |
+| Travaux | seulement quand le bâtiment change d'allure : au premier exemplaire, puis à 25, 50, 100 et 200 : échafaudage, bâche, coups de marteau et poussière pendant que la rue est redessinée (au moins 1,6 s), puis le bâtiment apparaît dans un nuage de poussière. On peut continuer à tirer |
+| Décor | le train arrive, s'arrête puis file dans le tunnel ; les habitants flânent |
+| Duel | le perdant bascule |
+| Tumbleweed | roule, rebondit, rotation continue ; nuage de poussière quand on l'attrape |
+| Production | petits « +X $ » discrets au-dessus des bâtiments, toutes les 5 s : le montant gagné pendant ces 5 s (désactivable) |
+
+- Animations en CSS (transform/opacity) ou via une petite couche de particules hors de l'état de jeu. Au plus 60 particules simultanées.
+- Option « Réduire les animations » (et respect de `prefers-reduced-motion`) : ni billets, ni gains flottants, ni tremblements, ni flammes, ni fumée, décor immobile ; les textes de combat s'estompent sur place et la diligence dorée reste immobile, donc toujours cliquable.
+
+### 14.5 Options
+
+- **Affichage** : format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
+- **Son** : bruitages oui ou non, volume.
+- Les réglages d'affichage et de son survivent à une réinitialisation.
+- **Export** : copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
+- **Import** : le texte est d'abord lu et résumé (ville, $, succès, date), puis confirmé. La partie remplacée est mise de côté : « Annuler le dernier import » la rend, jusqu'à l'import suivant. Le temps écoulé depuis l'export compte comme une absence (section 11). Impossible pendant un duel.
+- **Réinitialisation complète** : double confirmation (« Tu vas tout perdre, même ton chapeau. »).
+
+### 14.6 Son
+
+- **Bruitages seulement, pas de musique**, fabriqués par le code avec Web Audio (`src/audio/sound.ts`) : aucun fichier à charger.
+- **Sons** : tir (légèrement différent à chaque fois), ricochet sur un critique, bandit abattu, achat, équipement, pièces, événement, défi, battement de cœur puis cloche en duel, victoire, défaite, succès, enlèvement, affiche clouée, marteaux du chantier, bâtiment terminé (il se pose, puis quelques notes de banjo), sifflet du train (un passage sur trois), coyote à la tombée de la nuit, coq au lever du jour, fondation d'une ville.
+- **Tir et coq** sont calculés échantillon par échantillon (`src/audio/samples.ts`) : détonation, coup sourd et écho sur les façades pour l'un, « co-co-ri-cooo » éraillé pour l'autre. En tir rapide, chaque coup étouffe l'écho du précédent.
+- **Muet** : bouton haut-parleur en bas à droite de la rue, touche M, ou Options (avec le volume, 60 % par défaut).
+- Rien avant le premier clic (règle des navigateurs), rien quand l'onglet est caché. Deux sons identiques sont espacés d'un délai minimal, et un limiteur évite la saturation au tir rapide.
+- `src/audio/soundtrack.ts` écoute les stores : les moteurs et les composants ne savent pas que le son existe (sauf le chantier et le train, propres à l'interface).
+
+### 14.7 Jour et nuit
+
+- **Un cycle dure 12 min de jeu** : 5 min 30 de jour, 1 min de crépuscule, 4 min de nuit, 1 min d'aube, puis 30 s de jour. Purement décoratif : aucun effet sur les gains.
+- De nuit : ciel étoilé et lune, façades bleutées ; les vitrines, les lanternes et l'enseigne du saloon éclairent autour d'elles. Les personnages s'assombrissent aussi.
+- La rue est calculée une seule fois en deux versions, jour et nuit, puis fondue de l'une à l'autre : le cycle ne coûte aucun nouveau calcul (`content/daylight.ts`).
+- Se désactive dans Options (toujours jour).
+
+---
+
+## 15. Architecture technique
+
+### 15.1 Stack
+
+Vite + React + TypeScript (strict), Zustand, Tailwind CSS, break_infinity.js, Vitest. Déploiement GitHub Pages via GitHub Actions. Aucune autre dépendance d'exécution sans mise à jour de ce document.
+
+### 15.2 Arborescence
+
+```
+src/
+  core/                    # logique pure : aucun import de React, du DOM ni de Zustand
+    numbers/               # Decimal (break_infinity), format.ts, time.ts
+    state/                 # GameState, portées de reset, état initial
+    formulas/              # buildings, combat, production, prestige, offline, events
+    engine/
+      tick.ts              # tick(state, dtMs, rng) → state
+      actions.ts           # clickBandit, buy, buyEquipment, levelAlly, foundTown…
+      achievements.ts      # évaluation des succès
+    prestige/layers.ts     # déclaration des couches de prestige
+    save/                  # serialize, codec (export/import), migrations
+    rng.ts                 # générateur à graine (mulberry32)
+  content/                 # données typées : balance (constantes de rythme), buildings, equipment, allies, bandits,
+                           # achievements, events, prestigeTree, townNames
+  i18n/
+    fr.ts                  # tous les textes ; clés typées
+    index.ts               # t('buildings.saloon.name'), pluriels, interpolation
+  store/
+    gameStore.ts           # Zustand : état + actions qui appellent core/
+    loop.ts                # boucle à tick fixe
+  ui/
+    scene/  shop/  panels/  effects/  common/
+  assets/sprites/          # sprites dessinés par le code + registre
+  assets/street/           # moteur de la rue, bâtiments, alliés en pied, worker
+  audio/                   # bruitages Web Audio et leur branchement sur les stores
+  debug/                   # panneau debug
+sim/
+  player.ts                # joueur type
+  balance.test.ts          # vérification des cibles C1–C11
+.github/workflows/deploy.yml
+```
+
+### 15.3 Principes
+
+- **Contenu piloté par les données** : chaque entrée est un objet typé (`BuildingDef`, `EquipmentSlotDef`, `AllyDef`, `BanditTypeDef`, `AchievementDef`, `EventDef`, `PrestigeNodeDef`). Les effets sont des données déclaratives : `{ type: 'prodMult', value: 1.5 }`, `{ type: 'critAdd', value: 0.05 }`, `{ type: 'allyStartLevel', ally: 'mayor', level: 2 }`… Un seul module (`formulas/modifiers.ts`) agrège tous les modificateurs de toutes les sources.
+- **Logique pure** : toutes les fonctions de `core/` prennent un état et renvoient un nouvel état ou une valeur. Le temps et l'aléatoire sont **injectés** (pas de `Date.now()` ni de `Math.random()` dans `core/`). Tests unitaires sur chaque formule.
+- **Textes** : aucun texte en dur dans les composants ; tout passe par `t()`. Les fichiers de contenu ne portent que des **clés** de traduction.
+
+### 15.4 Boucle de jeu
+
+- **Tick fixe de 100 ms** (10 Hz) avec accumulateur : `requestAnimationFrame` mesure le temps écoulé et exécute autant de ticks que nécessaire (au plus 50 par image ; au-delà, un seul pas de rattrapage).
+- Rendu découplé : React lit le store via des sélecteurs fins ; le compteur de $ est interpolé à l'affichage entre deux ticks pour rester fluide.
+- Onglet masqué : `setInterval` à 1 s prend le relais. Un trou de plus de 2 min passe par le rattrapage de la section 11.
+- Le clic est une **action** immédiate (pas attendue au tick).
+- Multiplicateur de vitesse (debug) : `dt × vitesse`.
+
+### 15.5 Sauvegarde
+
+- Format : `{ version: number, savedAt: ISO, state: GameStateSérialisé }` ; les `Decimal` sont sérialisés en chaînes.
+- **Autosave** toutes les 30 s, à chaque prestige, et sur `visibilitychange` / `beforeunload`. Clé `localStorage` : `dust-and-dollars:save`. Copie de secours de la sauvegarde précédente (`:backup`).
+- **Un seul onglet à la fois** : le dernier onglet ouvert prend la main (clé `dust-and-dollars:owner`). Les autres s'arrêtent, n'écrivent plus et proposent « Jouer ici ». Sans cela, deux onglets écrasent la partie l'un de l'autre.
+- **Export / import** : chaîne `DD1.` + base64(JSON) + `.` + somme de contrôle courte. Import refusé proprement si la chaîne est invalide (message humoristique, aucun écrasement).
+- **Migrations** : tableau ordonné `migrations[v] : (ancien) → nouveau`. Au chargement, on applique toutes les migrations depuis la version lue. Chaque migration a son test avec une sauvegarde d'exemple figée (`core/save/__fixtures__/`).
+- Les champs inconnus sont ignorés, les champs manquants complétés par l'état initial (robustesse lors de l'ajout de contenu).
+
+### 15.6 Raccourcis clavier
+
+| Touche | Action |
+|---|---|
+| 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
+| B / E / A | onglets Bâtiments / Équipement / Alliés |
+| P / S / W / T / O | Prestige / Succès / Primes / Stats / Options |
+| M | couper ou remettre le son |
+| Espace | tirer sur le bandit ; dégainer en duel |
+| Échap | fermer le panneau ouvert |
+
+Les raccourcis sont ignorés quand un champ de saisie a le focus ; maintenir une touche n'en répète pas l'action (sauf Espace en mode debug, voir 3.5). Liste affichée dans Options.
+
+### 15.7 Mode debug
+
+- Actif automatiquement en développement (`import.meta.env.DEV`).
+- En production : taper **« yeehaw »** au clavier (code caché), puis confirmer. Débloque le succès secret « Shérif corrompu ».
+- Tir continu en maintenant Espace (20 tirs/s).
+- Panneau : ajouter des $ (×10, ×1 000 ou montant saisi en notation de jeu), ajouter des lingots, vitesse ×1 / ×10 / ×100, avancer de 1 h / 8 h (simule le hors-ligne), tout débloquer, maxer l'équipement, déclencher chaque événement, lancer un duel contre un chef, provoquer l'enlèvement d'un allié au choix, afficher le niveau du bandit et les modificateurs détaillés, réinitialiser.
+
+### 15.8 Tests
+
+- Unitaires (Vitest) : formules, formatage des nombres, coûts multiples et Max, niveau de bandit, lingots, migrations, codec d'export, génération de noms, déterminisme du tick (même graine → même état).
+- Simulation d'équilibrage : `sim/balance.test.ts` (section 12).
+- Composants : quelques tests ciblés (achat qui désactive le bouton, panneau hors-ligne).
+
+### 15.9 Déploiement
+
+- `vite.config.ts` avec `base: './'` (chemins relatifs) : le jeu fonctionne quel que soit le nom du dépôt, sans configuration.
+- Workflow GitHub Actions : sur push sur `main` → installation, tests, build, publication avec `actions/upload-pages-artifact` + `actions/deploy-pages`.
+- Le README expliquera pas à pas : création du dépôt, activation de Pages (« Source : GitHub Actions »), premier push, URL à partager.
+
+---
+
+## 16. Roadmap
+
+Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour de ce document.
+
+| Étape | Contenu | Jouable à la fin |
+|---|---|---|
+| **0. GDD** | ce document | — (validation) |
+| **1. MVP** | Projet Vite/React/TS/Tailwind/Zustand/Vitest ; `Decimal` + formatage complet des nombres ; état, tick fixe, boucle ; bandit cliquable (niveaux, PV, critique de base 2 %, prime, billets et nombre qui s'envole) ; 3 bâtiments (Orpailleur, Ranch, Saloon) avec paliers, silhouettes et achat ×1/×10/×100/Max ; autosave localStorage versionnée (v1 + moteur de migrations) ; i18n ; layout 3 colonnes avec sprites provisoires ; mini-debug (ajouter des $) | oui |
+| **2. Ville** | 10 bâtiments ; ville qui grandit avec paliers visuels ; raccourcis clavier ; harnais de simulation (cible C1, C2–C3 prêtes) ; workflow GitHub Pages + README | oui, en ligne |
+| **3. Cowboy** | 8 emplacements d'équipement ; Dusty Billy en couches ; 5 types de bandits et noms générés ; feedback critique ; activation de la cible C2 | oui |
+| **4. Succès** | 131 succès (+1 % de production chacun), notifications, stats ; activation de la cible C3 | oui |
+| **5. Événements et alliés** | 5 événements + buffs ; tumbleweed ; duel ; ceinture ; 14 alliés otages (enlèvements, duels de sauvetage, niveaux permanents) ; re-vérification de C3 | oui |
+| **6. Hors-ligne** | calcul, cheval, fenêtre de retour, gestion de l'onglet masqué | oui |
+| **7. Prestige** | lingots, fondation, reset par portées, noms de villes, historique, arbre de 22 nœuds à niveaux | oui, boucle complète |
+| **8. Confort** | export/import, options, mode debug complet, réduction des animations | oui |
+| **9. Équilibrage** | simulation complète C1–C11 avec arbre et événements ; ajustements ; mise à jour des tables | oui |
+| **10. Finition** | sprites définitifs, polish des animations, relecture des textes | v1.0 |
+
+---
+
+## 17. Décisions et journal
+
+### 17.1 Décisions arrêtées
+
+| # | Sujet | Décision | Statut |
+|---|---|---|---|
+| D1 | Choix du bandit | Niveau automatique selon les dégâts (`PV ≤ 12 × D`), 5 types par tranches, étoiles au-delà | Validée |
+| D2 | Rôle des lingots | **Monnaie pure** : obtenus seulement en fondant une ville, aucun bonus passif, dépensés dans l'arbre d'améliorations permanentes | Validée (corrigée en v0.3) |
+| D3 | Formule des lingots | `floor(10 × (L / (2 × 10^13))^0,4)` sur les dollars gagnés au total | Validée (seuil revu en v0.5 et v0.14) |
+| D4 | Taux hors-ligne | 50 % de base, jusqu'à 100 % avec le cheval | Validée |
+| D5 | Récompense des succès | **+1 % de production par succès** | Validée (alternative retenue) |
+| D6 | Revente de bâtiments | Non | Validée |
+| D7 | Cadence de clic | **Aucune limite** pour l'instant (jeu entre amis) | Validée (alternative retenue) |
+| D8 | Échelle longue | Info-bulle « = 10^12 » pour lever l'ambiguïté billion/billiard | Validée |
+| D9 | Duel | Gain = max(15 min de production, 200 primes), chef de 600 ms à 300 ms ; équilibrage laissé à la simulation | Validée (revue en v0.14) |
+| D10 | Fin de contenu | Après ≈ 15 villes, la progression ralentit : c'est l'emplacement de la 2ᵉ couche (proposition en 10.7) | Validée |
+| D11 | Monnaie de prestige | **Lingots d'or** (à la place des pesos) | Validée |
+| D12 | Alliés | **Otages** : jamais achetés, chaque niveau se gagne par un duel de sauvetage ; niveaux **permanents** ; enlèvements à des seuils fixes (6.3), jamais avant 20 min | Validée (v0.4, remplace le déblocage par succès et l'achat en dollars du brief initial) |
+| D13 | Arbre de prestige | Nœuds à plusieurs niveaux (22 nœuds, 129 niveaux) | Validée |
+| D14 | Rythme du prestige | Option B : 1ʳᵉ ville ≈ 5 à 6 h, 10 villes ≈ 44 h de jeu actif, ≈ 2 à 3 semaines pour un joueur occasionnel ; seuil des lingots à 2 × 10^13 depuis la v0.14 pour garder ce rythme avec les événements | Validée |
+
+### 17.2 Points ouverts
+
+| # | Sujet | Proposition | À trancher |
+|---|---|---|---|
+| O1 | 2ᵉ couche de prestige | « Devenir Gouverneur » avec Concessions et Lois du Territoire (10.7), ou l'alternative « Ruée vers l'Ouest » | Avant l'étape 9 (non implémentée d'ici là) |
+
+### 17.3 Journal
+
+| Date | Décision |
+|---|---|
+| 2026-12-21 | v0.1 : premier brouillon. Valeurs calibrées par une simulation prototype (achat glouton au meilleur retour, 0,3 / 1,5 / 4 clics/s). |
+| 2026-12-21 | v0.2 : retours du joueur intégrés. Pesos renommés lingots d'or ; alliés débloqués tardivement (seuils relevés, cibles C10–C11) ; +1 % de production par succès ; pas de limite de clics ; arbre de prestige à niveaux ; proposition de 2ᵉ couche. Simulation prototype relancée : 1ʳᵉ ville en 3 h 50, 10 villes ≈ 23 h, 15 villes ≈ 40 h (sans arbre). |
+| 2026-12-21 | v0.3 : les lingots d'or deviennent une monnaie pure, sans bonus passif. Arbre redimensionné et simulé avec dépense des lingots (129 niveaux ; nœuds de dégâts et de prime adoucis pour éviter l'emballement du clic). 10 villes ≈ 18 h, ralentissement vers la 12ᵉ ville. Tir continu avec Espace maintenu en mode debug. Concessions de la 2ᵉ couche alignées sur le même principe (monnaie pure, Loi du Trésor). |
+| 2026-12-21 | v0.4 : alliés otages. Les alliés ne s'achètent plus : chaque niveau se gagne en duel de sauvetage (9.5) contre un ravisseur ; niveaux permanents (jamais réinitialisés) ; enlèvements à seuils fixes (6.3), déclenchés quand le joueur le veut. Nœuds « démarre au niveau » remplacés (E4, G4, P2 en multiplicateurs ; Q3 Négociateur). Simulation : ≈ 50 sauvetages sur la couche 1, 10 villes ≈ 21 h. |
+| 2026-12-21 | v0.4.1 : un seul sauvetage par allié et par ville (niveau 5 au plus tôt en ville 5), pour éviter de maxer les alliés dans la 1ʳᵉ ville. |
+| 2026-12-21 | v0.5 : rythme ralenti (option B). Seuil des lingots 10^11 → 10^12 ; cibles C4–C6 revues ; seuil des Concessions ramené à 5 000 lingots (2ᵉ couche vers la 10ᵉ ville) ; ajout de la section 12.4 (temps actif / temps réel). |
+| 2026-12-21 | v0.5.1 : MVP livré (étape 1). Précisions prises pendant l’implémentation : nombres affichés tronqués (jamais arrondis vers le haut) ; une décimale sous 100 ; noms de bandits générés (prénom + surnom) ; la ville dessine au plus 12 bâtiments par rangée puis « +N » ; panneau debug = $ ×10, +1 milliard, vitesse ×1/×10/×100, tout effacer ; un écart de plus d’1 h onglet ouvert est plafonné en attendant le hors-ligne (étape 6). |
+| 2026-12-21 | v0.6 : étape 2 livrée. 10 bâtiments ; ville en rangées à emplacements fixes avec décorations par palier (14.3) ; raccourcis B/E/A, P/S/T/O, Échap ; panneaux Stats et Options fonctionnels (Prestige et Succès en attente) ; boutons de menu en bas de la colonne droite ; harnais de simulation (`sim/`, `npm run sim`). Constat : sans équipement, le rythme est plus lent que le calibrage (Chemin de fer au-delà de 6 h) ; C2–C3 sont reportées à l'étape 3 (12.3). Déploiement avec `base: './'` (15.9). En développement, `?slot=nom` utilise une sauvegarde séparée. |
+| 2026-12-21 | v0.7 : étape 3 livrée. 8 emplacements d'équipement (achat, effets sur dégâts, critique et production ; Ceinture et Cheval achetables, effets aux étapes 5 et 6) ; déblocage en silhouette comme les bâtiments ; noms comiques du niveau 0 ; Dusty Billy en couches et cheval ; nombre de billets selon la prime (3 à 12). Agrégation des modificateurs dans `core/formulas/modifiers.ts`. Simulation avec équipement : C2 respectée et activée ; Chemin de fer à 6 h 12 (C3 reportée à l'étape 5, avec les alliés et les succès). |
+| 2026-12-21 | v0.8 : étape 4 livrée. 131 succès générés depuis les données, +1 % de production chacun ; vérification à chaque changement d'état, attribution rétroactive au chargement ; notifications regroupées au-delà de 3 ; onglet Succès en badges ; secrets « Arrête de me chatouiller », « Shérif corrompu », « Le vrai idle ». Stats : dollars dépensés, bâtiments achetés, taux réel de critique, nombre de succès. Compteurs des étapes 5 à 7 déjà présents. Simulation : C3 respectée (4 h 47) et activée. |
+| 2026-12-22 | v0.9 : étape 5 livrée. 6 événements définis en données, 4 bonus temporaires, virevoltant, duels de chef de gang et de sauvetage, 14 alliés avec portraits, ravisseurs et répliques ; Ceinture active. Gains d'événements calculés hors bonus temporaires ; rien n'apparaît onglet masqué. Simulation avec sauvetages : C3 toujours respectée (4 h 19), C10 et C11 activées. Debug : déclencher un événement, enlever un allié. Corrections : info-bulles de la boutique coupées par le cadre de la liste (depuis l'étape 1), multiplicateurs d'équipement affichés avec leurs deux décimales. |
+| 2026-12-22 | v0.10 : étape 6 livrée. Gains hors-ligne au chargement, Cheval actif (plafond et taux), fenêtre de retour, veille de l'ordinateur (1 h à 100 %, puis règles hors-ligne), stats hors-ligne, absences simulées en debug. |
+| 2026-12-22 | v0.11 : étape 7 livrée. Lingots, fondation avec confirmation, noms de villes sans doublon, historique, arbre de 22 nœuds branché sur toutes les formules, stats et debug. Simulation de villes successives, cibles C4 à C6 activées. Correction : deux onglets ouverts pouvaient écraser la sauvegarde. |
+| 2026-12-22 | v0.12 : retour du joueur : les alliés se faisaient enlever dès l'arrivée dans une nouvelle ville. Les avis ne sont plus mis de côté ; il faut atteindre un seuil plus haut dans la nouvelle ville ; compteurs remis à zéro après un sauvetage ; seuils revus et cibles C12, C13 ajoutées. Sauvegarde v2 : les avis reportés sont retirés. |
+| 2026-12-22 | v0.12.1 : retour du joueur : la règle « un sauvetage par ville » ne vaut plus que pour les alliés de bâtiment. Les alliés globaux peuvent être enlevés plusieurs fois dans la même ville ; leur compteur repart à chaque sauvetage ; seuils revus. |
+| 2026-12-22 | v0.13 : étape 8 livrée. Export et import avec résumé, confirmation et annulation (14.5) ; format court des nombres ; gains au-dessus des bâtiments ; animations réduites (14.4) ; mode debug complet, « yeehaw » demande confirmation (15.7). |
+| 2026-12-22 | v0.14 : étape 9 livrée. Simulation complète (événements, duels, absences) ; événements moins généreux, seuil des lingots relevé avec migration des sauvegardes (v3), Pantalon et Revolver moins chers en fin de gamme, chefs de gang plus fréquents et jamais injouables, seuils du Chasseur de primes ; cibles C7 à C9 activées, C14 à C16 ajoutées. |
+| 2026-12-22 | **v1.0** : étape 10 livrée. Sprites définitifs (bâtiments redessinés en 64 × 30, bandits distincts, contours et volume, icônes dédiées) ; animations de tir, de chute, d'achat et de décor (14.4) ; textes relus : tutoiement partout, textes inutilisés retirés ; icône de l'onglet. |
+| 2026-12-22 | **v1.1** : direction artistique refaite après essais. Pixel art à plat et silhouettes élancées ; Billy vu de dos, adversaire en face, dans une rue commune au tir et aux duels ; les 10 bâtiments passent en 128 × 60 avec ombres portées ; bandits, alliés, chevaux, icônes, événements et décorations redessinés ; veste niveau 4 : « Poncho du pistolero sans nom » (effet inchangé). |
+| 2026-12-22 | **v1.2** : écran unique, sur une idée du joueur. La ville devient une rue de western en perspective, qui se construit derrière le combat ; duels au même endroit ; alliés devant leur bâtiment ou au balcon du saloon ; travaux pendant le dessin ; ambiance différente à chaque ville. Règles, équilibrage et sauvegarde inchangés. |
+| 2026-12-22 | v1.2.1 : retours du joueur. Les 14 alliés redessinés en pied, plus grands et devant les façades ; un seul passant au lieu de vingt ; montagne plus haute et tunnel plus petit ; la diligence dorée roule sur le sable, entre les bâtiments et le bandit. |
+| 2026-12-22 | v1.2.2 : l'otage des duels de sauvetage est redessiné en pied, ligoté à un poteau, dans le style des nouveaux alliés. |
+| 2026-12-22 | v1.2.3 : retour du joueur. Les alliés quittent la rue et le balcon, trop chargés une fois tous sauvés ; cinq petits habitants au plus à leur place. |
+| 2026-12-22 | v1.2.4 : le chef de gang a son propre dessin (72 × 92, contre 46 × 66 pour un bandit) : manteau à col de fourrure, chapeau à crâne et plume, cache-œil, cigare, cartouchières croisées, deux revolvers. Difficulté du duel inchangée. |
+| 2026-12-22 | v1.3 : cinq chefs au lieu d'un, partagés entre les duels de gang et les enlèvements ; l'ancien ravisseur disparaît. Deux prénoms ajoutés : Gros Jim et Pâle Sam. |
+| 2026-12-22 | v1.4 : retours du joueur. Chevaux redessinés (72 × 60). Quatre des cinq chefs refaits en figures de l'Ouest (Trappeur, Veuve, Colonel, Prêcheur) et Balafré assagi. Mine redessinée, qui grandit avec son palier ; entrée du tunnel en relief (`src/assets/street/mountain.ts`). Bandits variés d'après leur nom : vêtements, chapeau, visage, carrure ; dix surnoms se voient sur le personnage. |
+| 2026-12-22 | **v1.5** : sons, jour et nuit, mur des primes. Une vingtaine de bruitages fabriqués par le code, avec bouton muet et volume (14.6). Cycle de 12 min, vitrines éclairées la nuit (14.7). Treize chefs à nom et couleurs fixes, 27 affiches en 6 séries : primes +10 % par série, production ×1,25 pour le mur complet (9.6). La sauvegarde reste en version 3 : les champs nouveaux sont complétés au chargement. |
+| 2026-12-22 | **v1.5.1** : coup de revolver et chant du coq refaits, bruitage à la fin d'un chantier (14.6), après écoute du joueur. |
+| 2026-12-22 | **v1.6** : duels de sauvetage plus durs (9.5) : 1 à 5 touches, ravisseurs plus rapides, faux signaux, Revolver et Veste utiles en duel, Revolver requis pour chaque niveau. |
+| 2026-12-22 | v1.6.1 : chantiers aux paliers de production au-delà de 200 exemplaires essayés puis retirés, à la demande du joueur : pas de travaux si le bâtiment ne change pas d'allure. |

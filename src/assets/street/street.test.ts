@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { ALLIES } from '../../content/allies'
+import { BUILDINGS } from '../../content/buildings'
+import { tiedFigure } from './figures'
+import { mineCanvas } from './mountain'
+import { drawStreet, H, siteBox, W } from './scene'
+
+const tiers = (tier: number) => Object.fromEntries(BUILDINGS.map((b) => [b.id, tier]))
+const same = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.every((v, i) => v === b[i])
+
+describe('rue', () => {
+  it('chaque bâtiment a un emplacement, et chaque allié son dessin d’otage', () => {
+    for (const { id } of BUILDINGS) expect(siteBox(id).every(Number.isFinite), id).toBe(true)
+    for (const { id } of ALLIES) expect(tiedFigure(id).cells.some(Boolean), id).toBe(true)
+  })
+
+  it('chaque bâtiment se voit dès le premier, sauf le train, dessiné à part', () => {
+    const empty = drawStreet({ tiers: {}, mood: 0 })
+    for (const { id } of BUILDINGS) {
+      const one = drawStreet({ tiers: { [id]: 1 }, mood: 0 })
+      expect(same(one.front, empty.front) && same(one.back, empty.back), id).toBe(false)
+    }
+  })
+
+  it('la mine grandit avec son palier', () => {
+    const looks = [1, 2, 3, 4, 5].map((tier) => mineCanvas(tier, ['#d9824a', '#9c5236']).cells.join())
+    expect(new Set(looks).size).toBe(5)
+  })
+
+  it('la rue est opaque partout, et identique d’un dessin à l’autre', () => {
+    const { back, front } = drawStreet({ tiers: tiers(5), mood: 1 })
+    for (let i = 3; i < W * H * 4; i += 4) if (!back[i] && !front[i]) throw new Error(`trou au pixel ${i >> 2}`)
+    expect(same(drawStreet({ tiers: tiers(5), mood: 1 }).front, front)).toBe(true)
+  })
+})

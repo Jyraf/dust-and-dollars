@@ -1,0 +1,61 @@
+import { create } from 'zustand'
+
+/** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
+export type ShopTab = 'buildings' | 'equipment' | 'allies'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'stats' | 'options'
+
+/** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
+export interface Toast {
+  id: number
+  kind: 'achievement' | 'kidnapping' | 'town' | 'poster'
+  /** Identifiant du succès ou de l'allié ou du chef, ou nom de la ville. */
+  refId?: string
+  more?: number
+}
+
+/** Au-delà, les notifications arrivées d'un coup sont regroupées en une seule. */
+const MAX_TOASTS_AT_ONCE = 3
+
+interface UiStore {
+  toasts: Toast[]
+  pushAchievements: (ids: readonly string[]) => void
+  pushKidnappings: (allyIds: readonly string[]) => void
+  pushTown: (name: string) => void
+  pushPoster: (bossId: string) => void
+  dismissToast: (id: number) => void
+  /** Décalage de l'heure du jour (debug). */
+  timeShiftMs: number
+  shiftTime: (ms: number) => void
+  tab: ShopTab
+  panel: PanelId | null
+  setTab: (tab: ShopTab) => void
+  /** Ouvre le panneau, ou le ferme s'il est déjà ouvert. */
+  togglePanel: (panel: PanelId) => void
+  closePanel: () => void
+}
+
+let nextToastId = 1
+
+function withToasts(current: Toast[], kind: Toast['kind'], ids: readonly string[]): Toast[] {
+  if (ids.length === 0) return current
+  const shown = ids.length > MAX_TOASTS_AT_ONCE ? ids.slice(0, MAX_TOASTS_AT_ONCE - 1) : ids
+  const added: Toast[] = shown.map((refId) => ({ id: nextToastId++, kind, refId }))
+  if (shown.length < ids.length) added.push({ id: nextToastId++, kind, more: ids.length - shown.length })
+  return [...current, ...added].slice(-6)
+}
+
+export const useUi = create<UiStore>((set) => ({
+  toasts: [],
+  pushAchievements: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'achievement', ids) })),
+  pushKidnappings: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'kidnapping', ids) })),
+  pushTown: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'town', [name]) })),
+  pushPoster: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'poster', [id]) })),
+  timeShiftMs: 0,
+  shiftTime: (ms) => set((s) => ({ timeShiftMs: s.timeShiftMs + ms })),
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  tab: 'buildings',
+  panel: null,
+  setTab: (tab) => set({ tab }),
+  togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
+  closePanel: () => set({ panel: null }),
+}))

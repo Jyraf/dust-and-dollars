@@ -1,0 +1,154 @@
+import { ALLIES, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
+import { BALANCE } from '../../content/balance'
+import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
+import { BUFFS } from '../../content/events'
+import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
+import { wallBountyMultiplier, wallProductionMultiplier } from '../engine/wall'
+import type { GameState } from '../state/types'
+
+/**
+ * Point unique d'agrégation des modificateurs (GDD §15.3).
+ * Équipement, succès, alliés, bonus temporaires et arbre de prestige.
+ */
+
+export function nodeLevel(state: GameState, nodeId: string): number {
+  const level = state.layer1.nodes[nodeId] ?? 0
+  return Math.max(0, Math.min(PRESTIGE_NODES_BY_ID[nodeId]?.maxLevel ?? 0, Math.floor(level)))
+}
+
+/** Effets de l'arbre qui se multiplient d'un niveau à l'autre : valeur^niveau. */
+function multiplyNodes(state: GameState, type: NodeEffectType): number {
+  let result = 1
+  for (const def of PRESTIGE_NODES) {
+    for (const effect of def.effects) if (effect.type === type) result *= effect.value ** nodeLevel(state, def.id)
+  }
+  return result
+}
+
+/** Effets de l'arbre qui s'additionnent : valeur × niveau. */
+function sumNodes(state: GameState, type: NodeEffectType): number {
+  let result = 0
+  for (const def of PRESTIGE_NODES) {
+    for (const effect of def.effects) if (effect.type === type) result += effect.value * nodeLevel(state, def.id)
+  }
+  return result
+}
+
+/** Coût des bâtiments (E2). */
+export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult')
+/** Durée à l'écran des événements et durée des bonus (Q5). */
+export const eventDurationMultiplier = (state: GameState): number => multiplyNodes(state, 'eventDurationMult')
+/** Gains des duels contre les chefs de gang (P3). */
+export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult')
+/** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), en ms. */
+export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd')
+export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd')
+/** Plafond de critique : 75 %, 85 % avec G5. */
+export const critCap = (state: GameState): number => BALANCE.critCap + sumNodes(state, 'critCapAdd')
+
+export function equipmentLevel(state: GameState, slotId: string): number {
+  const level = state.run.equipment[slotId] ?? 0
+  return Math.max(0, Math.min(EQUIPMENT_MAX_LEVEL, Math.floor(level)))
+}
+
+/** Valeur d'effet d'un emplacement à un niveau donné (multiplicateur ou ajout). */
+export function equipmentValue(def: EquipmentSlotDef, level: number): number {
+  const effect = def.effect
+  return effect.type === 'offline' ? effect.rate[level] : effect.values[level]
+}
+
+function multiplyEquipment(state: GameState, type: 'damageMult' | 'prodMult' | 'eventFreqMult'): number {
+  let result = 1
+  for (const def of EQUIPMENT) {
+    if (def.effect.type === type) result *= def.effect.values[equipmentLevel(state, def.id)]
+  }
+  return result
+}
+
+export function allyLevel(state: GameState, allyId: string): number {
+  const level = state.permanent.allies[allyId]?.level ?? 0
+  return Math.max(0, Math.min(ALLY_MAX_LEVEL, Math.floor(level)))
+}
+
+function multiplyAllies(state: GameState, type: Exclude<AllyDef['effect']['type'], 'buildingMult' | 'critAdd'>): number {
+  let result = 1
+  for (const def of ALLIES) if (def.effect.type === type) result *= def.effect.values[allyLevel(state, def.id)]
+  return result
+}
+
+/** Multiplicateur propre à un bâtiment : son allié (GDD §6.4). */
+export function buildingAllyMultiplier(state: GameState, buildingId: string): number {
+  for (const def of ALLIES) {
+    if (def.effect.type === 'buildingMult' && def.effect.buildingId === buildingId) {
+      return def.effect.values[allyLevel(state, def.id)]
+    }
+  }
+  return 1
+}
+
+/** Les bonus de types différents se multiplient ; deux bonus identiques se rallongent (GDD §7). */
+function multiplyBuffs(state: GameState, type: 'prodMult' | 'bountyMult'): number {
+  let result = 1
+  for (const buff of BUFFS) if (state.run.buffs[buff.id] > 0 && buff.effect.type === type) result *= buff.effect.value
+  return result
+}
+
+/** « Gâchette folle » : 100 % de critiques, au-delà du plafond. */
+export function alwaysCrit(state: GameState): boolean {
+  return BUFFS.some((buff) => buff.effect.type === 'alwaysCrit' && state.run.buffs[buff.id] > 0)
+}
+
+/** Multiplicateur de prime : Chasseur de primes × avis de recherche × nœuds × mur des primes. */
+export function bountyModifier(state: GameState): number {
+  return multiplyAllies(state, 'bountyMult') * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * wallBountyMultiplier(state)
+}
+
+/** Multiplicateur de dégâts : Chapeau × Revolver × Armurier × nœuds. */
+export function damageMultiplier(state: GameState): number {
+  return multiplyEquipment(state, 'damageMult') * multiplyAllies(state, 'damageMult') * multiplyNodes(state, 'damageMult')
+}
+
+/** Bonus des succès : 1 + 1 % par succès obtenu (GDD §8.1, additif). */
+export function achievementMultiplier(state: GameState): number {
+  return 1 + BALANCE.achievementProdBonus * Object.keys(state.permanent.achievements).length
+}
+
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × mur des primes. */
+export function productionMultiplier(state: GameState): number {
+  return (
+    multiplyEquipment(state, 'prodMult') *
+    achievementMultiplier(state) *
+    multiplyAllies(state, 'prodMult') *
+    multiplyBuffs(state, 'prodMult') *
+    multiplyNodes(state, 'prodMult') *
+    wallProductionMultiplier(state)
+  )
+}
+
+/** Multiplicateur de fréquence des événements : Ceinture × nœuds. */
+export function eventFrequencyMultiplier(state: GameState): number {
+  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult')
+}
+
+/** Bonus de critique additif : Foulard + Santiags + Tireuse d'élite + nœuds. */
+export function critBonus(state: GameState): number {
+  let result = sumNodes(state, 'critAdd')
+  for (const def of EQUIPMENT) {
+    if (def.effect.type === 'critAdd') result += def.effect.values[equipmentLevel(state, def.id)]
+  }
+  for (const def of ALLIES) {
+    if (def.effect.type === 'critAdd') result += def.effect.values[allyLevel(state, def.id)]
+  }
+  return result
+}
+
+/** Plafond et taux des gains hors-ligne : Cheval + nœuds (taux limité à 100 %). */
+export function offlineSettings(state: GameState): { capHours: number; rate: number } {
+  const horse = EQUIPMENT.find((d) => d.effect.type === 'offline')
+  if (!horse || horse.effect.type !== 'offline') return { capHours: 8, rate: 0.5 }
+  const level = equipmentLevel(state, horse.id)
+  return {
+    capHours: horse.effect.capHours[level] + sumNodes(state, 'offlineCapAdd'),
+    rate: Math.min(1, horse.effect.rate[level] + sumNodes(state, 'offlineRateAdd')),
+  }
+}

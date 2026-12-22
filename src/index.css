@@ -1,0 +1,280 @@
+@import 'tailwindcss';
+
+/* Palette du GDD §14.1 */
+@theme {
+  --color-paper: #f1e0c5;
+  --color-sepia: #c9a97e;
+  --color-sienna: #a0522d;
+  --color-burnt: #8a3a1e;
+  --color-wood: #3b2416;
+  --color-sky-top: #f28c38;
+  --color-sky-bottom: #ffc867;
+  --color-sun: #ffe29a;
+  --color-gold: #e8b923;
+  --color-cactus: #6b8e3d;
+  --color-wanted: #b3261e;
+
+  --font-western: 'Rockwell', 'Georgia', 'Times New Roman', serif;
+  --font-body: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-wood);
+  color: var(--color-wood);
+  font-family: var(--font-body);
+  user-select: none;
+  overflow: hidden;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Panneaux en papier vieilli */
+.paper {
+  background:
+    radial-gradient(ellipse at top left, rgb(255 255 255 / 0.35), transparent 60%),
+    radial-gradient(ellipse at bottom right, rgb(160 82 45 / 0.18), transparent 55%),
+    var(--color-paper);
+}
+
+/* ---------------------------------------------------------------- Effets */
+@keyframes float-up {
+  0% { transform: translate(-50%, 0) scale(0.9); opacity: 0; }
+  10% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { transform: translate(-50%, -48px) scale(1); opacity: 0; }
+}
+.fx-float {
+  animation: float-up 1s ease-out forwards;
+}
+
+@keyframes bill-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+.fx-bill {
+  animation: bill-fall 1.2s cubic-bezier(0.3, -0.4, 0.7, 1) forwards;
+}
+
+@keyframes hit {
+  0% { transform: translateX(0); filter: none; }
+  30% { transform: translateX(3px); filter: brightness(1.4) sepia(1) saturate(4) hue-rotate(-30deg); }
+  100% { transform: translateX(0); filter: none; }
+}
+.fx-hit {
+  animation: hit 120ms ease-out;
+}
+
+@keyframes crit {
+  0% { transform: translate(0, 0) scale(1); filter: brightness(3); }
+  25% { transform: translate(-3px, 1px) scale(1.04); }
+  50% { transform: translate(3px, -1px) scale(1.04); filter: brightness(1.6); }
+  100% { transform: translate(0, 0) scale(1); filter: none; }
+}
+.fx-crit {
+  animation: crit 180ms ease-out;
+}
+
+@keyframes pop-in {
+  0% { transform: translateY(12px) scale(0.85); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.fx-pop-in {
+  animation: pop-in 250ms ease-out;
+}
+
+/* Le bandit abattu s'envole en tournoyant, le suivant arrive par la droite */
+@keyframes ko {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  40% { transform: translate(24px, -46px) rotate(120deg); opacity: 1; }
+  100% { transform: translate(64px, 70px) rotate(300deg); opacity: 0; }
+}
+.fx-ko {
+  animation: ko 600ms ease-in forwards;
+}
+
+@keyframes walk-in {
+  0% { transform: translateX(46px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+.fx-walk-in {
+  animation: walk-in 260ms ease-out;
+}
+
+@keyframes muzzle {
+  0% { opacity: 1; transform: translateY(-50%) scale(0.6); }
+  50% { opacity: 1; transform: translateY(-50%) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-50%) scale(0.9); }
+}
+.fx-muzzle {
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff3c4 25%, #ffd24a 26% 50%, #e06a1f 51%);
+  clip-path: polygon(0 50%, 22% 36%, 18% 8%, 44% 28%, 70% 0, 68% 32%, 100% 50%, 68% 68%, 70% 100%, 44% 72%, 18% 92%, 22% 64%);
+  animation: muzzle 110ms steps(3) forwards;
+}
+
+@keyframes fall {
+  0% { transform: rotate(0deg); }
+  70% { transform: translateY(var(--fall-lift, 0%)) rotate(calc(var(--fall-side, -1) * 96deg)); }
+  100% { transform: translateY(var(--fall-lift, 0%)) rotate(calc(var(--fall-side, -1) * 90deg)); opacity: 0.75; }
+}
+.fx-fall {
+  animation: fall 420ms ease-in forwards;
+}
+
+/* Décor vivant : fumée de la locomotive, passants, alliés, poussière */
+@keyframes smoke {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0.9; }
+  100% { transform: translate(180%, -420%) scale(2.6); opacity: 0; }
+}
+.fx-smoke {
+  animation: smoke 3s linear infinite backwards;
+}
+
+@keyframes stroll {
+  0%, 10%, 100% { transform: translateX(0); }
+  45%, 60% { transform: translateX(70%); }
+}
+.fx-stroll {
+  animation: stroll 9s steps(14) infinite;
+}
+
+/* Un pixel de haut en bas (--px : taille d'un pixel de la scène) */
+@keyframes breathe {
+  50% { transform: translateY(calc(var(--px) * -1)); }
+}
+
+/* Le train arrive, marque l'arrêt au-dessus du saloon, puis file dans le tunnel */
+@keyframes train {
+  0% { transform: translateX(calc(var(--px) * -330)); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  28%, 62% { transform: translateX(0); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  84%, 100% { transform: translateX(calc(var(--px) * 240)); }
+}
+.fx-train {
+  animation: train 38s infinite;
+  animation-delay: -12s;
+}
+
+/* Jour et nuit : --night va de 0 à 1 ; les personnages s'assombrissent avec la rue */
+.fx-daylight {
+  transition: opacity 2s linear;
+}
+.fx-dusk img:not([class*='drop-shadow']) {
+  filter: brightness(calc(1 - 0.38 * var(--night))) saturate(calc(1 - 0.25 * var(--night)));
+}
+.fx-stars {
+  background:
+    radial-gradient(1.5px 1.5px at 23px 31px, #fffbe6, transparent), radial-gradient(1.5px 1.5px at 118px 74px, #a9b2dc, transparent),
+    radial-gradient(1.5px 1.5px at 171px 22px, #a9b2dc, transparent), radial-gradient(2px 2px at 71px 103px, #fffbe6, transparent), #0d1130;
+  background-size: 197px 131px;
+}
+
+/* Chantier : coups de marteau et poussière */
+@keyframes hammer {
+  0%, 100% { transform: rotate(-50deg); }
+  45%, 60% { transform: rotate(35deg); }
+}
+.fx-hammer {
+  transform-origin: 55% 95%;
+  animation: hammer 340ms ease-in infinite;
+}
+@keyframes works-dust {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  20% { opacity: 0.95; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.9); opacity: 0; }
+}
+.fx-works-dust {
+  animation: works-dust 900ms steps(7) infinite;
+}
+
+@keyframes dust {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 0; }
+}
+.fx-dust {
+  animation: dust 600ms ease-out forwards;
+}
+
+/* Événements : la diligence et le virevoltant traversent la scène (GDD §9) */
+@keyframes cross {
+  from { left: -30%; }
+  to { left: 105%; }
+}
+.fx-cross {
+  animation: cross linear forwards;
+}
+
+/* Diligence : cahots d'un pixel et poussière derrière les roues */
+.fx-roll {
+  animation: breathe 260ms steps(2) infinite;
+}
+@keyframes dust-trail {
+  from { transform: translate(0, 0) scale(0.6); opacity: 0.9; }
+  to { transform: translate(-260%, -90%) scale(1.8); opacity: 0; }
+}
+.fx-dust-trail {
+  animation: dust-trail 900ms steps(7) infinite;
+}
+
+@keyframes tumble {
+  0% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-28px) rotate(180deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+.fx-tumble {
+  animation: tumble 1.1s linear infinite;
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.fx-wiggle {
+  animation: wiggle 0.5s ease-in-out infinite;
+}
+
+/* Amélioration de prestige abordable (GDD §10.5) */
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 2px var(--color-gold); }
+  50% { box-shadow: 0 0 9px 3px var(--color-gold); }
+}
+.fx-glow {
+  animation: glow 1.6s ease-in-out infinite;
+}
+
+/* Gains discrets au-dessus des bâtiments : visibles 1,5 s toutes les 5 s, décalés d'un bâtiment à l'autre */
+@keyframes earn {
+  0% { transform: translateY(4px); opacity: 0; }
+  5% { opacity: 1; }
+  30%, 100% { transform: translateY(-14px); opacity: 0; }
+}
+.fx-earn {
+  animation: earn 5s ease-out infinite both;
+}
+
+@keyframes fade {
+  0%, 60% { transform: translate(-50%, -12px); opacity: 1; }
+  100% { transform: translate(-50%, -12px); opacity: 0; }
+}
+
+/* Animations réduites : option du jeu ou réglage du système (voir useReducedMotion) */
+.reduce-motion {
+  .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
+  .fx-cross { animation: none; left: 40%; }
+  .fx-tumble, .fx-wiggle, .fx-stroll { animation: none; }
+  .fx-roll, .fx-hammer, .fx-train { animation: none; }
+  .fx-float { animation: fade 1s linear forwards; }
+  .fx-bill, .fx-dust, .fx-earn, .fx-ko, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
+  .fx-hit, .fx-crit, .fx-pop-in, .fx-walk-in, .fx-fall { animation-duration: 1ms; }
+  * { transition-duration: 0s !important; }
+}

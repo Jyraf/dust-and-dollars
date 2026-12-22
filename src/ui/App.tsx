@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useRef } from 'react'
+import { startSoundtrack } from '../audio/soundtrack'
+import { DebugPanel } from '../debug/DebugPanel'
+import { isDebugEnabled, useGame } from '../store/gameStore'
+import { startGameLoop } from '../store/loop'
+import { Toasts } from './achievements/Toasts'
+import { DuelOverlay } from './scene/DuelOverlay'
+import { EventsLayer } from './scene/EventsLayer'
+import { Scene } from './scene/Scene'
+import { TakenOverDialog } from './TakenOverDialog'
+import { OfflineDialog } from './OfflineDialog'
+import { MenuBar, PanelOverlay } from './panels/Panels'
+import { Shop } from './shop/Shop'
+import { useReducedMotion } from './useReducedMotion'
+import { useKeyboard } from './useKeyboard'
+
+export function App() {
+  const debug = useGame((s) => isDebugEnabled(s.game))
+  const shootRef = useRef<() => void>(() => useGame.getState().shoot())
+  const registerShoot = useCallback((fn: () => void) => {
+    shootRef.current = fn
+  }, [])
+
+  useEffect(() => startGameLoop(), [])
+  useEffect(() => startSoundtrack(), [])
+  useReducedMotion()
+  useKeyboard(() => shootRef.current(), debug)
+
+  return (
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(270px,29%)] gap-1 bg-wood p-1 max-sm:grid-cols-1 max-sm:grid-rows-[56fr_44fr]">
+      {/* La rue : la ville, le combat et les duels ; les panneaux s'ouvrent par-dessus */}
+      <section className="relative min-h-0 overflow-hidden rounded">
+        <Scene registerShoot={registerShoot} />
+        <EventsLayer />
+        <PanelOverlay />
+        <DuelOverlay />
+      </section>
+
+      {/* Colonne droite : boutique, puis menus */}
+      <section className="paper flex min-h-0 flex-col overflow-hidden rounded">
+        <Shop />
+        <MenuBar />
+      </section>
+
+      <Toasts />
+      <OfflineDialog />
+      <TakenOverDialog />
+      {debug && <DebugPanel />}
+    </div>
+  )
+}

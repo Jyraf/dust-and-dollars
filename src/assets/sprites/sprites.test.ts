@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { ALLIES } from '../../content/allies'
+import { BANDIT_TYPES } from '../../content/bandits'
+import { BOSS_LOOKS, BOSSES, KIDNAPPER_LOOKS, kidnapperSprite } from '../../content/bosses'
+import { BUILDINGS } from '../../content/buildings'
+import { EQUIPMENT } from '../../content/equipment'
+import { EVENTS } from '../../content/events'
+import { PRESTIGE_NODES } from '../../content/prestigeNodes'
+import { banditFor } from './bandits'
+import { INK } from './canvas'
+import { billyCanvas, BILLY_LAYERS } from './billy'
+import { Sheet, tone } from './sheet'
+import { getSprite, isMissing, SPRITE_IDS } from './index'
+
+describe('registre des sprites', () => {
+  it('chaque élément du jeu a son dessin', () => {
+    const needed = [
+      ...BUILDINGS.flatMap((b) => [1, 2, 3, 4, 5].map((tier) => `${b.sprite}.${tier}`)),
+      ...BANDIT_TYPES.map((b) => b.sprite),
+      ...EQUIPMENT.flatMap((e) => [0, 1, 2, 3, 4, 5].map((level) => `icon.${e.id}.${level}`)),
+      ...ALLIES.flatMap((a) => [`ally.${a.id}`, `ally.${a.id}.tied`]),
+      ...BOSS_LOOKS.map((look) => `boss.${look}`),
+      ...EVENTS.map((e) => `event.${e.id}`),
+      ...PRESTIGE_NODES.map((n) => n.sprite),
+    ]
+    expect(needed.filter(isMissing)).toEqual([])
+  })
+
+  it('couleurs valides, et aucun sprite vide ', () => {
+    for (const id of SPRITE_IDS) {
+      const colors = getSprite(id).cells.filter((c) => c !== undefined)
+      expect(colors.length, id).toBeGreaterThan(8)
+      for (const color of new Set(colors)) expect(color, id).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  it('les cinq types de bandits ont des silhouettes différentes', () => {
+    const shapes = BANDIT_TYPES.map((b) => getSprite(b.sprite).cells.map((c) => (c ? '#' : '.')).join(''))
+    expect(new Set(shapes).size).toBe(BANDIT_TYPES.length)
+  })
+
+  it('chaque nom de bandit a sa tête, toujours la même', () => {
+    for (const { id } of BANDIT_TYPES) {
+      const looks = new Set<string>()
+      for (let first = 0; first < 20; first++) for (const nick of [first % 18, (first + 7) % 18]) looks.add(banditFor(id, first, nick).cells.join())
+      expect(looks.size, id).toBeGreaterThan(36)
+      expect(banditFor(id, 3, 4).cells).toEqual(banditFor(id, 3, 4).cells)
+    }
+  })
+
+  it('les cinq chefs sont tous différents, et chaque allié a ses ravisseurs', () => {
+    expect(new Set(BOSS_LOOKS.map((look) => getSprite(`boss.${look}`).cells.join())).size).toBe(5)
+    expect(new Set(BOSSES.map((b) => getSprite(`boss.${b.id}`).cells.join())).size).toBe(BOSSES.length)
+    for (const { id } of ALLIES) {
+      expect(KIDNAPPER_LOOKS[id], id).toBeDefined()
+      for (let level = 1; level <= 5; level++) expect(isMissing(kidnapperSprite(id, level)), id).toBe(false)
+    }
+  })
+
+  it('chaque niveau d’équipement change Billy', () => {
+    for (const layer of BILLY_LAYERS) {
+      const looks = [0, 1, 2, 3, 4, 5].map((level) => billyCanvas({ [layer]: level }).cells.join())
+      expect(new Set(looks).size, layer).toBe(6)
+    }
+  })
+
+  it('une forme a un contour et trois teintes', () => {
+    const colors = new Set(new Sheet(12, 12).spans([[2, 2, 9], [9, 2, 9]], 'red').cells)
+    expect(colors).toEqual(new Set([undefined, INK, tone('red', 0), tone('red', 1), tone('red', 2)]))
+  })
+})

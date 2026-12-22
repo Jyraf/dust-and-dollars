@@ -1,0 +1,71 @@
+/**
+ * Migrations de sauvegarde (GDD §15.5).
+ * `migrations[v]` transforme une sauvegarde brute de la version v vers la version v + 1.
+ * Pour faire évoluer le format : incrémenter SAVE_VERSION et ajouter `migrations[ancienne version]`,
+ * avec un test utilisant une sauvegarde figée dans `__fixtures__/`.
+ */
+import { Decimal } from '../numbers/decimal'
+
+export const SAVE_VERSION = 3
+
+export type RawSave = { version: number; savedAt: number; state: Record<string, unknown> }
+export type Migration = (save: RawSave) => RawSave
+
+/** Dictionnaire d'une sauvegarde brute, vide s'il manque. */
+const dict = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+
+/**
+ * v2 : un enlèvement ne passe plus d'une ville à l'autre. On retire les avis des alliés déjà sauvés une fois
+ * (ils reviendront si le nouveau seuil est atteint) et on fait repartir leurs compteurs cumulés d'ici.
+ */
+const COUNTERS_V2: Record<string, string> = { gunsmith: 'kills', sharpshooter: 'crits', bountyHunter: 'bossDuelsWon' }
+
+function dropCarriedNotices(save: RawSave): RawSave {
+  const permanent = dict(save.state.permanent)
+  const stats = dict(permanent.stats)
+  const allies = Object.fromEntries(
+    Object.entries(dict(permanent.allies)).map(([id, raw]) => {
+      const ally = dict(raw)
+      if (!(Number(ally.level) > 0)) return [id, raw]
+      return [id, { ...ally, notice: 0, defeats: 0, retryAt: 0, base: Number(stats[COUNTERS_V2[id]] ?? 0) }]
+    }),
+  )
+  return { ...save, version: 2, state: { ...save.state, permanent: { ...permanent, allies } } }
+}
+
+/**
+ * v3 : le seuil des lingots passe de 10^12 à 2 × 10^13. Les lingots « déjà gagnés » suivent la même échelle,
+ * sinon une partie en cours n'en gagnerait plus avant longtemps. La bourse et l'arbre ne changent pas.
+ */
+function rescaleIngots(save: RawSave): RawSave {
+  const layer1 = dict(save.state.layer1)
+  const raw = String(layer1.ingotsEarned ?? '')
+  if (!raw.startsWith('D:')) return { ...save, version: 3 }
+  const scaled = new Decimal(raw.slice(2)).mul(20 ** -0.4).floor()
+  return { ...save, version: 3, state: { ...save.state, layer1: { ...layer1, ingotsEarned: `D:${scaled.toString()}` } } }
+}
+
+export const migrations: Record<number, Migration> = {
+  1: dropCarriedNotices,
+  2: rescaleIngots,
+}
+
+export class SaveVersionError extends Error {}
+
+export function migrate(save: RawSave, target = SAVE_VERSION, list: Record<number, Migration> = migrations): RawSave {
+  if (save.version > target) {
+    throw new SaveVersionError(`Sauvegarde v${save.version} plus récente que le jeu (v${target}).`)
+  }
+  let current = save
+  while (current.version < target) {
+    const step = list[current.version]
+    if (!step) throw new SaveVersionError(`Aucune migration depuis la v${current.version}.`)
+    const next = step(current)
+    if (next.version !== current.version + 1) {
+      throw new SaveVersionError(`La migration v${current.version} doit produire la v${current.version + 1}.`)
+    }
+    current = next
+  }
+  return current
+}

@@ -1,0 +1,233 @@
+import { useState, type ReactNode } from 'react'
+import { play } from '../../audio/sound'
+import { ACHIEVEMENTS } from '../../content/achievements'
+import type { NumberStyle } from '../../core/numbers/format'
+import { formatNumber } from '../../core/numbers/format'
+import { createRng } from '../../core/rng'
+import { parseExport, type ImportResult } from '../../core/save/codec'
+import { t } from '../../i18n'
+import { useGame } from '../../store/gameStore'
+import { useUi } from '../../store/uiStore'
+import { SHORTCUTS } from '../useKeyboard'
+
+const NUMBER_STYLES: readonly NumberStyle[] = ['long', 'short']
+const SAMPLE = 33_250_000_000
+
+/** Panneau Options (GDD §14.5). */
+export function OptionsPanel() {
+  return (
+    <div className="space-y-4 text-sm">
+      <Display />
+      <Sound />
+      <ExportSave />
+      <ImportSave />
+      <Shortcuts />
+      <Danger />
+    </div>
+  )
+}
+
+function Section({ title, danger = false, children }: { title: string; danger?: boolean; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h3 className={`border-b border-wood/40 font-western font-bold ${danger ? 'text-wanted' : 'text-burnt'}`}>{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+const BUTTON = 'rounded border border-wood bg-paper px-3 py-1 font-bold hover:bg-sepia/50 disabled:cursor-not-allowed disabled:opacity-40'
+const AREA = 'w-full resize-none rounded border border-wood bg-paper p-1.5 font-mono text-[11px] select-text'
+
+function Display() {
+  const settings = useGame((s) => s.game.permanent.settings)
+  const update = useGame((s) => s.updateSettings)
+  return (
+    <Section title={t('options.display')}>
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <legend className="float-left mr-4">{t('options.numbers')}</legend>
+        {NUMBER_STYLES.map((style) => (
+          <label key={style} className="flex items-center gap-1.5">
+            <input type="radio" name="numberStyle" checked={settings.numberStyle === style} onChange={() => update({ numberStyle: style })} />
+            {formatNumber(SAMPLE, style)}
+          </label>
+        ))}
+      </fieldset>
+      <Toggle label={t('options.floatingProduction')} checked={settings.floatingProduction} onChange={(floatingProduction) => update({ floatingProduction })} />
+      <Toggle label={t('options.dayNight')} checked={settings.dayNight} onChange={(dayNight) => update({ dayNight })} />
+      <Toggle label={t('options.reduceMotion')} hint={t('options.reduceMotionHint')} checked={settings.reduceMotion} onChange={(reduceMotion) => update({ reduceMotion })} />
+    </Section>
+  )
+}
+
+function Sound() {
+  const { muted, volume } = useGame((s) => s.game.permanent.settings)
+  const update = useGame((s) => s.updateSettings)
+  return (
+    <Section title={t('options.sound')}>
+      <Toggle label={t('options.soundOn')} checked={!muted} onChange={(on) => update({ muted: !on })} />
+      <label className="flex items-center gap-3">
+        {t('options.volume')}
+        <input type="range" min={5} max={100} step={5} value={Math.round(volume * 100)} disabled={muted} className="w-48 max-w-full accent-[#b3261e] disabled:opacity-40" onChange={(e) => update({ volume: Number(e.target.value) / 100 })} onPointerUp={() => play('shot')} onKeyUp={() => play('shot')} />
+        <span className="w-12 text-right font-bold">{Math.round(volume * 100)} %</span>
+      </label>
+    </Section>
+  )
+}
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label className="flex items-start gap-2">
+      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        {label}
+        {hint && <span className="block text-xs text-wood/70">{hint}</span>}
+      </span>
+    </label>
+  )
+}
+
+function ExportSave() {
+  const [text, setText] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const run = async () => {
+    const value = useGame.getState().exportSave()
+    setText(value)
+    // Refusé par certains navigateurs : le texte reste affiché, à copier à la main.
+    setCopied(await navigator.clipboard.writeText(value).then(() => true, () => false))
+  }
+
+  return (
+    <Section title={t('options.export')}>
+      <p className="text-xs">{t('options.exportHelp')}</p>
+      <button type="button" className={BUTTON} onClick={() => void run()}>
+        {t('options.exportButton')}
+      </button>
+      {text && (
+        <>
+          <textarea readOnly rows={3} value={text} aria-label={t('options.export')} className={AREA} onFocus={(e) => e.target.select()} />
+          <p className="text-xs font-bold text-[#4f7a3a]" role="status">
+            {t(copied ? 'options.copied' : 'options.copyByHand')}
+          </p>
+        </>
+      )}
+    </Section>
+  )
+}
+
+function ImportSave() {
+  const [text, setText] = useState('')
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const duelling = useGame((s) => s.eventsPaused)
+  const importSave = useGame((s) => s.importSave)
+  const undoImport = useGame((s) => s.undoImport)
+  const canUndo = useGame((s) => s.canUndoImport())
+
+  const edit = (value: string) => {
+    setText(value)
+    setResult(null)
+    setMessage(null)
+  }
+
+  return (
+    <Section title={t('options.import')}>
+      <textarea rows={3} value={text} onChange={(e) => edit(e.target.value)} placeholder={t('options.importPlaceholder')} aria-label={t('options.import')} className={AREA} spellCheck={false} />
+      {!result?.ok && (
+        <button type="button" className={BUTTON} disabled={!text.trim() || duelling} onClick={() => setResult(parseExport(text, Date.now(), createRng(Date.now())))}>
+          {t('options.importButton')}
+        </button>
+      )}
+      {result && !result.ok && (
+        <p className="font-bold text-wanted" role="alert">
+          {t(`options.importErrors.${result.error}`)}
+        </p>
+      )}
+      {result?.ok && (
+        <div className="space-y-2 rounded border-2 border-wanted bg-paper p-2">
+          <p>
+            {t('options.importFound', {
+              town: result.state.layer1.townName,
+              dollars: formatNumber(result.state.run.dollars),
+              achievements: Object.keys(result.state.permanent.achievements).length,
+              total: ACHIEVEMENTS.length,
+              date: new Date(result.savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+            })}
+          </p>
+          <p className="text-xs">{t('options.importWarning')}</p>
+          <div className="flex gap-2">
+            <button type="button" className={BUTTON} onClick={() => setResult(null)}>
+              {t('options.cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={duelling}
+              className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110 disabled:opacity-40"
+              onClick={() => {
+                if (!importSave(result)) return
+                edit('')
+                setMessage(t('options.imported'))
+              }}
+            >
+              {t('options.importConfirm')}
+            </button>
+          </div>
+        </div>
+      )}
+      {message && <p className="font-bold text-[#4f7a3a]" role="status">{message}</p>}
+      {canUndo && (
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={duelling}
+          onClick={() => {
+            if (!window.confirm(t('options.undoConfirm'))) return
+            undoImport()
+            setMessage(t('options.undone'))
+          }}
+        >
+          {t('options.undoImport')}
+        </button>
+      )}
+    </Section>
+  )
+}
+
+function Shortcuts() {
+  return (
+    <Section title={t('options.shortcuts')}>
+      <dl className="space-y-1">
+        {SHORTCUTS.map((s) => (
+          <div key={s.keys} className="flex justify-between gap-3">
+            <dt>
+              <kbd className="rounded border border-wood/50 bg-paper px-1.5 font-mono text-xs">{s.keys}</kbd>
+            </dt>
+            <dd className="text-right">{t(s.i18nKey)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
+  )
+}
+
+function Danger() {
+  const resetAll = useGame((s) => s.resetAll)
+  const closePanel = useUi((s) => s.closePanel)
+  return (
+    <Section title={t('options.danger')} danger>
+      <button
+        type="button"
+        className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
+        onClick={() => {
+          if (window.confirm(t('options.resetConfirm1')) && window.confirm(t('options.resetConfirm2'))) {
+            resetAll()
+            closePanel()
+          }
+        }}
+      >
+        {t('options.reset')}
+      </button>
+    </Section>
+  )
+}
