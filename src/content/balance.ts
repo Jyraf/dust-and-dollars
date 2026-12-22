@@ -14,7 +14,7 @@ export const BALANCE = {
   /** Un bâtiment apparaît en silhouette à cette fraction de son coût de base (gains de la ville). */
   buildingSilhouetteRatio: 0.33,
   /** Paliers visuels d'un bâtiment dans la ville. */
-  buildingVisualTiers: [1, 25, 50, 100, 200],
+  buildingVisualTiers: [1, 25, 50, 100, 200, 300, 400, 500],
 
   /** Bandits : PV(L) = hpBase × hpGrowth^(L−1), prime(L) = bountyBase × bountyGrowth^(L−1). */
   banditHpBase: 4,
@@ -35,9 +35,6 @@ export const BALANCE = {
 
   /** Bonus de production par succès obtenu (additif). */
   achievementProdBonus: 0.01,
-
-  /** Aucun enlèvement avant ce temps de jeu (GDD §6.1, cible C10). */
-  firstKidnappingMs: 20 * 60_000,
 
   /** Une absence plus courte ne rapporte rien (GDD §11). */
   offlineMinMs: 60_000,

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { play } from '../../audio/sound'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import type { NumberStyle } from '../../core/numbers/format'
@@ -8,6 +8,10 @@ import { parseExport, type ImportResult } from '../../core/save/codec'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
+import { useSync } from '../../store/syncStore'
+import { syncAvailable } from '../../sync/client'
+import { downloadSave } from '../saveFile'
+import { SyncOptions } from './SyncOptions'
 import { SHORTCUTS } from '../useKeyboard'
 
 const NUMBER_STYLES: readonly NumberStyle[] = ['long', 'short']
@@ -17,8 +21,14 @@ const SAMPLE = 33_250_000_000
 export function OptionsPanel() {
   return (
     <div className="space-y-4 text-sm">
+      <Help />
       <Display />
       <Sound />
+      {syncAvailable && (
+        <Section title={t('sync.title')}>
+          <SyncOptions />
+        </Section>
+      )}
       <ExportSave />
       <ImportSave />
       <Shortcuts />
@@ -38,6 +48,25 @@ function Section({ title, danger = false, children }: { title: string; danger?: 
 
 const BUTTON = 'rounded border border-wood bg-paper px-3 py-1 font-bold hover:bg-sepia/50 disabled:cursor-not-allowed disabled:opacity-40'
 const AREA = 'w-full resize-none rounded border border-wood bg-paper p-1.5 font-mono text-[11px] select-text'
+
+function Help() {
+  const replay = useGame((s) => s.replayTutorial)
+  const closePanel = useUi((s) => s.closePanel)
+  return (
+    <Section title={t('options.help')}>
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() => {
+          replay()
+          closePanel()
+        }}
+      >
+        {t('options.replayTutorial')}
+      </button>
+    </Section>
+  )
+}
 
 function Display() {
   const settings = useGame((s) => s.game.permanent.settings)
@@ -90,20 +119,37 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
 function ExportSave() {
   const [text, setText] = useState('')
   const [copied, setCopied] = useState(false)
+  const [saved, setSaved] = useState(false)
 
   const run = async () => {
     const value = useGame.getState().exportSave()
     setText(value)
+    setSaved(false)
     // Refusé par certains navigateurs : le texte reste affiché, à copier à la main.
     setCopied(await navigator.clipboard.writeText(value).then(() => true, () => false))
+    useGame.getState().backupDone()
   }
 
   return (
     <Section title={t('options.export')}>
       <p className="text-xs">{t('options.exportHelp')}</p>
-      <button type="button" className={BUTTON} onClick={() => void run()}>
-        {t('options.exportButton')}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            downloadSave()
+            setText('')
+            setSaved(true)
+          }}
+        >
+          {t('options.downloadButton')}
+        </button>
+        <button type="button" className={BUTTON} onClick={() => void run()}>
+          {t('options.exportButton')}
+        </button>
+      </div>
+      {saved && <p className="text-xs font-bold text-[#4f7a3a]" role="status">{t('options.downloaded')}</p>}
       {text && (
         <>
           <textarea readOnly rows={3} value={text} aria-label={t('options.export')} className={AREA} onFocus={(e) => e.target.select()} />
@@ -125,6 +171,9 @@ function ImportSave() {
   const undoImport = useGame((s) => s.undoImport)
   const canUndo = useGame((s) => s.canUndoImport())
 
+  const file = useRef<HTMLInputElement>(null)
+  const read = (value: string) => setResult(parseExport(value, Date.now(), createRng(Date.now())))
+
   const edit = (value: string) => {
     setText(value)
     setResult(null)
@@ -133,9 +182,27 @@ function ImportSave() {
 
   return (
     <Section title={t('options.import')}>
+      <input
+        ref={file}
+        type="file"
+        accept=".txt,text/plain"
+        className="hidden"
+        aria-label={t('options.importFile')}
+        onChange={async (e) => {
+          const picked = e.target.files?.[0]
+          // Vidé, pour pouvoir rechoisir le même fichier.
+          e.target.value = ''
+          if (!picked) return
+          edit('')
+          read(await picked.text())
+        }}
+      />
+      <button type="button" className={BUTTON} disabled={duelling} onClick={() => file.current?.click()}>
+        {t('options.importFile')}
+      </button>
       <textarea rows={3} value={text} onChange={(e) => edit(e.target.value)} placeholder={t('options.importPlaceholder')} aria-label={t('options.import')} className={AREA} spellCheck={false} />
       {!result?.ok && (
-        <button type="button" className={BUTTON} disabled={!text.trim() || duelling} onClick={() => setResult(parseExport(text, Date.now(), createRng(Date.now())))}>
+        <button type="button" className={BUTTON} disabled={!text.trim() || duelling} onClick={() => read(text)}>
           {t('options.importButton')}
         </button>
       )}
@@ -214,13 +281,17 @@ function Shortcuts() {
 function Danger() {
   const resetAll = useGame((s) => s.resetAll)
   const closePanel = useUi((s) => s.closePanel)
+  const linked = useSync((s) => s.link !== null)
   return (
     <Section title={t('options.danger')} danger>
+      {linked && <p className="text-xs">{t('sync.resetNote')}</p>}
       <button
         type="button"
         className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
         onClick={() => {
           if (window.confirm(t('options.resetConfirm1')) && window.confirm(t('options.resetConfirm2'))) {
+            // Sinon la partie vide remplacerait aussi celle des autres appareils.
+            useSync.getState().unlink()
             resetAll()
             closePanel()
           }

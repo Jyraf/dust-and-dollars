@@ -202,10 +202,10 @@ describe('enlèvements et sauvetages', () => {
     expect(again.state).toBe(state)
   })
 
-  it('jamais avant 20 min de jeu', () => {
+  it('dès que les conditions affichées sont remplies, même en début de partie', () => {
     const early = ranches(200)
-    early.permanent.stats.playTimeMs = 20 * MIN - 1
-    expect(checkKidnappings(early).kidnapped).toEqual([])
+    early.permanent.stats.playTimeMs = MIN
+    expect(checkKidnappings(early).kidnapped).toContain('rosieLasso')
   })
 
   it('victoire : niveau 1 et production du bâtiment ×2, sans argent', () => {

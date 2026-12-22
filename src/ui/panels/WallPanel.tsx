@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { WALL } from '../../content/bosses'
 import { wallSeries } from '../../core/engine/wall'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
+import { WantedCard } from './WantedCard'
 
 /** Mur des primes (GDD §9.6) : une affiche par chef battu, rangées par série. */
 export function WallPanel() {
@@ -12,8 +14,13 @@ export function WallPanel() {
   const found = posters.filter((p) => p.beaten > 0).length
   const complete = series.filter((s) => s.complete).length
   const full = found === posters.length
+  const [card, setCard] = useState(false)
+  if (card) return <WantedCard onBack={() => setCard(false)} />
   return (
     <div className="space-y-4 text-sm">
+      <button type="button" onClick={() => setCard(true)} className="mx-auto block rounded bg-wanted px-4 py-1.5 font-western font-bold text-paper hover:brightness-110">
+        {t('wanted.open')}
+      </button>
       <div className="text-center">
         <p className="font-western text-lg font-bold">{t('wall.progress', { found, total: posters.length })}</p>
         <p>{t('wall.bonus', { value: Math.round(complete * WALL.seriesBounty * 100) })}</p>

@@ -9,7 +9,7 @@ let worker: Worker | null = null
 let requests = 0
 
 /** Dessine la rue dans un worker ; à défaut (navigateur ancien, erreur), dans la page. */
-function render(spec: StreetSpec): Promise<StreetPixels> {
+export function renderStreet(spec: StreetSpec): Promise<StreetPixels> {
   const id = ++requests
   return new Promise<StreetPixels>((resolve, reject) => {
     worker ??= new Worker(new URL('../../assets/street/worker.ts', import.meta.url), { type: 'module' })
@@ -65,7 +65,7 @@ export function useStreet(tiers: Record<string, number>, town: number): Street {
       const now = wanted.current
       const { tiers: t, town: n } = JSON.parse(now) as { tiers: Record<string, number>; town: number }
       const spec: StreetSpec = { tiers: t, mood: n }
-      const pixels = await render(spec)
+      const pixels = await renderStreet(spec)
       if (!alive) return
       const first = drawnTown.current !== n
       const wait = first || reducedMotion() ? 0 : Math.max(0, WORKS_MS - (performance.now() - began))

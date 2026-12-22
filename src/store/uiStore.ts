@@ -7,7 +7,7 @@ export type PanelId = 'prestige' | 'achievements' | 'wall' | 'stats' | 'options'
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'town' | 'poster'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'synced'
   /** Identifiant du succès ou de l'allié ou du chef, ou nom de la ville. */
   refId?: string
   more?: number
@@ -20,6 +20,10 @@ interface UiStore {
   toasts: Toast[]
   pushAchievements: (ids: readonly string[]) => void
   pushKidnappings: (allyIds: readonly string[]) => void
+  /** Alliés déjà enlevés qu'on peut de nouveau aller sauver. */
+  pushReady: (allyIds: readonly string[]) => void
+  /** La partie vient d'un autre appareil. */
+  pushSynced: () => void
   pushTown: (name: string) => void
   pushPoster: (bossId: string) => void
   dismissToast: (id: number) => void
@@ -48,6 +52,8 @@ export const useUi = create<UiStore>((set) => ({
   toasts: [],
   pushAchievements: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'achievement', ids) })),
   pushKidnappings: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'kidnapping', ids) })),
+  pushReady: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'ready', ids) })),
+  pushSynced: () => set((s) => ({ toasts: withToasts(s.toasts, 'synced', ['']) })),
   pushTown: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'town', [name]) })),
   pushPoster: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'poster', [id]) })),
   timeShiftMs: 0,

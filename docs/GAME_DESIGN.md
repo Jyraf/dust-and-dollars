@@ -138,7 +138,7 @@ Feedback : flash blanc, texte « CRITIQUE ! » ou une variante comique tirée au
 Production de l'unité ×2 à chaque palier atteint : **25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500**, puis **tous les 100** (600, 700…).
 `multPaliers(n) = 2^(nombre de paliers ≤ n)`
 
-Paliers visuels dans la ville (section 14) : 1, 25, 50, 100, 200.
+Paliers visuels dans la ville (section 14) : 1, 25, 50, 100, 200, 300, 400, 500.
 
 ### 4.4 Déblocage progressif
 
@@ -256,7 +256,7 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 - Les alliés sont **permanents** : leurs niveaux ne retombent jamais à 0, même en fondant une ville. Ils grandissent sur toute la partie, comme des compagnons de route.
 - **5 niveaux** par allié. Le 1ᵉʳ sauvetage le fait rejoindre Dusty Billy (niveau 1), chaque sauvetage suivant lui fait gagner un niveau (« Il revient plus motivé que jamais. Et un peu traumatisé. »).
 - Gag récurrent : les alliés se font enlever sans arrêt. « Papy Pépite s'est encore fait enlever. Il jure que ce n'est pas sa faute. »
-- **Un allié est une récompense** : aucun enlèvement ne survient dans les 20 premières minutes, quel que soit le profil de joueur (cible C10).
+- **Un allié est une récompense** : les seuils et le Revolver requis suffisent à ce que le premier enlèvement n'arrive pas avant 20 minutes environ (cible C10, mesurée en simulation). Aucune limite de temps cachée : dès que les conditions affichées dans l'onglet Alliés sont remplies, l'enlèvement a lieu.
 - **Alliés de bâtiment : un seul sauvetage par ville** (les quatre alliés globaux, eux, peuvent être sauvés plusieurs fois dans la même ville). Une fois libéré, l'allié est en sécurité jusqu'à la fondation de la ville suivante (« Le gang a besoin de temps pour se réorganiser. »). Un allié atteint donc le niveau 5 **au plus tôt dans la 5ᵉ ville**, et la progression des alliés suit celle des villes. Sans cette règle, un joueur qui ne fonde jamais de ville pouvait monter ses alliés de bâtiment au niveau 4 dans sa première ville (simulation : 12 h sans prestige).
 
 ### 6.2 Déroulement d'un sauvetage
@@ -321,7 +321,7 @@ Chaque niveau est plus dur que le précédent, mais le prestige accélère les v
 
 Grille de 14 portraits (silhouette « ??? » tant que l'allié n'a pas été sauvé une première fois), niveau en étoiles, effet actuel et suivant, condition du prochain enlèvement avec sa progression (« 52 / 55 Ranchs »). Les avis d'enlèvement en attente sont épinglés en haut avec un bouton **« Aller le chercher ! »**. Il n'y a plus de bouton d'achat.
 
-Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester lisible dans une colonne étroite. Une pastille rouge sur l'onglet compte les avis, et un avis cliquable est cloué au bureau du shérif (14.3). La règle « aucun enlèvement avant 20 min » est aussi garantie par le code (`BALANCE.firstKidnappingMs`), quel que soit le nombre de clics.
+Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester lisible dans une colonne étroite. Une pastille rouge sur l'onglet compte les avis, et un avis cliquable est cloué au bureau du shérif (14.3). Quand un avis apporté d'une ville précédente redevient faisable (Revolver racheté), une alerte le dit : « À toi de jouer ! ».
 
 ---
 
@@ -438,7 +438,7 @@ Deux colonnes : **cette ville** et **depuis le début**.
 | **Avis de recherche** | 10 | Les 10 prochains bandits rapportent ×25 |
 | **Chef de gang** | 10 | Propose un duel (9.4) |
 
-Les poids sont définis en données. Une petite fiche flottante affiche le buff actif et son compte à rebours sous le compteur de $.
+Les poids sont définis en données. Une petite fiche affiche chaque bonus actif sous le compteur de $ : compte à rebours et barre qui se vide (rouge les 5 dernières secondes ; elle se remplit si on reprend le même bonus).
 
 ### 9.3 Tumbleweed
 
@@ -488,6 +488,13 @@ Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche
 - **Bonus** : **primes +10 %** par série complète (soit +60 % en tout), et **production ×1,25** quand le mur est complet.
 - Pour que la fin ne traîne pas, un défi sur deux au moins vient d'un chef qui manque encore ; la fiche du défi le signale (« Manque à ton mur ! »).
 - Données dans `content/bosses.ts` (`BOSSES`, `WALL`), calcul dans `core/engine/wall.ts`, noms et crimes dans `i18n/fr.ts`. Le joueur simulé remplit aussi son mur : les cibles de la section 12 en tiennent compte.
+
+### 9.7 Carte WANTED à partager
+
+- Bouton « Ma carte WANTED à partager » en haut du mur des primes. C'est une image de 1 120 × 1 480 pixels : Billy de dos avec son équipement et son cheval, devant la **vraie ville du joueur**.
+- Elle affiche le nom choisi (22 caractères au plus, « Dusty Billy » par défaut), la fortune amassée depuis toujours, la ville, le meilleur temps en duel, les bandits abattus, les affiches, les alliés sauvés, les succès, et l'adresse du jeu.
+- Trois sorties : copier l'image, la télécharger, ou la partager (seulement si l'appareil le permet, surtout les téléphones). Tout est dessiné dans le navigateur, rien n'est envoyé.
+- Contenu dans `core/engine/wantedCard.ts`, dessin dans `ui/panels/wantedImage.ts`.
 
 ---
 
@@ -714,7 +721,7 @@ Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) pe
 | C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
 | C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
 | C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
-| C10 | Alliés = récompense | aucun enlèvement avant 20 min, quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
+| C10 | Alliés = récompense | pas d'enlèvement avant 20 min en simulation (sans limite dans le code), quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
 | C11 | Premier enlèvement (joueur type) | entre 1 h et 3 h |
 | C12 | Rythme des sauvetages | entre 1 sauvetage / 20 min et 1 / 60 min de jeu actif sur la couche 1 |
 | C13 | Pas de vague à l'arrivée | au plus 1 sauvetage sur 10 pendant les 10 premiers % d'une ville (villes 2 à 10) |
@@ -855,7 +862,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 ```
 
 - **La rue** : sur le ciel, le nom de la ville, le compteur, les $/s et les bonus actifs à gauche ; la fiche du bandit à droite. Chaque bâtiment a un emplacement fixe : saloon au fond ; magasin, banque et pompes funèbres à gauche ; shérif, relais et ranch à droite ; tente de l'orpailleur dans la rue ; mine dans la montagne ; train sur le viaduc. Le nombre possédé est affiché dessus, et le terrain du prochain bâtiment porte une pancarte « À VENDRE » (sauf la mine et le train). Panneaux, événements et duels s'ouvrent par-dessus.
-- **Paliers visuels** (1, 25, 50, 100, 200) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200). La mine gagne un wagonnet (25), un chevalement (50), des filons (100) et des dorures (200) ; le train gagne des wagons (4 au plus).
+- **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
 - **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
 - **Droite** : onglets boutique ; en bas, boutons Prestige, Succès, Stats, Options qui ouvrent des panneaux en surimpression sur la rue.
@@ -873,7 +880,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | Tir | recul de Billy et flamme au bout du canon (s'il a un revolver) |
 | Bandit abattu | s'envole en tournoyant (0,6 s), le suivant arrive par la droite |
 | Achat d'un bâtiment | l'étiquette du nombre rebondit |
-| Travaux | seulement quand le bâtiment change d'allure : au premier exemplaire, puis à 25, 50, 100 et 200 : échafaudage, bâche, coups de marteau et poussière pendant que la rue est redessinée (au moins 1,6 s), puis le bâtiment apparaît dans un nuage de poussière. On peut continuer à tirer |
+| Travaux | seulement quand le bâtiment change d'allure : au premier exemplaire, puis à 25, 50, 100, 200, 300, 400 et 500 : échafaudage, bâche, coups de marteau et poussière pendant que la rue est redessinée (au moins 1,6 s), puis le bâtiment apparaît dans un nuage de poussière. On peut continuer à tirer |
 | Décor | le train arrive, s'arrête puis file dans le tunnel ; les habitants flânent |
 | Duel | le perdant bascule |
 | Tumbleweed | roule, rebondit, rotation continue ; nuage de poussière quand on l'attrape |
@@ -887,8 +894,8 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Affichage** : format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
 - **Son** : bruitages oui ou non, volume.
 - Les réglages d'affichage et de son survivent à une réinitialisation.
-- **Export** : copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
-- **Import** : le texte est d'abord lu et résumé (ville, $, succès, date), puis confirmé. La partie remplacée est mise de côté : « Annuler le dernier import » la rend, jusqu'à l'import suivant. Le temps écoulé depuis l'export compte comme une absence (section 11). Impossible pendant un duel.
+- **Export** : fichier texte à télécharger (`dust-and-dollars-<ville>-<date>.txt`), ou copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
+- **Import** : un fichier ou un texte collé, d'abord lu et résumé (ville, $, succès, date), puis confirmé. La partie remplacée est mise de côté : « Annuler le dernier import » la rend, jusqu'à l'import suivant. Le temps écoulé depuis l'export compte comme une absence (section 11). Impossible pendant un duel.
 - **Réinitialisation complète** : double confirmation (« Tu vas tout perdre, même ton chapeau. »).
 
 ### 14.6 Son
@@ -906,6 +913,14 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - De nuit : ciel étoilé et lune, façades bleutées ; les vitrines, les lanternes et l'enseigne du saloon éclairent autour d'elles. Les personnages s'assombrissent aussi.
 - La rue est calculée une seule fois en deux versions, jour et nuit, puis fondue de l'une à l'autre : le cycle ne coûte aucun nouveau calcul (`content/daylight.ts`).
 - Se désactive dans Options (toujours jour).
+
+### 14.8 Mini-tuto
+
+- Une bulle sous le compteur, **une étape à la fois, jamais bloquante**. L'élément à cliquer est désigné : flèche au-dessus du bandit, contour qui pulse dans la boutique et les menus.
+- **Début (4 étapes)** : tirer sur le bandit → acheter un Orpailleur → acheter le Chapeau → la suite (événements, gains hors-ligne). Les actions valident leur étape toutes seules ; les conseils ont un bouton « Suivant ».
+- **Deux conseils tardifs**, chacun au bon moment : premier allié qu'on peut sauver (comment marche le duel), et première ville qui rapporte 10 lingots (à quoi sert le prestige).
+- « Passer le tuto » masque tout, conseils tardifs compris. « Revoir le tuto » (Options, section Aide) refait défiler le début.
+- Une partie déjà avancée ne revoit pas le début. État dans `permanent.tutorial`, étapes dans `core/engine/tutorial.ts`.
 
 ---
 
@@ -970,6 +985,7 @@ sim/
 - **Autosave** toutes les 30 s, à chaque prestige, et sur `visibilitychange` / `beforeunload`. Clé `localStorage` : `dust-and-dollars:save`. Copie de secours de la sauvegarde précédente (`:backup`).
 - **Un seul onglet à la fois** : le dernier onglet ouvert prend la main (clé `dust-and-dollars:owner`). Les autres s'arrêtent, n'écrivent plus et proposent « Jouer ici ». Sans cela, deux onglets écrasent la partie l'un de l'autre.
 - **Export / import** : chaîne `DD1.` + base64(JSON) + `.` + somme de contrôle courte. Import refusé proprement si la chaîne est invalide (message humoristique, aucun écrasement).
+- **Rappel** : la partie ne vit que dans ce navigateur. Une bulle propose de la télécharger après 1 h de jeu, puis 5 h de jeu après chaque export ; « Plus tard » la repousse de 2 h (`core/engine/backup.ts`).
 - **Migrations** : tableau ordonné `migrations[v] : (ancien) → nouveau`. Au chargement, on applique toutes les migrations depuis la version lue. Chaque migration a son test avec une sauvegarde d'exemple figée (`core/save/__fixtures__/`).
 - Les champs inconnus sont ignorés, les champs manquants complétés par l'état initial (robustesse lors de l'ajout de contenu).
 
@@ -1006,6 +1022,17 @@ Les raccourcis sont ignorés quand un champ de saisie a le focus ; maintenir une
 - Le README expliquera pas à pas : création du dépôt, activation de Pages (« Source : GitHub Actions »), premier push, URL à partager.
 
 ---
+
+### 15.10 Synchro entre appareils
+
+Facultative : sans elle, le jeu n'envoie rien. Elle n'apparaît dans les Options que si `VITE_SYNC_URL` est définie à la construction.
+
+- **Identité** : pas de compte. « Activer la synchro » tire au hasard un code de 20 caractères (100 bits), et un code = une partie. L'autre appareil se relie avec le lien `…#sync=CODE` ou en tapant le code. Le serveur ne garde que l'empreinte SHA-256 du code, la partie, un numéro de version et une date. Un code perdu n'est pas récupérable, sauf depuis un appareil encore relié.
+- **Échanges** : l'appareil qu'on regarde envoie sa partie à l'ouverture, toutes les minutes et en partant. Un onglet masqué n'envoie plus rien.
+- **Conflits** : chaque envoi cite la version dont il part ; le serveur refuse s'il en a une plus récente et la renvoie. Si le joueur n'a rien fait ici depuis le dernier échange, la partie en ligne est reprise sans question. Sinon, une fenêtre compare les deux (ville, fortune, succès, temps de jeu) et il choisit. La partie remplacée ici reste récupérable (« Annuler le dernier import »).
+- **Sécurités** : un envoi sans réponse est reconnu au suivant ; une partie d'une version plus récente du jeu n'est jamais écrasée ; « Tout effacer » délie l'appareil au lieu de vider la partie en ligne ; le code n'est jamais dans la partie exportée. Le rappel de sauvegarde (15.5) se tait sur un appareil relié.
+- **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go.
+- **Code** : règles dans `src/sync/`, déroulement dans `store/syncStore.ts`, écrans `SyncDialog.tsx` et `SyncOptions.tsx`.
 
 ## 16. Roadmap
 
@@ -1044,7 +1071,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | D9 | Duel | Gain = max(15 min de production, 200 primes), chef de 600 ms à 300 ms ; équilibrage laissé à la simulation | Validée (revue en v0.14) |
 | D10 | Fin de contenu | Après ≈ 15 villes, la progression ralentit : c'est l'emplacement de la 2ᵉ couche (proposition en 10.7) | Validée |
 | D11 | Monnaie de prestige | **Lingots d'or** (à la place des pesos) | Validée |
-| D12 | Alliés | **Otages** : jamais achetés, chaque niveau se gagne par un duel de sauvetage ; niveaux **permanents** ; enlèvements à des seuils fixes (6.3), jamais avant 20 min | Validée (v0.4, remplace le déblocage par succès et l'achat en dollars du brief initial) |
+| D12 | Alliés | **Otages** : jamais achetés, chaque niveau se gagne par un duel de sauvetage ; niveaux **permanents** ; enlèvements à des seuils fixes (6.3) | Validée (v0.4, remplace le déblocage par succès et l'achat en dollars du brief initial) |
 | D13 | Arbre de prestige | Nœuds à plusieurs niveaux (22 nœuds, 129 niveaux) | Validée |
 | D14 | Rythme du prestige | Option B : 1ʳᵉ ville ≈ 5 à 6 h, 10 villes ≈ 44 h de jeu actif, ≈ 2 à 3 semaines pour un joueur occasionnel ; seuil des lingots à 2 × 10^13 depuis la v0.14 pour garder ce rythme avec les événements | Validée |
 
@@ -1088,3 +1115,8 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.5.1** : coup de revolver et chant du coq refaits, bruitage à la fin d'un chantier (14.6), après écoute du joueur. |
 | 2026-12-22 | **v1.6** : duels de sauvetage plus durs (9.5) : 1 à 5 touches, ravisseurs plus rapides, faux signaux, Revolver et Veste utiles en duel, Revolver requis pour chaque niveau. |
 | 2026-12-22 | v1.6.1 : chantiers aux paliers de production au-delà de 200 exemplaires essayés puis retirés, à la demande du joueur : pas de travaux si le bâtiment ne change pas d'allure. |
+| 2026-12-22 | **v1.7** : mini-tuto (14.8), à la demande du joueur après la mise en ligne : quatre étapes au début, deux conseils plus tard, à passer ou à revoir. |
+| 2026-12-22 | v1.7.1 : barre qui se vide pour chaque bonus temporaire (9.2) ; étape du tuto sur la hausse des prix retirée. |
+| 2026-12-22 | v1.7.2 : la limite cachée « aucun enlèvement avant 20 min » est supprimée : elle passait pour un bug quand toutes les conditions affichées étaient remplies. |
+| 2026-12-22 | **v1.8** : partie à télécharger et rappel de sauvegarde (15.5), alerte quand un allié redevient sauvable (6.6), carte WANTED à partager (9.7), trois nouvelles allures par bâtiment à 300, 400 et 500 exemplaires (14.3). |
+| 2026-12-22 | **v1.9** : synchro automatique entre appareils, sans compte (15.10). Serveur en ligne sur Cloudflare. |

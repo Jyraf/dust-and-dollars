@@ -28,7 +28,8 @@ function achievementLabel(toast: Toast): string {
 }
 
 function kidnappingLabel(toast: Toast): string {
-  if (!toast.refId) return t('allies.kidnappedMore', { count: toast.more ?? 0 })
+  if (!toast.refId) return t(toast.kind === 'ready' ? 'allies.readyMore' : 'allies.kidnappedMore', { count: toast.more ?? 0 })
+  if (toast.kind === 'ready') return t('allies.readyLabel', { name: t(`allies.${toast.refId}.name`) })
   const again = allyLevel(useGame.getState().game, toast.refId) > 0
   return t(again ? 'allies.kidnappedLabel' : 'allies.kidnappedFirst', { name: t(`allies.${toast.refId}.name`) })
 }
@@ -40,17 +41,19 @@ function ToastItem({ toast }: { toast: Toast }) {
     return () => window.clearTimeout(timer)
   }, [toast.id, dismiss])
 
-  const kidnapping = toast.kind === 'kidnapping'
+  const ready = toast.kind === 'ready'
+  const kidnapping = ready || toast.kind === 'kidnapping'
   const town = toast.kind === 'town'
   const poster = toast.kind === 'poster'
-  const label = poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const synced = toast.kind === 'synced'
+  const label = synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
       onClick={() => {
         dismiss(toast.id)
         const ui = useUi.getState()
-        if (town) return
+        if (town || synced) return
         if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
         } else if (kidnapping) ui.setTab('allies')
@@ -67,7 +70,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {t(poster ? 'wall.newPoster' : town ? 'prestige.arrived' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {t(synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

@@ -61,11 +61,15 @@ export function Sprite({ id, className, title }: { id: string; className?: strin
 }
 
 /** Dusty Billy avec son équipement du moment. */
-export function BillySprite({ levels, className }: { levels: Record<BillyLayer, number>; className?: string }) {
+export function getBilly(levels: Record<BillyLayer, number>): Canvas {
   const id = `billy:${BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
   let canvas = drawn.get(id)
   if (!canvas) drawn.set(id, (canvas = billyCanvas(levels)))
-  return <PixelSprite canvas={canvas} className={className} />
+  return canvas
+}
+
+export function BillySprite({ levels, className }: { levels: Record<BillyLayer, number>; className?: string }) {
+  return <PixelSprite canvas={getBilly(levels)} className={className} />
 }
 
 /** Derniers bandits croisés : il y en a des centaines, on n'en garde que quelques-uns. */

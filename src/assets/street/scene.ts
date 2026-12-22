@@ -162,6 +162,8 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
       if (u < 3) for (let y = y0 + 5; y < HORIZON; y++) far(x, y, ['m'], { m: ['#c98f58', '#9a6440', '#5a3424'][u]! })
       else for (let k = 0; k < 6; k++) far(x, y0 + 5 + k * 17 + u, ['m'], { m: '#8a5634' }), far(x, y0 + 5 + k * 17 + 16, ['m'], { m: '#a46a40' })
     }
+    // Lampions du viaduc, un par pile
+    if (spec.tiers.railroad! >= 6) for (let x = 1; x < RAILS.end - 8; x += 16) far(x, y0 + 5, ['yyy', 'ywy', '.y.'], { y: '#ffc23a', w: '#fffbe0' })
     inlay(RAILS.end - TUNNEL.mouth, y0 - TUNNEL.rails, tunnelCanvas(mood.hill))
   }
   if (has.has('goldMine')) inlay(MINE.x, MINE.y, mineCanvas(spec.tiers.goldMine!, mood.hill))

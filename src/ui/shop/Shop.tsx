@@ -11,11 +11,13 @@ import {
 } from '../../core/formulas/buildings'
 import { formatNumber } from '../../core/numbers/format'
 import { rescueReady } from '../../core/engine/allies'
+import { tutorialStep } from '../../core/engine/tutorial'
 import type { BuyMode } from '../../core/state/types'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { WithTooltip } from '../common/WithTooltip'
 import { useUi, type ShopTab } from '../../store/uiStore'
+import { useTutorialTarget } from '../tutorial/Tutorial'
 import { AlliesTab } from './AlliesTab'
 import { EquipmentTab } from './EquipmentTab'
 
@@ -30,6 +32,8 @@ const TABS: readonly { id: ShopTab; key: string }[] = [
 export function Shop() {
   const tab = useUi((s) => s.tab)
   const setTab = useUi((s) => s.setTab)
+  const tip = useGame((s) => tutorialStep(s.game)?.target)
+  const pointed: ShopTab | null = tip === 'building' ? 'buildings' : tip === 'equipment' || tip === 'allies' ? tip : null
   const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -40,7 +44,7 @@ export function Shop() {
             type="button"
             onClick={() => setTab(id)}
             title={key}
-            className={`flex-1 py-2 font-western ${tab === id ? 'bg-wood text-gold' : 'bg-sepia/60 text-wood/70 hover:bg-sepia'}`}
+            className={`flex-1 py-2 font-western ${tab === id ? 'bg-wood text-gold' : 'bg-sepia/60 text-wood/70 hover:bg-sepia'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
             {t(`shop.tabs.${id}`)}
             {id === 'allies' && notices > 0 && (
@@ -91,6 +95,7 @@ function BuyModeBar() {
 function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
   const game = useGame((s) => s.game)
   const buy = useGame((s) => s.buy)
+  const pointed = useTutorialTarget('building') && index === 0
   const visibility = buildingVisibility(game, def, index)
   if (visibility === 'hidden') return null
 
@@ -137,10 +142,10 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
           quote.affordable
             ? 'border-wood bg-paper hover:-translate-y-px hover:bg-sun/60 active:translate-y-px'
             : 'cursor-not-allowed border-wood/40 bg-paper/60 text-wood/60'
-        }`}
+        } ${pointed ? 'fx-target' : ''}`}
       >
         <div className="w-14 shrink-0">
-          <Sprite id={`${def.sprite}.${Math.max(1, visualTier(count))}`} className="w-full" />
+          <Sprite id={`${def.sprite}.${Math.max(1, Math.min(5, visualTier(count)))}`} className="w-full" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">

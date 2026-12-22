@@ -3,6 +3,7 @@ import { BUILDINGS } from '../../content/buildings'
 import { EQUIPMENT } from '../../content/equipment'
 import { PRESTIGE_NODES } from '../../content/prestigeNodes'
 import { FIRST_TOWN_NAME } from '../../content/towns'
+import { BACKUP } from '../engine/backup'
 import { banditLevelForDamage, spawnBandit } from '../formulas/combat'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
@@ -75,8 +76,10 @@ export function createPermanentState(now: number): PermanentState {
     allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0 }])),
     bosses: {},
     achievements: {},
+    tutorial: {},
+    nextBackupAt: BACKUP.firstMs,
     revealedBuildings: [],
-    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, floatingProduction: true, muted: false, volume: 0.6, dayNight: true },
+    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '' },
     createdAt: now,
   }
 }

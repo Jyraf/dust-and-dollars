@@ -5,6 +5,7 @@ import { equipmentVisibility, quoteEquipment } from '../../core/formulas/equipme
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
+import { useTutorialTarget } from '../tutorial/Tutorial'
 import { WithTooltip } from '../common/WithTooltip'
 
 /** Onglet Équipement (GDD §5) : un emplacement par ligne, achat du niveau suivant. */
@@ -52,6 +53,7 @@ function LevelPips({ level }: { level: number }) {
 function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
   const game = useGame((s) => s.game)
   const buyEquipment = useGame((s) => s.buyEquipment)
+  const pointed = useTutorialTarget('equipment') && def.id === EQUIPMENT[0].id
   const visibility = equipmentVisibility(game, def)
   if (visibility === 'hidden') return null
 
@@ -104,7 +106,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
             : maxed
               ? 'cursor-default border-gold bg-sun/30'
               : 'cursor-not-allowed border-wood/40 bg-paper/60 text-wood/60'
-        }`}
+        } ${pointed ? 'fx-target' : ''}`}
       >
         <div className={`flex size-12 shrink-0 items-center justify-center rounded bg-sepia/40 p-1 ${quote.level === 0 ? 'opacity-40 grayscale' : ''}`}>
           <Sprite id={icon} className="max-h-full w-full" />

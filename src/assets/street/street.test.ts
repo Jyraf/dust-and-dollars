@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALLIES } from '../../content/allies'
 import { BUILDINGS } from '../../content/buildings'
+import { building } from './buildings'
 import { tiedFigure } from './figures'
 import { mineCanvas } from './mountain'
 import { drawStreet, H, siteBox, W } from './scene'
@@ -23,13 +24,22 @@ describe('rue', () => {
   })
 
   it('la mine grandit avec son palier', () => {
-    const looks = [1, 2, 3, 4, 5].map((tier) => mineCanvas(tier, ['#d9824a', '#9c5236']).cells.join())
-    expect(new Set(looks).size).toBe(5)
+    const looks = [1, 2, 3, 4, 5, 6, 7, 8].map((tier) => mineCanvas(tier, ['#d9824a', '#9c5236']).cells.join())
+    expect(new Set(looks).size).toBe(8)
+  })
+
+  it('à 300, 400 et 500 exemplaires, chaque bâtiment change encore', () => {
+    for (const { id } of BUILDINGS) {
+      if (id === 'railroad' || id === 'goldMine') continue
+      // On compare les volumes et leurs couleurs : redessiner la rue à chaque palier prendrait trop longtemps.
+      const looks = [5, 6, 7, 8].map((tier) => JSON.stringify(building(id, tier)!.prims.map(({ lo, hi, c }) => [lo, hi, c])))
+      expect(new Set(looks).size, id).toBe(4)
+    }
   })
 
   it('la rue est opaque partout, et identique d’un dessin à l’autre', () => {
-    const { back, front } = drawStreet({ tiers: tiers(5), mood: 1 })
+    const { back, front } = drawStreet({ tiers: tiers(8), mood: 1 })
     for (let i = 3; i < W * H * 4; i += 4) if (!back[i] && !front[i]) throw new Error(`trou au pixel ${i >> 2}`)
-    expect(same(drawStreet({ tiers: tiers(5), mood: 1 }).front, front)).toBe(true)
+    expect(same(drawStreet({ tiers: tiers(8), mood: 1 }).front, front)).toBe(true)
   })
 })

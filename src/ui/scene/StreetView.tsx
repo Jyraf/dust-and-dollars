@@ -35,8 +35,7 @@ let trips = 0
 export const duskTint = (night: number) => night * (1 - night) * 1.4
 
 export function StreetView({ pixels, railTier, night }: { pixels: StreetPixels; railTier: number; night: number }) {
-  const wagons = Math.min(4, railTier + 1)
-  const train = useMemo(() => trainCanvas(wagons), [wagons])
+  const train = useMemo(() => trainCanvas(railTier), [railTier])
   return (
     <>
       <Layer data={pixels.back} />

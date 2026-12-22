@@ -3,14 +3,18 @@ import { startSoundtrack } from '../audio/soundtrack'
 import { DebugPanel } from '../debug/DebugPanel'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { startGameLoop } from '../store/loop'
+import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
 import { DuelOverlay } from './scene/DuelOverlay'
 import { EventsLayer } from './scene/EventsLayer'
 import { Scene } from './scene/Scene'
+import { BackupReminder } from './BackupReminder'
+import { SyncDialog } from './SyncDialog'
 import { TakenOverDialog } from './TakenOverDialog'
 import { OfflineDialog } from './OfflineDialog'
 import { MenuBar, PanelOverlay } from './panels/Panels'
 import { Shop } from './shop/Shop'
+import { Tutorial } from './tutorial/Tutorial'
 import { useReducedMotion } from './useReducedMotion'
 import { useKeyboard } from './useKeyboard'
 
@@ -23,6 +27,7 @@ export function App() {
 
   useEffect(() => startGameLoop(), [])
   useEffect(() => startSoundtrack(), [])
+  useEffect(() => startSync(), [])
   useReducedMotion()
   useKeyboard(() => shootRef.current(), debug)
 
@@ -31,6 +36,8 @@ export function App() {
       {/* La rue : la ville, le combat et les duels ; les panneaux s'ouvrent par-dessus */}
       <section className="relative min-h-0 overflow-hidden rounded">
         <Scene registerShoot={registerShoot} />
+        <Tutorial />
+        <BackupReminder />
         <EventsLayer />
         <PanelOverlay />
         <DuelOverlay />
@@ -44,6 +51,7 @@ export function App() {
 
       <Toasts />
       <OfflineDialog />
+      <SyncDialog />
       <TakenOverDialog />
       {debug && <DebugPanel />}
     </div>

@@ -252,6 +252,24 @@ body {
   animation: glow 1.6s ease-in-out infinite;
 }
 
+/* Mini-tuto : la flèche sautille, l'élément à cliquer pulse */
+@keyframes point {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -10px; }
+}
+.fx-point {
+  animation: point 0.8s ease-in-out infinite;
+}
+@keyframes target {
+  0%, 100% { outline-color: var(--color-gold); }
+  50% { outline-color: var(--color-wanted); }
+}
+.fx-target {
+  outline: 3px solid var(--color-gold);
+  outline-offset: -3px;
+  animation: target 1s ease-in-out infinite;
+}
+
 /* Gains discrets au-dessus des bâtiments : visibles 1,5 s toutes les 5 s, décalés d'un bâtiment à l'autre */
 @keyframes earn {
   0% { transform: translateY(4px); opacity: 0; }
@@ -269,6 +287,7 @@ body {
 
 /* Animations réduites : option du jeu ou réglage du système (voir useReducedMotion) */
 .reduce-motion {
+  .fx-point, .fx-target { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
   .fx-tumble, .fx-wiggle, .fx-stroll { animation: none; }

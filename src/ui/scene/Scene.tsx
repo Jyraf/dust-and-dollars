@@ -10,6 +10,7 @@ import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES }
 import { BUILDINGS } from '../../content/buildings'
 import { visualTier } from '../../core/formulas/buildings'
 import { bountyFor } from '../../core/formulas/combat'
+import { tutorialStep } from '../../core/engine/tutorial'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
@@ -23,6 +24,7 @@ import { Labels } from './Labels'
 import { at, COACH_LANE, standing, u } from './stage'
 import { duskTint, StreetView } from './StreetView'
 import { Townsfolk } from './Townsfolk'
+import { useTutorialTarget } from '../tutorial/Tutorial'
 import { useStreet } from './useStreet'
 import { Built, WorkSite } from './WorkSite'
 
@@ -44,6 +46,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const mood = MOODS[(shown?.mood ?? town) % MOODS.length]
 
   const night = useNight()
+  const aimed = useTutorialTarget('bandit')
+  const coached = useGame((s) => tutorialStep(s.game) !== null)
   const { layer, floatText, dropBills } = useEffectsLayer()
   const box = useRef<HTMLDivElement>(null)
   const target = useRef<HTMLButtonElement>(null)
@@ -131,6 +135,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         ) : (
           <div className="absolute" style={at(309 - bandit.width / 2, H - 52 - bandit.height, bandit.width)}>
             <Shadow />
+            {aimed && <span aria-hidden className="fx-point pointer-events-none absolute -top-10 left-1/2 z-10 -translate-x-1/2 text-4xl leading-none text-gold [text-shadow:2px_2px_0_#2a1614]">▼</span>}
             <button
               ref={target}
               type="button"
@@ -167,7 +172,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
           <BanditCard />
         </div>
       )}
-      {!Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
+      {!coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
       <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>
       <MuteButton />
       {layer}

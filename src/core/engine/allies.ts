@@ -1,5 +1,4 @@
 import { ALLIES, ALLIES_BY_ID, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
-import { BALANCE } from '../../content/balance'
 import { allyLevel, equipmentLevel } from '../formulas/modifiers'
 import type { AllyState, GameState } from '../state/types'
 
@@ -69,6 +68,13 @@ export function rescueReady(state: GameState, allyId: string): boolean {
   return noticeVisible(state, allyId) && armedFor(state, state.permanent.allies[allyId].notice)
 }
 
+/** Alliés qu'on peut aller sauver maintenant. */
+export const readyAllies = (state: GameState): string[] => ALLIES.filter((a) => rescueReady(state, a.id)).map((a) => a.id)
+
+/** Avis déjà connus qui redeviennent faisables (Revolver racheté dans une nouvelle ville) ; `kidnapped` a déjà son alerte. */
+export const newlyReady = (before: readonly string[], state: GameState, kidnapped: readonly string[]): string[] =>
+  readyAllies(state).filter((id) => !before.includes(id) && !kidnapped.includes(id))
+
 /** Attente avant de pouvoir retenter un sauvetage raté (ms de jeu). */
 export function rescueRetryMs(state: GameState, allyId: string): number {
   return Math.max(0, (state.permanent.allies[allyId]?.retryAt ?? 0) - state.permanent.stats.playTimeMs)
@@ -92,7 +98,6 @@ export function kidnap(state: GameState, allyId: string): GameState {
  * Un allié de bâtiment déjà sauvé dans cette ville n'y risque plus rien : il faudra atteindre le seuil suivant dans la prochaine.
  */
 export function checkKidnappings(state: GameState): { state: GameState; kidnapped: string[] } {
-  if (state.permanent.stats.playTimeMs < BALANCE.firstKidnappingMs) return { state, kidnapped: [] }
   let next = state
   const kidnapped: string[] = []
   for (const def of ALLIES) {

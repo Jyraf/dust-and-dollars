@@ -95,6 +95,8 @@ export interface Settings {
   volume: number
   /** Cycle du jour et de la nuit. */
   dayNight: boolean
+  /** Nom choisi pour la carte WANTED ; vide = Dusty Billy. */
+  outlawName: string
 }
 
 export interface AllyState {
@@ -145,6 +147,10 @@ export interface PermanentState {
   bosses: Record<string, number>
   /** Succès obtenus : identifiant → date d'obtention (ms). */
   achievements: Record<string, number>
+  /** Mini-tuto : étapes lues (1), `skipped` s'il est passé, `replay` pendant une relecture. */
+  tutorial: Record<string, number>
+  /** Temps de jeu total (ms) à partir duquel rappeler de sauvegarder la partie dans un fichier. */
+  nextBackupAt: number
   /** Bâtiments déjà révélés au moins une fois (ils restent révélés dans les villes suivantes). */
   revealedBuildings: string[]
   settings: Settings

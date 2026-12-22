@@ -8,6 +8,7 @@ import { formatDuration, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi, type PanelId } from '../../store/uiStore'
+import { useTutorialTarget } from '../tutorial/Tutorial'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WallPanel } from './WallPanel'
@@ -19,6 +20,7 @@ const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', w
 export function MenuBar() {
   const panel = useUi((s) => s.panel)
   const togglePanel = useUi((s) => s.togglePanel)
+  const pointed = useTutorialTarget('prestige')
   const canSpend = useGame((s) => s.game.layer1.ingots.gte(1) && affordableNodes(s.game).length > 0)
   return (
     <nav className="grid grid-cols-5 gap-1 border-t-2 border-wood p-1">
@@ -28,7 +30,7 @@ export function MenuBar() {
           type="button"
           onClick={() => togglePanel(id)}
           title={MENU_KEYS[id]}
-          className={`rounded border border-wood py-1 font-western text-[clamp(10px,1.1vw,14px)] max-sm:text-xs ${panel === id ? 'bg-wood text-gold' : 'bg-paper hover:bg-sepia/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''}`}
+          className={`rounded border border-wood py-1 font-western text-[clamp(10px,1.1vw,14px)] max-sm:text-xs ${panel === id ? 'bg-wood text-gold' : 'bg-paper hover:bg-sepia/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
         >
           {t(`menu.${id}`)}
         </button>

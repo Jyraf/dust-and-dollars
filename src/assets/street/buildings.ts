@@ -1,6 +1,7 @@
 /**
  * Bâtiments de la rue, chacun dans son repère (façade vers nous, centrée en x = 0).
- * Paliers visuels (GDD §14.3) : 2 drapeau, 3 étage, lanternes ou annexe, 4 toit sépia, 5 toit et moulures dorés.
+ * Paliers visuels (GDD §14.3) : 2 drapeau, 3 étage, lanternes ou annexe, 4 toit sépia, 5 toit et moulures dorés,
+ * 6 guirlandes de lampions, 7 agrandissement (tours, dôme, moulin…), 8 façade de luxe et statue dorée de Billy.
  */
 import { Builder, startIds, type Group } from './engine'
 
@@ -15,16 +16,16 @@ export const SIZES: Record<string, readonly [half: number, height: number]> = {
   generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2, 3.2],
 }
 
-interface Look { tier: number; roof: (color: string) => string; trim: (color: string) => string }
-const look = (tier: number): Look => ({ tier, roof: (c) => (tier >= 5 ? '#eab53a' : tier >= 4 ? '#c9a97e' : c), trim: (c) => (tier >= 5 ? '#ffd968' : c) })
+interface Look { tier: number; roof: (color: string) => string; trim: (color: string) => string; /** Couleur des murs : `lux` au tout dernier palier. */ wall: (color: string, lux: string) => string }
+const look = (tier: number): Look => ({ tier, roof: (c) => (tier >= 5 ? '#eab53a' : tier >= 4 ? '#c9a97e' : c), trim: (c) => (tier >= 5 ? '#ffd968' : c), wall: (c, lux) => (tier >= 8 ? lux : c) })
 
 const WOOD = '#c08a54', PALE = '#e6cf9c'
 
 const DRAW: Record<string, (b: Builder, look: Look) => void> = {
-  saloon(b, { tier, roof, trim }) {
+  saloon(b, { tier, roof, trim, wall }) {
     const up = tier >= 3 ? 0 : -2.45
-    b.box(-5.6, 5.6, 0, 7.6 + up, 0, 6, 'boardsH', '#b0713f').box(-5.7, -5.4, 0, 7.6 + up, -0.08, 0, 'wood', PALE).box(5.4, 5.7, 0, 7.6 + up, -0.08, 0, 'wood', PALE)
-    b.gable(-5.5, 5.5, 7.5 + up, 10.6 + up, 0, 6, 'z', 'boardsV', '#c4824a').roof(-6.5, 6.5, 7.1 + up, 10.9 + up, -0.9, 6, roof('#7a4030'), trim(PALE))
+    b.box(-5.6, 5.6, 0, 7.6 + up, 0, 6, 'boardsH', wall('#b0713f', '#9c2634')).box(-5.7, -5.4, 0, 7.6 + up, -0.08, 0, 'wood', PALE).box(5.4, 5.7, 0, 7.6 + up, -0.08, 0, 'wood', PALE)
+    b.gable(-5.5, 5.5, 7.5 + up, 10.6 + up, 0, 6, 'z', 'boardsV', wall('#c4824a', '#b03040')).roof(-6.5, 6.5, 7.1 + up, 10.9 + up, -0.9, 6, roof('#7a4030'), trim(PALE))
     b.disc(0, 9.4 + up, -0.2, 0.62, 0.15, 'z', 'wheel', '#f0c060').disc(0, 9.4 + up, -0.05, 0.62, 0.04, 'z', 'plain', '#4a2418')
     for (const y of up ? [2.75] : [2.75, 5.2]) {
       b.box(-6.1, 6.1, y, y + 0.2, -1.5, 0, 'boardsV', '#a06a40').box(-6.15, 6.15, y - 0.16, y, -1.5, -1.3, 'wood', trim(PALE))
@@ -45,9 +46,9 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     if (tier >= 2) b.barrel(-5.4, -1).barrel(5.3, -1)
     b.box(-1.2, 1.2, 0, 0.1, -1.9, -1.5, 'boardsV', '#c89a66')
   },
-  generalStore(b, { tier, roof, trim }) {
+  generalStore(b, { tier, roof, trim, wall }) {
     const up = tier >= 3 ? 0 : -1.9
-    b.box(-2.9, 2.9, 0, 5.4 + up, 0, 5, 'boardsH', '#7f9c50').box(-3, 3, 5.2 + up, 7 + up, -0.12, 0.2, 'boardsH', '#66853e')
+    b.box(-2.9, 2.9, 0, 5.4 + up, 0, 5, 'boardsH', wall('#7f9c50', '#2f7a58')).box(-3, 3, 5.2 + up, 7 + up, -0.12, 0.2, 'boardsH', wall('#66853e', '#256648'))
     for (const x of [-2.9, 2.9]) b.box(x - 0.14, x + 0.14, 0, 7 + up, -0.2, 0.1, 'wood', trim(PALE))
     b.cornice(-3, 3, 7 + up, roof('#6d4026'), '#3a2218', -0.05)
     b.box(-0.35, 2.7, 5.55 + up, 6.75 + up, -0.3, -0.1, 'sign', '#f6e6c4', '#a8301f', 'MAGASIN')
@@ -60,14 +61,14 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     if (tier >= 2) b.barrel(2.5, -0.8).barrel(-2.3, -0.9)
     if (tier >= 3) b.crate(1.75, -0.7, 0.42, 0.8)
   },
-  bank(b, { tier, roof, trim }) {
-    const S = '#d9cfb8', L = '#f4ecd8'
+  bank(b, { tier, roof, trim, wall }) {
+    const S = wall('#d9cfb8', '#f8f2e4'), L = '#f4ecd8', C = wall(L, '#f0bc40')
     b.box(-2.4, 2.4, 0, 5.6, 0, 5, 'stone', S).box(-2.7, 2.7, 4.5, 5.5, -1.25, 0.1, 'stone', L).box(-2.85, 2.85, 5.45, 5.65, -1.4, 0.2, 'plain', L).box(-2.85, 2.85, 4.4, 4.55, -1.35, 0.1, 'plain', L)
     b.gable(-2.85, 2.85, 5.65, 7.3, -1.2, 5, 'z', 'stone', S).roof(-3, 3, 5.6, 7.55, -1.4, 5, roof('#8f94a6'), trim(L))
     b.disc(0, 6.25, -1.32, 0.5, 0.12, 'z', 'plain', '#b87f1e').disc(0, 6.25, -1.38, 0.38, 0.06, 'z', 'plain', '#ffd24a').box(-0.05, 0.05, 6, 6.5, -1.42, -1.38, 'plain', '#8a5a10')
     b.box(-0.55, 2.5, 4.6, 5.42, -1.32, -1.25, 'sign', '#efe5cc', '#5a3a22', 'BANQUE')
     b.box(-2.8, 2.8, 0, 0.22, -1.9, 0, 'stone', '#cfc4a8').box(-2.7, 2.7, 0.2, 0.42, -1.5, 0, 'stone', '#e4dac0')
-    for (const x of [-2.3, -1, 1, 2.3]) b.cone(x, -1, 0.6, 4.2, 0.25, 0.21, 'column', L).box(x - 0.32, x + 0.32, 0.42, 0.62, -1.32, -0.68, 'plain', L).box(x - 0.32, x + 0.32, 4.18, 4.42, -1.32, -0.68, 'plain', L)
+    for (const x of [-2.3, -1, 1, 2.3]) b.cone(x, -1, 0.6, 4.2, 0.25, 0.21, 'column', C).box(x - 0.32, x + 0.32, 0.42, 0.62, -1.32, -0.68, 'plain', L).box(x - 0.32, x + 0.32, 4.18, 4.42, -1.32, -0.68, 'plain', L)
     for (const x of [-1.65, 1.65]) b.window(x, 1.4, 0.7, 2, 'glass', { frame: L })
     b.box(-0.85, 0.85, 0.42, 3.4, -0.1, 0, 'stone', '#7b8090').disc(0, 1.9, -0.25, 0.72, 0.15, 'z', 'plain', '#aab0bc').disc(0, 1.9, -0.32, 0.5, 0.07, 'z', 'wheel', '#f0c050').disc(0, 1.9, -0.27, 0.5, 0.02, 'z', 'plain', '#5f6672')
     if (tier >= 2) b.flag(-0.45, 7.4)
@@ -76,9 +77,9 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
       for (const x of [-1.7, 1.7]) b.cone(x, -1.55, 0.22, 0.75, 0.22, 0.32, 'plain', '#b8643a').cone(x, -1.55, 0.75, 1.5, 0.42, 0.1, 'straw', '#7fa84a')
     }
   },
-  undertaker(b, { tier, roof, trim }) {
+  undertaker(b, { tier, roof, trim, wall }) {
     const L = '#b9aecb'
-    b.box(-2.3, 2.3, 0, 5, 0, 5, 'boardsH', '#7d7094').gable(-2.3, 2.3, 5, 7.6, 0, 5, 'z', 'boardsV', '#6d6184').roof(-2.8, 2.8, 4.7, 8, -0.5, 5, roof('#4a4460'), trim(L))
+    b.box(-2.3, 2.3, 0, 5, 0, 5, 'boardsH', wall('#7d7094', '#4c3580')).gable(-2.3, 2.3, 5, 7.6, 0, 5, 'z', 'boardsV', wall('#6d6184', '#5a4094')).roof(-2.8, 2.8, 4.7, 8, -0.5, 5, roof('#4a4460'), trim(L))
     for (const x of [-2.3, 2.3]) b.box(x - 0.12, x + 0.12, 0, 5, -0.1, 0.1, 'wood', L)
     b.disc(0, 5.9, -0.16, 0.62, 0.16, 'z', 'plain', L).disc(0, 5.9, -0.2, 0.46, 0.05, 'z', 'curtain', '#e2b0ff', '#7a48a8').box(-0.04, 0.04, 5.45, 6.35, -0.24, -0.2, 'plain', '#2e2834').box(-0.45, 0.45, 5.86, 5.94, -0.24, -0.2, 'plain', '#2e2834')
     b.box(-1.1, 1.1, 3.9, 4.75, -0.16, 0, 'sign', '#2e2834', '#f1dfae', 'RIP')
@@ -93,8 +94,8 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     // Cercueil exposé
     b.box(1.75, 2.35, 0.2, 2, -0.55, -0.3, 'wood', '#a5683a').box(2.01, 2.09, 0.9, 1.7, -0.6, -0.54, 'plain', '#f0c050').box(1.88, 2.22, 1.3, 1.38, -0.6, -0.54, 'plain', '#f0c050')
   },
-  sheriff(b, { tier, roof }) {
-    b.box(-2.9, 2.9, 0, 5, 0, 5, 'brick', '#b8643e').box(-3, 3, 4.7, 6.6, -0.12, 0.2, 'boardsH', '#a06a40')
+  sheriff(b, { tier, roof, wall }) {
+    b.box(-2.9, 2.9, 0, 5, 0, 5, 'brick', wall('#b8643e', '#3c5c94')).box(-3, 3, 4.7, 6.6, -0.12, 0.2, 'boardsH', wall('#a06a40', '#2e4a7c'))
     for (const x of [-2.9, 2.9]) b.box(x - 0.14, x + 0.14, 0, 6.6, -0.2, 0.1, 'wood', '#d8a868')
     b.cornice(-3, 3, 6.6, roof('#7a4a2c'), '#3a2218', -0.05).cornice(-3, 3, 4.7, roof('#7a4a2c'), '#3a2218')
     if (tier >= 2) b.flag(-0.4, 6.7)
@@ -111,8 +112,8 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     for (const x of [-2.5, -1.3]) b.box(x - 0.05, x + 0.05, 0.2, 0.6, -0.7, -0.35, 'wood', '#7d4c2e')
     if (tier >= 2) b.barrel(2.45, -0.8).barrel(-2.75, -1)
   },
-  stagecoach(b, { tier, roof, trim }) {
-    b.box(-2.4, 2.4, 0, 4.6, 0, 5, 'boardsH', '#cf9a5c').gable(-2.4, 2.4, 4.6, 6.9, 0, 5, 'z', 'boardsV', '#bd8850').roof(-3, 3, 4.2, 7.3, -0.6, 5, roof('#a8523a'), trim(PALE))
+  stagecoach(b, { tier, roof, trim, wall }) {
+    b.box(-2.4, 2.4, 0, 4.6, 0, 5, 'boardsH', wall('#cf9a5c', '#2e8088')).gable(-2.4, 2.4, 4.6, 6.9, 0, 5, 'z', 'boardsV', wall('#bd8850', '#3a949a')).roof(-3, 3, 4.2, 7.3, -0.6, 5, roof('#a8523a'), trim(PALE))
     if (tier >= 2) b.flag(-0.4, 7.1)
     if (tier >= 3) b.box(1.2, 1.9, 5, 8, 1.6, 2.2, 'brick', '#9a5a44').box(1.1, 2, 7.9, 8.1, 1.5, 2.3, 'plain', '#5a3a32')
     for (const x of [-2.4, 2.4]) b.box(x - 0.12, x + 0.12, 0, 4.6, -0.1, 0.1, 'wood', PALE)
@@ -123,9 +124,9 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     if (tier >= 3) b.lantern(-0.8, 1.6, -0.9).lantern(0.8, 1.6, -0.9)
     b.box(1.5, 2.3, 0.2, 0.75, -0.8, -0.3, 'straw', '#e0b048').box(1.6, 2.2, 0.75, 1.2, -0.8, -0.3, 'straw', '#e0b048').crate(-2, -0.7, 0.6)
   },
-  ranch(b, { tier, roof, trim }) {
+  ranch(b, { tier, roof, trim, wall }) {
     const W = '#f4e8d0'
-    b.box(-2.4, 2.4, 0, 4.4, 0, 5, 'boardsV', '#b83c2c').gable(-2.4, 2.4, 4.4, 7.2, 0, 5, 'z', 'boardsV', '#b83c2c').roof(-2.95, 2.95, 4, 7.6, -0.5, 5, roof('#6b3230'), trim(W))
+    b.box(-2.4, 2.4, 0, 4.4, 0, 5, 'boardsV', wall('#b83c2c', '#f6ecd8')).gable(-2.4, 2.4, 4.4, 7.2, 0, 5, 'z', 'boardsV', wall('#b83c2c', '#f6ecd8')).roof(-2.95, 2.95, 4, 7.6, -0.5, 5, roof('#6b3230'), trim(W))
     if (tier >= 2) b.flag(-0.4, 7.4)
     if (tier >= 3) b.cone(3.9, 1.5, 0, 6.2, 1.1, 1.1, 'column', '#b8b2a8', 12).cone(3.9, 1.5, 6.2, 7.6, 1.25, 0.1, 'shingles', roof('#6b3230'), 12)
     for (const x of [-2.4, 2.4]) b.box(x - 0.13, x + 0.13, 0, 4.4, -0.1, 0.1, 'wood', W)
@@ -139,9 +140,9 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     for (const x of [-1.9, 1.9]) b.window(x, 1.4, 0.5, 0.9, 'curtain', { cloth: '#ffe08a', frame: W })
     b.box(-2.5, -1.6, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048').box(1.6, 2.5, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048')
   },
-  prospector(b, { tier, roof }) {
-    if (tier >= 3) b.cone(-2.9, 0.9, 0, 2.3, 1.05, 0.06, 'hide', roof('#e0cfa4'), 12)
-    b.cone(0, 0, 0, 3.1, 1.4, 0.08, 'hide', roof('#f0e2c0'), 12)
+  prospector(b, { tier, roof, wall }) {
+    if (tier >= 3) b.cone(-2.9, 0.9, 0, 2.3, 1.05, 0.06, 'hide', wall(roof('#e0cfa4'), '#e8c04a'), 12)
+    b.cone(0, 0, 0, 3.1, 1.4, 0.08, 'hide', wall(roof('#f0e2c0'), '#d8483a'), 12)
     if (tier >= 2) b.flag(1.5, 0, 0.4).crate(3.5, -0.5, 0.5, 0)
     for (const [x, z] of [[-0.18, 0], [0.18, 0.05], [0, -0.14]] as const) b.box(x - 0.04, x + 0.04, 3, 3.65, z - 0.04, z + 0.04, 'wood', '#7a4a2c')
     b.box(-0.36, 0.36, 0, 1.35, -1.36, -0.9, 'curtain', '#ffb85a', '#e0c890')
@@ -152,6 +153,64 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
   },
 }
 
+/** Ce qui s'ajoute après 200 exemplaires : lampions (6), agrandissement (7), statue et dorures (8). */
+const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
+  saloon(b, { tier, roof, wall }) {
+    b.garland(-6.1, 6.1, 5, -1.56, 0.3, 0.24).garland(-6.1, 6.1, 7.3, -0.95, 0.25, 0.24)
+    if (tier >= 7) for (const x of [-5.4, 5.4]) b.turret(x, 1, 7.2, 2, 2.6, wall('#c4824a', '#b03040'), roof('#7a4030'))
+    if (tier >= 8) { b.statue(-4.6, -2.4, 1).statue(4.6, -2.4, 1).orb(0, 0, 10.9, 0.45); for (const x of [-2.2, 2.2]) b.box(x - 0.35, x + 0.35, 2.95, 5, -1.54, -1.5, 'stripes', '#ffd968', '#9c2634') }
+  },
+  generalStore(b, { tier, roof, wall }) {
+    b.garland(-3, 3, 5, -0.55, 0.35).garland(-3, 3, 2.35, -1.72, 0.18, 0.15)
+    if (tier >= 7) b.turret(-1.9, 1.2, 6.8, 1.3, 0.9, wall('#7f9c50', '#2f7a58'), roof('#6d4026')).box(1.2, 2.1, 7.15, 8, 0.4, 1.2, 'crate', '#c08a52')
+    if (tier >= 8) b.statue(2.6, -2.2, 0.85)
+  },
+  bank(b, { tier }) {
+    b.garland(-2.7, 2.7, 4.4, -1.5, 0.28)
+    if (tier >= 7) {
+      b.cone(1.3, 1.5, 5.7, 7.9, 1.6, 1.6, 'column', '#f4ecd8', 12).cone(1.3, 1.5, 7.9, 8.1, 1.8, 1.8, 'plain', '#ffd968', 12)
+      b.cone(1.3, 1.5, 8.1, 8.8, 1.6, 1.4, 'plain', '#eab53a', 12).cone(1.3, 1.5, 8.8, 9.4, 1.4, 0.9, 'plain', '#f4c64e', 12).cone(1.3, 1.5, 9.4, 9.7, 0.9, 0.2, 'plain', '#ffe28a', 12).orb(1.3, 1.5, 9.7, 0.22)
+    }
+    if (tier >= 8) { b.statue(-2.4, -2.6, 0.9).statue(2.4, -2.6, 0.9); for (const [x, y] of [[-0.35, 0.42], [0.05, 0.42], [-0.15, 0.58]] as const) b.box(x + 1.2, x + 1.55, y, y + 0.15, -1.4, -1.15, 'plain', '#ffd24a') }
+  },
+  undertaker(b, { tier, roof, wall }) {
+    b.garland(-2.5, 2.5, 4.6, -0.6, 0.35, 0.22)
+    if (tier >= 7) b.turret(0, 2, 7, 1.7, 2.6, wall('#7d7094', '#4c3580'), roof('#4a4460')).turret(-2, 1.4, 4.9, 1, 1.5, wall('#7d7094', '#4c3580'), roof('#4a4460')).turret(2, 1.4, 4.9, 1, 1.5, wall('#7d7094', '#4c3580'), roof('#4a4460'))
+    if (tier >= 8) b.statue(-1.6, -1.9, 0.95)
+  },
+  sheriff(b, { tier, roof, wall }) {
+    b.garland(-3, 3, 4.55, -0.55, 0.3).garland(-3, 3, 2.55, -1.74, 0.18, 0.15)
+    // Mirador : quatre poteaux, une plate-forme à balustrade et un toit
+    if (tier >= 7) {
+      b.box(-2.3, -0.7, 6.8, 7, 0.5, 2.1, 'boardsV', wall('#a06a40', '#2e4a7c')).box(-2.35, -0.65, 7, 7.5, 0.45, 0.52, 'rail', '#ffd968')
+      for (const x of [-2.2, -0.8]) for (const z of [0.6, 2]) b.box(x - 0.07, x + 0.07, 6.8, 8.2, z - 0.07, z + 0.07, 'wood', '#d8a868')
+      b.cone(-1.5, 1.3, 8.2, 8.9, 1.25, 0.06, 'shingles', roof('#7a4a2c'), 8).lantern(-1.5, 7.55, 0.8)
+    }
+    if (tier >= 8) b.statue(-2.6, -2.2, 0.85)
+  },
+  stagecoach(b, { tier, roof, wall }) {
+    b.garland(-2.5, 2.5, 4.35, -0.7, 0.3)
+    if (tier >= 7) b.turret(-1.7, 1.6, 5.2, 1.3, 2.3, wall('#bd8850', '#3a949a'), roof('#a8523a')).disc(0, 8.2, -0.5, 1.05, 0.16, 'z', 'wheel', '#ffd24a')
+    if (tier >= 8) b.statue(2.5, -2, 0.9)
+  },
+  ranch(b, { tier, roof }) {
+    b.garland(-2.7, 2.7, 4.15, -0.62, 0.3, 0.2)
+    // Éolienne de pompage : un pylône et ses pales
+    if (tier >= 7) {
+      for (const s of [-1, 1]) b.box(s * 0.4 - 0.07, s * 0.4 + 0.07, 6.6, 9.4, 1.9, 2.04, 'wood', '#e8dcc0')
+      for (const y of [7.6, 8.4]) b.box(-0.45, 0.45, y, y + 0.12, 1.88, 1.96, 'wood', '#e8dcc0')
+      b.disc(0, 9.9, 1.6, 1.4, 0.12, 'z', 'wheel', '#ffd968').disc(0, 9.9, 1.5, 0.3, 0.12, 'z', 'plain', '#c8342a')
+      b.cone(5.6, 2.5, 0, 4.6, 0.9, 0.9, 'column', '#b8b2a8', 12).cone(5.6, 2.5, 4.6, 5.8, 1.05, 0.1, 'shingles', roof('#6b3230'), 12)
+    }
+    if (tier >= 8) b.statue(1.9, -2, 0.95)
+  },
+  prospector(b, { tier }) {
+    b.box(-3.76, -3.68, 0, 2.6, -1.3, -1.22, 'wood', '#7a4a2c').box(3.66, 3.74, 0, 2.6, -1.3, -1.22, 'wood', '#7a4a2c').garland(-3.7, 3.7, 2.6, -1.3, 0.7, 0.18)
+    if (tier >= 7) b.cone(2.7, 1.1, 0, 2.6, 1.15, 0.06, 'hide', '#e8c04a', 12).cone(-1.2, -1.7, 0, 0.35, 0.65, 0.3, 'plain', '#f0b93a').cone(-1.2, -1.7, 0.35, 0.6, 0.3, 0.05, 'plain', '#ffe28a')
+    if (tier >= 8) b.statue(1.1, -1.8, 0.8).orb(0, 0, 3.4, 0.2)
+  },
+}
+
 export function building(id: string, tier: number): Group | null {
   const draw = DRAW[id], place = PLACES[id]
   if (!draw || !place) return null
@@ -159,6 +218,7 @@ export function building(id: string, tier: number): Group | null {
   startIds(1000 * (1 + Object.keys(DRAW).indexOf(id)))
   const b = new Builder()
   draw(b, look(tier))
+  if (tier >= 6) EXTRAS[id]?.(b, look(tier))
   return b.place(...place)
 }
 

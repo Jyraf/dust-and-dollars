@@ -1,0 +1,40 @@
+import { BUFFS } from '../content/events'
+import { backupDue } from '../core/engine/backup'
+import { tutorialStep } from '../core/engine/tutorial'
+import { t } from '../i18n'
+import { useDuel } from '../store/duelStore'
+import { useGame } from '../store/gameStore'
+import { useSync } from '../store/syncStore'
+import { useUi } from '../store/uiStore'
+import { downloadSave } from './saveFile'
+
+/** Rappel de sauvegarde (GDD §15.5), à la place de la bulle du tuto quand celle-ci n'y est pas. */
+export function BackupReminder() {
+  const due = useGame((s) => s.offlineReport === null && backupDue(s.game) && tutorialStep(s.game) === null)
+  const later = useGame((s) => s.backupLater)
+  const buffs = useGame((s) => BUFFS.filter((b) => s.game.run.buffs[b.id] > 0).length)
+  const duelling = useDuel((s) => s.duel !== null)
+  const panel = useUi((s) => s.panel)
+  // Reliée à un autre appareil, la partie est déjà en lieu sûr.
+  const linked = useSync((s) => s.link !== null)
+  if (!due || linked || duelling || panel) return null
+  return (
+    <aside
+      role="status"
+      aria-label={t('backup.title')}
+      style={{ marginTop: `${buffs * 3}rem` }}
+      className="paper fx-pop-in absolute left-2 top-[7.25rem] z-20 w-72 max-w-[calc(100%-1rem)] rounded border-2 border-wood p-2.5 text-sm shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:left-1 max-sm:top-24 max-sm:w-auto max-sm:p-1.5 max-sm:text-xs"
+    >
+      <h2 className="font-western font-bold text-burnt">{t('backup.title')}</h2>
+      <p className="mt-0.5">{t('backup.text')}</p>
+      <footer className="mt-2 flex items-center justify-end gap-3 max-sm:mt-1">
+        <button type="button" onClick={later} className="text-xs text-wood/70 underline hover:text-wood">
+          {t('backup.later')}
+        </button>
+        <button type="button" onClick={downloadSave} className="rounded bg-wood px-3 py-0.5 font-western text-gold hover:brightness-125">
+          {t('backup.save')}
+        </button>
+      </footer>
+    </aside>
+  )
+}

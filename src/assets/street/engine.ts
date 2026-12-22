@@ -88,6 +88,35 @@ export class Builder {
     return this.box(x - 0.03, x + 0.03, y + 0.32, y + 0.55, z - 0.03, z + 0.03, 'plain', '#2a1c18').box(x - 0.15, x + 0.15, y + 0.26, y + 0.35, z - 0.15, z + 0.15, 'plain', '#3a2a26')
       .box(x - 0.11, x + 0.11, y, y + 0.27, z - 0.11, z + 0.11, 'lamp', '#ffd860').box(x - 0.14, x + 0.14, y - 0.06, y, z - 0.14, z + 0.14, 'plain', '#3a2a26')
   }
+  /** Guirlande de lampions colorés, qui pend entre deux points. */
+  garland(x0: number, x1: number, y: number, z: number, sag = 0.35, size = 0.17) {
+    const n = Math.max(4, Math.round((x1 - x0) / 0.62)), colors = ['#ffd860', '#ff8a5a', '#a8e07a', '#ffd860', '#7ac8f0']
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, x = x0 + (x1 - x0) * k, h = y - Math.sin(k * Math.PI) * sag
+      this.box(x - size / 2, x + size / 2, h - size, h, z - size / 2, z + size / 2, 'lamp', colors[i % colors.length]!)
+      if (i < n) { const k2 = (i + 0.5) / n, x2 = x0 + (x1 - x0) * k2, h2 = y - Math.sin(k2 * Math.PI) * sag; this.box(x2 - 0.2, x2 + 0.2, h2 - 0.03, h2 + 0.03, z - 0.02, z + 0.02, 'plain', '#2a1c18') }
+    }
+    return this
+  }
+  /** Tourelle carrée sous un toit pointu, avec sa fenêtre éclairée et sa boule dorée. */
+  turret(x: number, z: number, y: number, w: number, h: number, wall: string, roof: string, mat: Mat = 'boardsH') {
+    return this.box(x - w / 2, x + w / 2, y, y + h, z - w / 2, z + w / 2, mat, wall).window(x, y + h * 0.3, w * 0.42, h * 0.42, 'curtain', { z: z - w / 2 })
+      .box(x - w * 0.62, x + w * 0.62, y + h, y + h + 0.18, z - w * 0.62, z + w * 0.62, 'wood', '#ffd968').cone(x, z, y + h + 0.18, y + h + 0.3 + w * 1.05, w * 0.74, 0.05, 'shingles', roof, 8).orb(x, z, y + h + 0.25 + w * 1.05, 0.16)
+  }
+  /** Boule dorée. */
+  orb(x: number, z: number, y: number, r: number) { return this.cone(x, z, y, y + r, r * 0.55, r, 'plain', '#ffd24a').cone(x, z, y + r, y + r * 2, r, r * 0.45, 'plain', '#fff0a8') }
+  /** Statue dorée de Billy sur son socle : le chapeau, le colt levé. */
+  statue(x: number, z: number, k = 1, y = 0) {
+    const D = '#b87a1c', G = '#e0a22c', L = '#ffd75e'
+    const c = (dx: number, y0: number, y1: number, r0: number, r1: number, col: string, dz = 0) => this.cone(x + dx * k, z + dz * k, y + y0 * k, y + y1 * k, r0 * k, r1 * k, 'plain', col, 8)
+    this.box(x - 0.46 * k, x + 0.46 * k, y, y + 0.14 * k, z - 0.46 * k, z + 0.46 * k, 'plain', '#c8bca0').box(x - 0.36 * k, x + 0.36 * k, y + 0.14 * k, y + 0.6 * k, z - 0.36 * k, z + 0.36 * k, 'stone', '#e8e0cc')
+    // Jambes écartées, manteau évasé, épaules, tête, chapeau à large bord
+    c(-0.15, 0.6, 1.15, 0.13, 0.11, D); c(0.15, 0.6, 1.15, 0.13, 0.11, D); c(0, 1, 1.4, 0.34, 0.22, G); c(0, 1.4, 1.75, 0.22, 0.3, L); c(0, 1.75, 1.84, 0.3, 0.1, L)
+    c(0, 1.82, 2.08, 0.13, 0.14, G); c(0, 2.05, 2.12, 0.38, 0.4, D); c(0, 2.12, 2.36, 0.2, 0.15, L)
+    // Un bras le long du corps, l'autre qui lève le colt
+    c(-0.33, 1.15, 1.7, 0.07, 0.09, G); c(0.35, 1.6, 2.2, 0.09, 0.07, G); this.box(x + 0.31 * k, x + 0.39 * k, y + 2.2 * k, y + 2.55 * k, z - 0.04 * k, z + 0.04 * k, 'plain', '#fff0a8')
+    return this
+  }
   /** Corniche moulurée sur corbeaux. */
   cornice(x0: number, x1: number, y: number, c: string, dark: string, z = 0) {
     this.box(x0 - 0.16, x1 + 0.16, y, y + 0.16, z - 0.42, z + 0.3, 'wood', c).box(x0 - 0.08, x1 + 0.08, y - 0.14, y, z - 0.28, z + 0.2, 'wood', dark)

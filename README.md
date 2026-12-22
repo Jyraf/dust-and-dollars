@@ -2,7 +2,7 @@
 
 Idle game western parodique, dans l'esprit de Cookie Clicker. Abats des bandits, bâtis ta ville, deviens le plus riche de l'Ouest.
 
-Jeu web gratuit, entre amis, sans pub ni compte : tout est sauvegardé dans le navigateur.
+Jeu web gratuit, entre amis, sans pub ni compte : tout est sauvegardé dans le navigateur, avec une synchro facultative entre appareils.
 La conception complète (règles, chiffres, feuille de route) est dans [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md).
 
 ## Jouer en local
@@ -79,3 +79,15 @@ docs/          Game Design Document
 ```
 
 Pour régler le rythme du jeu, tout passe par `src/content/balance.ts` et les fichiers de `src/content/` ; `npm run sim` montre aussitôt l'effet.
+
+## Activer la synchro entre appareils (Cloudflare)
+
+Facultatif : sans ce serveur, le jeu marche normalement et la synchro n'est pas proposée. À faire une seule fois :
+
+1. **Créer un compte** gratuit sur [Cloudflare](https://dash.cloudflare.com/sign-up).
+2. Depuis le dossier `server/` : `npm install`, puis `npx wrangler login` (une page s'ouvre pour autoriser l'accès).
+3. **Créer la base** : `npx wrangler d1 create dust-and-dollars`, puis copier le `database_id` affiché dans `server/wrangler.jsonc`. Vérifier au passage que `ORIGINS` contient l'adresse du site.
+4. **Mettre le serveur en ligne** : `npm run deploy`. L'adresse `https://dust-and-dollars.<compte>.workers.dev` s'affiche.
+5. **La donner au jeu** : créer `.env.production` à la racine avec `VITE_SYNC_URL=<cette adresse>`, puis pousser sur `main`.
+
+En local : `npm run dev` dans `server/`, à côté du jeu. Sous Windows, si la base refuse de s'ouvrir, le chemin du projet est trop long : ajouter `--persist-to C:/tmp/d1` aux deux commandes wrangler.

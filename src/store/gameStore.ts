@@ -14,7 +14,8 @@ import {
   unlockDebug,
   updateSettings,
 } from '../core/engine/actions'
-import { checkKidnappings, kidnap } from '../core/engine/allies'
+import { checkKidnappings, kidnap, newlyReady, readyAllies } from '../core/engine/allies'
+import { BACKUP, postponeBackup } from '../core/engine/backup'
 import { resolveBossDuel, resolveRescue, type DuelOutcome } from '../core/engine/duels'
 import {
   advanceEvents,
@@ -39,6 +40,7 @@ import type { LoadedSave } from '../core/save/serialize'
 import { claimSave, clearSave, ownsSave, readSave, stashSave, STASH_KEY, takeStash, writeSave, type KeyValueStore } from '../core/save/storage'
 import { createInitialState } from '../core/state/initialState'
 import type { BuyMode, GameState, Settings } from '../core/state/types'
+import { readTutorialStep, replayTutorial, skipTutorial } from '../core/engine/tutorial'
 import { useUi } from './uiStore'
 
 /** Ce que l'interface a besoin de savoir après un tir, pour ses effets visuels. */
@@ -93,6 +95,12 @@ interface GameStore {
   canUndoImport: () => boolean
   undoImport: () => void
   updateSettings: (patch: Partial<Settings>) => void
+  /** La partie vient d'être copiée ou téléchargée. */
+  backupDone: () => void
+  backupLater: () => void
+  readTutorialStep: (id: string) => void
+  skipTutorial: () => void
+  replayTutorial: () => void
   debugRevealAll: () => void
   debugMaxEquipment: () => void
   debugAddDollars: (amount: Decimal | number) => void
@@ -114,6 +122,9 @@ function devSlot(): string | null {
   return slot && /^[\w-]{1,32}$/.test(slot) ? slot : null
 }
 
+/** Emplacement de sauvegarde de cette page (celui de `?slot=` en développement). */
+export const gameStorage = () => storage()
+
 function storage(): KeyValueStore | null {
   try {
     if (typeof window === 'undefined') return null
@@ -131,17 +142,25 @@ function storage(): KeyValueStore | null {
   }
 }
 
+/** Alliés sauvables au dernier passage ; null au chargement, où l'onglet Alliés suffit à le dire. */
+let ready: string[] | null = null
+
 /**
  * Toute modification de l'état passe par ici : on vérifie enlèvements et succès, et on notifie l'interface.
  * Les notifications sont différées, pour ne pas modifier un autre store pendant un `set`.
  */
 function commit(game: GameState): GameState {
+  const before = ready
   const { state: checked, kidnapped } = checkKidnappings(game)
   if (kidnapped.length > 0) queueMicrotask(() => useUi.getState().pushKidnappings(kidnapped))
+  const back = before ? newlyReady(before, checked, kidnapped) : []
+  if (back.length > 0) queueMicrotask(() => useUi.getState().pushReady(back))
+  ready = readyAllies(checked)
   const { state, unlocked } = checkAchievements(checked, Date.now())
   if (unlocked.length > 0) queueMicrotask(() => useUi.getState().pushAchievements(unlocked))
   return state
 }
+
 
 /** Propre à chaque chargement de page. */
 const instanceId = `${Date.now()}-${Math.random()}`
@@ -310,6 +329,28 @@ export const useGame = create<GameStore>((set, get) => ({
     get().save()
   },
 
+  backupDone: () => {
+    set((s) => ({ game: postponeBackup(s.game, BACKUP.afterSaveMs) }))
+    get().save()
+  },
+
+  backupLater: () => {
+    set((s) => ({ game: postponeBackup(s.game, BACKUP.laterMs) }))
+    get().save()
+  },
+
+  readTutorialStep: (id) => {
+    set((s) => ({ game: readTutorialStep(s.game, id) }))
+    get().save()
+  },
+
+  skipTutorial: () => {
+    set((s) => ({ game: skipTutorial(s.game) }))
+    get().save()
+  },
+
+  replayTutorial: () => set((s) => ({ game: replayTutorial(s.game) })),
+
   debugRevealAll: () => set((s) => ({ game: commit(debugRevealAll(s.game)) })),
   debugMaxEquipment: () => set((s) => ({ game: commit(debugMaxEquipment(s.game)) })),
 
@@ -335,8 +376,8 @@ export const useGame = create<GameStore>((set, get) => ({
     if (store && !get().checkOwnership()) return
     if (store) clearSave(store)
     // Les préférences d'affichage ne font pas partie de la progression.
-    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight } = get().game.permanent.settings
-    const game = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight })
+    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, outlawName } = get().game.permanent.settings
+    const game = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, outlawName })
     set({ game, speed: 1, events: createEvents(rng), offlineReport: null })
   },
 }))

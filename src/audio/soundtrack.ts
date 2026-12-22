@@ -55,7 +55,7 @@ export function startSoundtrack(): () => void {
     for (const toast of now.toasts) {
       if (seen.has(toast.id)) continue
       if (toast.kind === 'achievement') play('achievement')
-      if (toast.kind === 'kidnapping') play('kidnapping')
+      if (toast.kind === 'kidnapping' || toast.kind === 'ready') play('kidnapping')
       if (toast.kind === 'poster') play('poster')
     }
   })

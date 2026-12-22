@@ -82,11 +82,11 @@ export function tunnelCanvas(rock: Rock): Canvas {
   return cliff.paste(14, 10, s) as Sheet
 }
 
-/** La mine d'or. Elle grandit avec le palier : wagonnet (25), chevalement (50), filons (100), dorures (200). */
+/** La mine d'or. Elle grandit avec le palier : wagonnet (25), chevalement (50), filons (100), dorures (200), lampions (300), tas d'or (400), cadre en or (500). */
 export const MINE_SIZE = { width: 72, height: 66 } as const
 export function mineCanvas(tier: number, rock: Rock): Canvas {
   const s = new Sheet(MINE_SIZE.width, MINE_SIZE.height)
-  const gold = tier >= 5
+  const gold = tier >= 5, beam = tier >= 8 ? 'gold' : 'wood'
   // Chevalement : la grande roue qui remonte le minerai
   if (tier >= 3) {
     s.limb([[46, 60], [52, 12]], 1.2, 'wood', { shade: 1 }).limb([[66, 60], [58, 12]], 1.2, 'wood', { shade: 1 })
@@ -111,11 +111,11 @@ export function mineCanvas(tier: number, rock: Rock): Canvas {
   s.stamp(22, 39, ['..k..', '.kkk.', 'kyyyk', 'kywyk', 'kyyyk', '.kkk.'], { k: INK, y: '#ffc23a', w: '#fffbe0' })
   // Cadre de l'entrée : gros poteaux, linteau qui dépasse, étais
   for (const x of [9, 34]) {
-    s.spans([[31, x, x + 4], [60, x, x + 4]], 'wood', { shade: 1 })
-    for (let y = 35; y < 58; y += 6) s.px(x + 2, y, tone('wood', 2)).px(x + 1, y + 2, tone('wood', 2)).px(x + 2, y + 3, tone('wood', 2))
+    s.spans([[31, x, x + 4], [60, x, x + 4]], beam, { shade: 1 })
+    for (let y = 35; y < 58; y += 6) s.px(x + 2, y, tone(beam, 2)).px(x + 1, y + 2, tone(beam, 2)).px(x + 2, y + 3, tone(beam, 2))
   }
   s.limb([[14, 39], [19, 34]], 1, 'wood', { shade: 0 }).limb([[33, 39], [28, 34]], 1, 'wood', { shade: 0 })
-  s.spans([[28, 5, 42], [32, 5, 42]], 'wood', { shade: 2 }).stamp(5, 29, ['dld', 'ldl', 'dld'], keys('wood')).stamp(15, 30, ['dddd..ddd....dddd'], keys('wood'))
+  s.spans([[28, 5, 42], [32, 5, 42]], beam, { shade: 2 }).stamp(5, 29, ['dld', 'ldl', 'dld'], keys(beam)).stamp(15, 30, ['dddd..ddd....dddd'], keys(beam))
   for (const x of [11, 36]) s.px(x, 30, INK)
   // Enseigne
   s.rect(11, 17, 27, 10, INK).rect(12, 18, 25, 8, gold ? tone('gold', 0) : tone('cream', 0)).rect(12, 25, 25, 1, gold ? tone('gold') : tone('cream', 2))
@@ -133,5 +133,12 @@ export function mineCanvas(tier: number, rock: Rock): Canvas {
   // Filons dans la roche
   const veins = [[5, 44], [4, 52], [43, 40], [45, 50], [8, 27], [40, 25]]
   for (const [x, y] of veins.slice(0, tier >= 4 ? 6 : 2)) s.stamp(x, y, ['.wy.', 'yyg.', '.yyg', '..g.'], { w: '#fffbe0', y: tone('gold', 0), g: tone('gold', 2) })
+  // Lampions le long du linteau et du chevalement (les deux jaunes brillent la nuit)
+  if (tier >= 6) {
+    for (let i = 0; i < 7; i++) s.stamp(5 + i * 6, 33 + (i % 2), ['yy', 'yw'], { y: '#ffc23a', w: '#fffbe0' })
+    for (const [x, y] of [[52, 22], [58, 22], [50, 34], [61, 34], [49, 46], [63, 46]]) s.stamp(x, y, ['yy', 'yw'], { y: '#ffc23a', w: '#fffbe0' })
+  }
+  // Tas d'or devant la galerie
+  if (tier >= 7) s.stamp(42, 48, ['..........w.........', '........wyyy........', '.......yyywyg.......', '.....wyyygyyyy......', '....yyygyyywygg.....', '..wyyywyyyyyyygyy...', '.yyygyyyyygyyywyygg.', 'yywyyyygyywyyygyyygg', 'kkkkkkkkkkkkkkkkkkkk'], { k: INK, w: '#fffbe0', y: tone('gold', 0), g: tone('gold', 2) })
   return s
 }
