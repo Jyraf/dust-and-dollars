@@ -1140,3 +1140,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.10** : panneau « Rivaux », classement entre amis par groupe (9.8). |
 | 2026-12-22 | **v1.10.1** : on tire en cliquant n'importe où dans la scène (3.1). |
 | 2026-12-22 | **v1.11** : thème sombre au choix dans les Options (14.1). |
+| 2026-12-22 | **v1.11.1** : plus de bande de sable au milieu du ciel dans les fenêtres étroites et hautes. |

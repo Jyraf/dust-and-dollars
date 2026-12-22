@@ -33,6 +33,8 @@ import { Built, WorkSite } from './WorkSite'
  * Au-delà, le ciel se prolonge vers le haut, sous le compteur.
  */
 const PIXEL = `max(100cqw / ${W}, min(100cqh / ${H}, 100cqw / var(--visible)))`
+/** Hauteur du ciel ajouté : jusqu'au haut de la rue, même quand elle occupe moins de la moitié de l'écran. */
+const SKY = `max(50%, 100% - ${H} * ${PIXEL} + 2px)`
 
 /** L'écran de jeu : la rue qui se construit, Billy de dos et son adversaire en face (GDD §14.3). */
 export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => void }) {
@@ -120,12 +122,12 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const lost = duel?.phase === 'over' && !won
 
   return (
-    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [container-type:size] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
-      {pixels && <div className="absolute inset-x-0 top-0 h-1/2" style={{ background: mood.sky[0] }} />}
-      {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0 h-1/2" style={{ opacity: night }} />}
-      {pixels && <div className="fx-daylight absolute inset-x-0 top-0 h-1/2 bg-[#ff8a4a] mix-blend-multiply" style={{ opacity: duskTint(night) }} />}
+    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [--visible:440] [container-type:size] max-sm:[--visible:250] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
+      {pixels && <div className="absolute inset-x-0 top-0" style={{ height: SKY, background: mood.sky[0] }} />}
+      {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0" style={{ height: SKY, opacity: night }} />}
+      {pixels && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
       <div
-        className="fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2 [--visible:440] max-sm:[--visible:250]"
+        className="fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2"
         style={{ '--px': PIXEL, '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
         {pixels && <StreetView pixels={pixels} railTier={visible.railroad ?? 0} night={night} />}
