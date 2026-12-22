@@ -44,7 +44,7 @@ function Bubble({ anchor, children }: { anchor: DOMRect; children: ReactNode }) 
     <div
       ref={ref}
       role="tooltip"
-      className="pointer-events-none fixed z-50 w-64 rounded border-2 border-wood bg-paper p-2 text-sm text-wood shadow-[3px_3px_0_rgba(59,36,22,0.5)]"
+      className="pointer-events-none fixed z-50 w-64 rounded border-2 border-line bg-surface p-2 text-sm text-ink shadow-[3px_3px_0_rgba(59,36,22,0.5)]"
       style={{ top, right: window.innerWidth - anchor.left + MARGIN }}
     >
       {children}

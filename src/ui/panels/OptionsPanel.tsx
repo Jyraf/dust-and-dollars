@@ -40,14 +40,14 @@ export function OptionsPanel() {
 function Section({ title, danger = false, children }: { title: string; danger?: boolean; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className={`border-b border-wood/40 font-western font-bold ${danger ? 'text-wanted' : 'text-burnt'}`}>{title}</h3>
+      <h3 className={`border-b border-line/40 font-western font-bold ${danger ? 'text-alert' : 'text-accent'}`}>{title}</h3>
       {children}
     </section>
   )
 }
 
-const BUTTON = 'rounded border border-wood bg-paper px-3 py-1 font-bold hover:bg-sepia/50 disabled:cursor-not-allowed disabled:opacity-40'
-const AREA = 'w-full resize-none rounded border border-wood bg-paper p-1.5 font-mono text-[11px] select-text'
+const BUTTON = 'rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
+const AREA = 'w-full resize-none rounded border border-line bg-surface p-1.5 font-mono text-[11px] select-text'
 
 function Help() {
   const replay = useGame((s) => s.replayTutorial)
@@ -68,11 +68,22 @@ function Help() {
   )
 }
 
+const THEMES = ['light', 'dark', 'auto'] as const
+
 function Display() {
   const settings = useGame((s) => s.game.permanent.settings)
   const update = useGame((s) => s.updateSettings)
   return (
     <Section title={t('options.display')}>
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <legend className="float-left mr-4">{t('options.theme')}</legend>
+        {THEMES.map((theme) => (
+          <label key={theme} className="flex items-center gap-1.5">
+            <input type="radio" name="theme" checked={settings.theme === theme} onChange={() => update({ theme })} />
+            {t(`options.themes.${theme}`)}
+          </label>
+        ))}
+      </fieldset>
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <legend className="float-left mr-4">{t('options.numbers')}</legend>
         {NUMBER_STYLES.map((style) => (
@@ -110,7 +121,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
       <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {label}
-        {hint && <span className="block text-xs text-wood/70">{hint}</span>}
+        {hint && <span className="block text-xs text-ink/70">{hint}</span>}
       </span>
     </label>
   )
@@ -149,11 +160,11 @@ function ExportSave() {
           {t('options.exportButton')}
         </button>
       </div>
-      {saved && <p className="text-xs font-bold text-[#4f7a3a]" role="status">{t('options.downloaded')}</p>}
+      {saved && <p className="text-xs font-bold text-good" role="status">{t('options.downloaded')}</p>}
       {text && (
         <>
           <textarea readOnly rows={3} value={text} aria-label={t('options.export')} className={AREA} onFocus={(e) => e.target.select()} />
-          <p className="text-xs font-bold text-[#4f7a3a]" role="status">
+          <p className="text-xs font-bold text-good" role="status">
             {t(copied ? 'options.copied' : 'options.copyByHand')}
           </p>
         </>
@@ -207,12 +218,12 @@ function ImportSave() {
         </button>
       )}
       {result && !result.ok && (
-        <p className="font-bold text-wanted" role="alert">
+        <p className="font-bold text-alert" role="alert">
           {t(`options.importErrors.${result.error}`)}
         </p>
       )}
       {result?.ok && (
-        <div className="space-y-2 rounded border-2 border-wanted bg-paper p-2">
+        <div className="space-y-2 rounded border-2 border-wanted bg-surface p-2">
           <p>
             {t('options.importFound', {
               town: result.state.layer1.townName,
@@ -242,7 +253,7 @@ function ImportSave() {
           </div>
         </div>
       )}
-      {message && <p className="font-bold text-[#4f7a3a]" role="status">{message}</p>}
+      {message && <p className="font-bold text-good" role="status">{message}</p>}
       {canUndo && (
         <button
           type="button"
@@ -268,7 +279,7 @@ function Shortcuts() {
         {SHORTCUTS.map((s) => (
           <div key={s.keys} className="flex justify-between gap-3">
             <dt>
-              <kbd className="rounded border border-wood/50 bg-paper px-1.5 font-mono text-xs">{s.keys}</kbd>
+              <kbd className="rounded border border-line/50 bg-surface px-1.5 font-mono text-xs">{s.keys}</kbd>
             </dt>
             <dd className="text-right">{t(s.i18nKey)}</dd>
           </div>

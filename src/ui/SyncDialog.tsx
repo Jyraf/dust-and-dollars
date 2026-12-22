@@ -18,16 +18,16 @@ export function SyncDialog() {
   const date = new Date(choice.updatedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-wood/60 p-4">
-      <div role="dialog" aria-modal aria-label={t('sync.choiceTitle')} className="paper fx-pop-in max-h-full w-[34rem] max-w-full space-y-3 overflow-y-auto rounded border-2 border-wood p-4 text-sm shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
-        <h2 className="text-center font-western text-xl font-bold text-burnt">{t('sync.choiceTitle')}</h2>
+      <div role="dialog" aria-modal aria-label={t('sync.choiceTitle')} className="paper fx-pop-in max-h-full w-[34rem] max-w-full space-y-3 overflow-y-auto rounded border-2 border-line p-4 text-sm shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
+        <h2 className="text-center font-western text-xl font-bold text-accent">{t('sync.choiceTitle')}</h2>
         <p className="text-center">{t(choice.joining ? 'sync.choiceJoin' : 'sync.choiceBoth')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Side title={t('sync.here')} note={t('sync.now')} game={local} best={mine.gt(theirs)} onPick={() => void choose('local')} />
           <Side title={t('sync.online')} note={date} game={remote} best={theirs.gt(mine)} onPick={() => void choose('remote')} />
         </div>
-        <p className="text-center text-xs text-wood/70">{t('sync.choiceUndo')}</p>
+        <p className="text-center text-xs text-ink/70">{t('sync.choiceUndo')}</p>
         {choice.joining && (
-          <button type="button" onClick={() => void choose('cancel')} className="mx-auto block text-xs underline hover:text-burnt">
+          <button type="button" onClick={() => void choose('cancel')} className="mx-auto block text-xs underline hover:text-accent">
             {t('options.cancel')}
           </button>
         )}
@@ -45,15 +45,15 @@ function Side({ title, note, game, best, onPick }: { title: string; note: string
     [t('stats.playTime'), formatDuration(stats.playTimeMs)],
   ]
   return (
-    <section className={`flex flex-col rounded border-2 bg-paper p-3 ${best ? 'border-[#4f7a3a]' : 'border-wood/40'}`}>
+    <section className={`flex flex-col rounded border-2 bg-surface p-3 ${best ? 'border-good' : 'border-line/40'}`}>
       <h3 className="font-western font-bold">{title}</h3>
-      <p className="text-xs text-wood/70">{note}{best && <b className="ml-2 text-[#4f7a3a]">{t('sync.ahead')}</b>}</p>
+      <p className="text-xs text-ink/70">{note}{best && <b className="ml-2 text-good">{t('sync.ahead')}</b>}</p>
       <dl className="my-2 flex-1 space-y-1">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="text-right font-bold">{value}</dd></div>
         ))}
       </dl>
-      <button type="button" onClick={onPick} className="rounded bg-wood px-3 py-1 font-western text-gold hover:brightness-125">{t('sync.pick')}</button>
+      <button type="button" onClick={onPick} className="rounded bg-bar px-3 py-1 font-western text-gold hover:brightness-125">{t('sync.pick')}</button>
     </section>
   )
 }

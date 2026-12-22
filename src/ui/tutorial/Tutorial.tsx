@@ -28,15 +28,15 @@ export function Tutorial() {
       aria-label={t('tutorial.label')}
       // Les bonus actifs allongent le compteur : la bulle descend pour ne pas les cacher.
       style={{ marginTop: `${buffs * 3}rem` }}
-      className="paper fx-pop-in pointer-events-none absolute [&_button]:pointer-events-auto left-2 top-[7.25rem] z-20 w-72 max-w-[calc(100%-1rem)] rounded border-2 border-wood p-2.5 text-sm shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:left-1 max-sm:top-24 max-sm:w-auto max-sm:p-1.5 max-sm:text-xs"
+      className="paper fx-pop-in pointer-events-none absolute [&_button]:pointer-events-auto left-2 top-[7.25rem] z-20 w-72 max-w-[calc(100%-1rem)] rounded border-2 border-line p-2.5 text-sm shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:left-1 max-sm:top-24 max-sm:w-auto max-sm:p-1.5 max-sm:text-xs"
     >
-      <h2 className="font-western font-bold text-burnt">{t(`tutorial.steps.${step.id}.title`)}</h2>
+      <h2 className="font-western font-bold text-accent">{t(`tutorial.steps.${step.id}.title`)}</h2>
       <p className="mt-0.5">{t(`tutorial.steps.${step.id}.text`)}</p>
       <footer className="mt-2 flex items-center justify-between gap-2 max-sm:mt-1">
         {index >= 0 ? (
           <span className="flex gap-1" aria-label={`${index + 1} / ${TUTORIAL_INTRO.length}`}>
             {TUTORIAL_INTRO.map(({ id }, i) => (
-              <span key={id} className={`size-2 rounded-full border border-wood ${i <= index ? 'bg-gold' : ''}`} />
+              <span key={id} className={`size-2 rounded-full border border-line ${i <= index ? 'bg-gold' : ''}`} />
             ))}
           </span>
         ) : (
@@ -44,12 +44,12 @@ export function Tutorial() {
         )}
         <span className="flex items-center gap-2">
           {index >= 0 && index < TUTORIAL_INTRO.length - 1 && (
-            <button type="button" onClick={skip} className="text-xs text-wood/70 underline hover:text-wood">
+            <button type="button" onClick={skip} className="text-xs text-ink/70 underline hover:text-ink">
               {t('tutorial.skip')}
             </button>
           )}
           {next && (
-            <button type="button" onClick={() => read(step.id)} className="rounded bg-wood px-3 py-0.5 font-western text-gold hover:brightness-125">
+            <button type="button" onClick={() => read(step.id)} className="rounded bg-bar px-3 py-0.5 font-western text-gold hover:brightness-125">
               {t(index >= 0 && index < TUTORIAL_INTRO.length - 1 ? 'tutorial.next' : 'tutorial.done')}
             </button>
           )}

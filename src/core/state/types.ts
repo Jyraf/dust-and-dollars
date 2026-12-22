@@ -95,6 +95,8 @@ export interface Settings {
   volume: number
   /** Cycle du jour et de la nuit. */
   dayNight: boolean
+  /** Couleurs de l'interface ; `auto` suit l'appareil. La rue ne change pas. */
+  theme: 'light' | 'dark' | 'auto'
   /** Nom choisi pour la carte WANTED ; vide = Dusty Billy. */
   outlawName: string
 }

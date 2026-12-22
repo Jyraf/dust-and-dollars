@@ -51,22 +51,22 @@ function Foundation({ game }: { game: GameState }) {
     <section className="space-y-2 text-center">
       <p>
         {t('prestige.gain')}
-        <span className="block font-western text-2xl font-bold text-[#8a6a10]">+{ingots(gain)}</span>
+        <span className="block font-western text-2xl font-bold text-coin">+{ingots(gain)}</span>
       </p>
       <div>
-        <div className="h-2.5 overflow-hidden rounded border border-wood bg-paper" role="progressbar" aria-valuenow={Math.floor(progress * 100)}>
+        <div className="h-2.5 overflow-hidden rounded border border-line bg-surface" role="progressbar" aria-valuenow={Math.floor(progress * 100)}>
           <div className="h-full bg-gold" style={{ width: `${progress * 100}%` }} />
         </div>
-        <p className="mt-0.5 text-xs text-wood/70">{t('prestige.next', { amount: formatNumber(Decimal.max(1, next.sub(earned))) })}</p>
+        <p className="mt-0.5 text-xs text-ink/70">{t('prestige.next', { amount: formatNumber(Decimal.max(1, next.sub(earned))) })}</p>
       </div>
 
       {confirming && ready ? (
-        <div className="space-y-2 rounded border-2 border-wanted bg-paper p-2">
+        <div className="space-y-2 rounded border-2 border-wanted bg-surface p-2">
           <p className="font-bold">{t('prestige.confirm', { town: layer1.townName })}</p>
           <p className="text-xs">{t('prestige.lost')}</p>
           <p className="text-xs">{t('prestige.kept')}</p>
           <div className="flex justify-center gap-2">
-            <button type="button" onClick={() => setConfirming(false)} className="rounded border border-wood px-3 py-1 font-bold hover:bg-sepia/50">
+            <button type="button" onClick={() => setConfirming(false)} className="rounded border border-line px-3 py-1 font-bold hover:bg-shade/50">
               {t('prestige.cancel')}
             </button>
             <button
@@ -86,7 +86,7 @@ function Foundation({ game }: { game: GameState }) {
           type="button"
           disabled={!ready}
           onClick={() => setConfirming(true)}
-          className="rounded bg-wanted px-4 py-1.5 font-western text-base font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-wood/30"
+          className="rounded bg-wanted px-4 py-1.5 font-western text-base font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-ink/30"
         >
           {t('prestige.found')}
         </button>
@@ -101,7 +101,7 @@ function Foundation({ game }: { game: GameState }) {
             : t('prestige.nothingReachable')}
         </p>
       ) : null}
-      <p className="text-xs italic text-wood/70">{t(ready ? 'prestige.advice' : 'prestige.locked')}</p>
+      <p className="text-xs italic text-ink/70">{t(ready ? 'prestige.advice' : 'prestige.locked')}</p>
     </section>
   )
 }
@@ -110,11 +110,11 @@ function Tree({ game }: { game: GameState }) {
   const count = affordableNodes(game).length
   return (
     <section>
-      <h3 className="flex items-baseline justify-between gap-2 border-b border-wood/40 font-western font-bold text-burnt">
+      <h3 className="flex items-baseline justify-between gap-2 border-b border-line/40 font-western font-bold text-accent">
         {t('prestige.tree')}
-        <span className="text-[#8a6a10]">{ingots(game.layer1.ingots)}</span>
+        <span className="text-coin">{ingots(game.layer1.ingots)}</span>
       </h3>
-      <p className="my-1 min-h-4 text-center text-xs font-bold text-[#4f7a3a]">{count > 0 && t('prestige.affordable', { count })}</p>
+      <p className="my-1 min-h-4 text-center text-xs font-bold text-good">{count > 0 && t('prestige.affordable', { count })}</p>
       <div className="flex flex-col items-center">
         <Node game={game} def={ROOT} />
         <Rope />
@@ -159,18 +159,18 @@ function Node({ game, def }: { game: GameState; def: PrestigeNodeDef }) {
       <div className="font-western font-bold">
         {name} · {level}/{def.maxLevel}
       </div>
-      <div className="mb-1 text-xs italic text-burnt">{t(`nodes.${def.id}.description`)}</div>
+      <div className="mb-1 text-xs italic text-accent">{t(`nodes.${def.id}.description`)}</div>
       {level > 0 && def.effects.map((e) => <div key={e.type}>{effectText(e, level)}</div>)}
       {cost && (
-        <div className={level > 0 ? 'mt-1 border-t border-wood/30 pt-1' : ''}>
+        <div className={level > 0 ? 'mt-1 border-t border-line/30 pt-1' : ''}>
           <div className="font-bold">{t('prestige.nextLevel')}</div>
           {def.effects.map((e) => (
             <div key={e.type}>{effectText(e, level + 1)}</div>
           ))}
-          <div className={`font-bold ${affordable ? 'text-[#4f7a3a]' : 'text-wanted'}`}>{ingots(cost)}</div>
+          <div className={`font-bold ${affordable ? 'text-good' : 'text-alert'}`}>{ingots(cost)}</div>
         </div>
       )}
-      {!cost && <div className="font-bold text-[#8a6a10]">{t('prestige.maxed')}</div>}
+      {!cost && <div className="font-bold text-coin">{t('prestige.maxed')}</div>}
       {!unlocked && def.parent && <div className="text-xs italic">{t('prestige.needsParent', { name: t(`nodes.${def.parent}.name`) })}</div>}
     </>
   )
@@ -181,11 +181,11 @@ function Node({ game, def }: { game: GameState; def: PrestigeNodeDef }) {
         aria-label={`${name} ${level}/${def.maxLevel}`}
         aria-disabled={!affordable}
         onClick={() => buyNode(def.id)}
-        className={`flex w-11 flex-col items-center ${affordable ? '' : 'cursor-default'} ${unlocked ? '' : 'opacity-40 grayscale'}`}
+        className={`flex w-11 flex-col items-center ${affordable ? '' : 'cursor-default'} ${unlocked ? '' : 'opacity-40 grayscale [.theme-dark_&]:opacity-75'}`}
       >
         <span
           className={`flex size-11 items-center justify-center overflow-hidden rounded-full border-2 p-1.5 ${
-            affordable ? 'fx-glow border-gold bg-sun hover:brightness-110' : !cost ? 'border-gold bg-gold/50' : level > 0 ? 'border-wood bg-sepia' : 'border-wood/50 bg-paper'
+            affordable ? 'fx-glow border-gold bg-highlight hover:brightness-110' : !cost ? 'border-gold bg-gold/50' : level > 0 ? 'border-line bg-shade' : 'border-line/50 bg-surface [.theme-dark_&]:bg-shade'
           }`}
         >
           <Sprite id={def.sprite} className="max-h-full w-full" />
@@ -201,7 +201,7 @@ function Node({ game, def }: { game: GameState; def: PrestigeNodeDef }) {
 function History({ towns }: { towns: readonly TownRecord[] }) {
   return (
     <section>
-      <h3 className="mb-1 border-b border-wood/40 font-western font-bold text-burnt">{t('prestige.history')}</h3>
+      <h3 className="mb-1 border-b border-line/40 font-western font-bold text-accent">{t('prestige.history')}</h3>
       <ol className="space-y-1">
         {[...towns].reverse().map((town) => (
           <li key={town.number} className="flex justify-between gap-3">
@@ -209,7 +209,7 @@ function History({ towns }: { towns: readonly TownRecord[] }) {
               <b>
                 {town.number}. {town.name}
               </b>
-              <span className="block text-xs text-wood/70">
+              <span className="block text-xs text-ink/70">
                 {t('prestige.townDetails', {
                   date: new Date(town.startedAt).toLocaleDateString('fr-FR'),
                   duration: formatDuration(town.playTimeMs),
@@ -217,7 +217,7 @@ function History({ towns }: { towns: readonly TownRecord[] }) {
                 })}
               </span>
             </span>
-            <span className="whitespace-nowrap font-bold text-[#8a6a10]">+{ingots(town.ingots)}</span>
+            <span className="whitespace-nowrap font-bold text-coin">+{ingots(town.ingots)}</span>
           </li>
         ))}
       </ol>

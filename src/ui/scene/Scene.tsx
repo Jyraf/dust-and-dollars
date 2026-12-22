@@ -191,7 +191,7 @@ function MuteButton() {
   const update = useGame((s) => s.updateSettings)
   const label = t(muted ? 'options.unmute' : 'options.mute')
   return (
-    <button type="button" title={label} aria-label={label} aria-pressed={muted} onClick={() => update({ muted: !muted })} className="absolute bottom-7 right-3 z-10 rounded border-2 border-wood bg-wood/85 p-1.5 hover:brightness-125">
+    <button type="button" title={label} aria-label={label} aria-pressed={muted} onClick={() => update({ muted: !muted })} className="absolute bottom-7 right-3 z-10 rounded border-2 border-line bg-wood/85 p-1.5 hover:brightness-125">
       <Sprite id={muted ? 'ui.muted' : 'ui.sound'} className="w-6" />
     </button>
   )
@@ -241,8 +241,8 @@ function ForSale({ id }: { id: string }) {
   const x0 = PLACES[id][0]
   const [x, y] = near(id, Math.abs(x0) > 8 ? -Math.sign(x0) * 1.9 : 0, -1)
   return (
-    <div className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-full flex-col items-center" style={{ left: u(x), top: u(y) }}>
-      <span className="whitespace-nowrap border-2 border-[#2a1614] bg-paper px-1.5 font-western text-xs font-bold text-wanted">{t('town.forSale')}</span>
+    <div className="theme-light pointer-events-none absolute flex -translate-x-1/2 -translate-y-full flex-col items-center" style={{ left: u(x), top: u(y) }}>
+      <span className="whitespace-nowrap border-2 border-[#2a1614] bg-surface px-1.5 font-western text-xs font-bold text-alert">{t('town.forSale')}</span>
       <span className="border-x-2 border-[#2a1614] bg-[#b07c4a]" style={{ width: u(3), height: u(11) }} />
     </div>
   )
@@ -251,8 +251,8 @@ function ForSale({ id }: { id: string }) {
 function Hud() {
   const townName = useGame((s) => s.game.layer1.townName)
   return (
-    <div className="paper min-w-52 rounded border-2 border-wood shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:min-w-0 max-sm:flex-1">
-      <h1 className="bg-wood px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
+    <div className="paper min-w-52 rounded border-2 border-line shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:min-w-0 max-sm:flex-1">
+      <h1 className="bg-bar px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
       <div className="px-3 pb-1.5 pt-1 max-sm:px-1">
         <Counter />
         <BuffBar />
@@ -269,21 +269,21 @@ function BanditCard() {
   const ratio = bandit.maxHp.gt(0) ? Math.max(0, Math.min(1, bandit.hp.div(bandit.maxHp).toNumber())) : 0
   const name = `${BANDIT_FIRST_NAMES[bandit.firstNameIndex] ?? 'Pete'} ${BANDIT_NICKNAMES[bandit.nicknameIndex] ?? ''}`.trim()
   return (
-    <div className="paper w-64 min-w-0 rounded border-2 border-wood px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
+    <div className="paper w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate font-western font-bold">{name}</span>
-        <span className="shrink-0 text-xs font-bold text-wanted">
+        <span className="shrink-0 text-xs font-bold text-alert">
           {t('bandit.level', { level: bandit.level })}
           {stars > 0 && ` ${t('bandit.stars', { stars })}`}
         </span>
       </div>
-      <div className="truncate text-xs italic text-burnt">{t(`${type.i18nKey}.name`)}</div>
-      <div className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-wood bg-wood/20">
+      <div className="truncate text-xs italic text-accent">{t(`${type.i18nKey}.name`)}</div>
+      <div className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-line bg-ink/20">
         <div className="h-full bg-wanted transition-[width] duration-100" style={{ width: `${ratio * 100}%` }} />
       </div>
       <div className="mt-0.5 flex justify-between gap-2 text-[11px]">
         <span className="max-sm:hidden">{t('bandit.hp', { hp: formatNumber(bandit.hp), max: formatNumber(bandit.maxHp) })}</span>
-        <span className="font-bold text-[#4f7a3a]">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game, bandit.level)) })}</span>
+        <span className="font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game, bandit.level)) })}</span>
       </div>
     </div>
   )

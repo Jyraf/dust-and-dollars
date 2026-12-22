@@ -17,6 +17,7 @@ import { MenuBar, PanelOverlay } from './panels/Panels'
 import { Shop } from './shop/Shop'
 import { Tutorial } from './tutorial/Tutorial'
 import { useReducedMotion } from './useReducedMotion'
+import { useTheme } from './useTheme'
 import { useKeyboard } from './useKeyboard'
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
   useEffect(() => startSync(), [])
   useEffect(() => startLeague(), [])
   useReducedMotion()
+  useTheme()
   useKeyboard(() => shootRef.current(), debug)
 
   return (

@@ -60,7 +60,7 @@ function ToastItem({ toast }: { toast: Toast }) {
         else if (ui.panel !== 'achievements') ui.togglePanel('achievements')
       }}
       className={`fx-pop-in pointer-events-auto flex items-center gap-2 rounded border-2 px-3 py-1.5 text-paper shadow-[3px_3px_0_rgba(59,36,22,0.6)] hover:brightness-110 ${
-        kidnapping ? 'border-paper bg-wanted' : 'border-gold bg-wood'
+        kidnapping ? 'border-paper bg-wanted' : 'border-gold bg-bar'
       }`}
     >
       {kidnapping && toast.refId ? (

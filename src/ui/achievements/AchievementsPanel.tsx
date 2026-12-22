@@ -13,17 +13,17 @@ export function AchievementsPanel() {
   return (
     <div className="space-y-3 text-sm">
       <div className="rounded border-2 border-gold/70 bg-gold/15 px-3 py-2 text-center">
-        <p className="font-western text-lg text-burnt">{t('achievements.bonus', { percent })}</p>
-        <p className="text-xs text-wood/70">{t('achievements.count', { done, total: ACHIEVEMENTS.length })}</p>
+        <p className="font-western text-lg text-accent">{t('achievements.bonus', { percent })}</p>
+        <p className="text-xs text-ink/70">{t('achievements.count', { done, total: ACHIEVEMENTS.length })}</p>
       </div>
       {ACHIEVEMENT_CATEGORIES.map((category) => {
         const defs = ACHIEVEMENTS.filter((a) => a.category === category)
         const got = defs.filter((a) => owned[a.id] !== undefined).length
         return (
           <section key={category}>
-            <h3 className="mb-1 flex justify-between border-b border-wood/40 font-western font-bold text-burnt">
+            <h3 className="mb-1 flex justify-between border-b border-line/40 font-western font-bold text-accent">
               <span>{t(`achievements.categories.${category}`)}</span>
-              <span className="font-sans text-xs font-normal text-wood/70">
+              <span className="font-sans text-xs font-normal text-ink/70">
                 {got} / {defs.length}
               </span>
             </h3>
@@ -51,8 +51,8 @@ function Badge({ def, unlockedAt }: { def: AchievementDef; unlockedAt: number | 
       aria-label={`${name}. ${description}. ${date}`}
       className={`flex h-9 w-9 items-center justify-center rounded border-2 font-western text-base ${
         unlocked
-          ? 'border-gold bg-gold/30 text-burnt shadow-[1px_1px_0_rgba(59,36,22,0.5)]'
-          : 'border-wood/30 bg-wood/10 text-wood/30'
+          ? 'border-gold bg-gold/30 text-accent shadow-[1px_1px_0_rgba(59,36,22,0.5)]'
+          : 'border-line/30 bg-ink/10 text-ink/30'
       }`}
     >
       {hidden ? '?' : unlocked ? '★' : '☆'}

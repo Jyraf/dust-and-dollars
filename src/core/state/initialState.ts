@@ -80,7 +80,7 @@ export function createPermanentState(now: number): PermanentState {
     nextBackupAt: BACKUP.firstMs,
     league: { group: '', player: '' },
     revealedBuildings: [],
-    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '' },
+    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, theme: 'light', floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '' },
     createdAt: now,
   }
 }

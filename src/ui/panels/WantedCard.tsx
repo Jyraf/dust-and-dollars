@@ -10,7 +10,7 @@ import { download, slug } from '../saveFile'
 import { renderStreet } from '../scene/useStreet'
 import { drawWanted, type WantedArt } from './wantedImage'
 
-const BUTTON = 'rounded border border-wood bg-paper px-3 py-1 font-bold hover:bg-sepia/50 disabled:cursor-not-allowed disabled:opacity-40'
+const BUTTON = 'rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
 /** Partager une image n'existe que sur certains appareils, surtout les téléphones. */
 const canShare = () => typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })
 
@@ -62,7 +62,7 @@ export function WantedCard({ onBack }: { onBack: () => void }) {
         <button type="button" className={BUTTON} onClick={onBack}>← {t('wall.title')}</button>
         <label className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-full">
           <span className="shrink-0">{t('wanted.nameLabel')}</span>
-          <input value={name} maxLength={OUTLAW_NAME_MAX} placeholder={t('billy.name')} onChange={(e) => update({ outlawName: cleanOutlawName(e.target.value) })} className="w-full min-w-24 max-w-64 select-text rounded border border-wood bg-paper px-2 py-1" />
+          <input value={name} maxLength={OUTLAW_NAME_MAX} placeholder={t('billy.name')} onChange={(e) => update({ outlawName: cleanOutlawName(e.target.value) })} className="w-full min-w-24 max-w-64 select-text rounded border border-line bg-surface px-2 py-1" />
         </label>
       </div>
       <div ref={holder} className="min-h-40" />
@@ -81,7 +81,7 @@ export function WantedCard({ onBack }: { onBack: () => void }) {
           {t('wanted.download')}
         </button>
       </div>
-      <p className="min-h-5 text-center text-xs font-bold text-[#4f7a3a]" role="status">{message}</p>
+      <p className="min-h-5 text-center text-xs font-bold text-good" role="status">{message}</p>
     </div>
   )
 }

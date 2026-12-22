@@ -848,6 +848,9 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | Vert cactus | `#6B8E3D` |
 | Rouge « Wanted » | `#B3261E` |
 
+- **Thème sombre** (Options) : clair par défaut, sombre, ou comme l'appareil. Il recolore la boutique, les panneaux, les bulles et les fenêtres en bois foncé et encre crème. La rue, les affiches et les pancartes ne changent pas.
+- Dans le code, l'interface utilise des couleurs **par rôle** (`surface`, `ink`, `line`, `bar`, `shade`, `highlight`, `accent`, `alert`, `good`, `coin`), que `theme-dark` redéfinit dans `index.css`. `theme-light` garde un élément toujours clair.
+
 - Polices : une police pixel/western pour les titres (libre de droits, ex. « Rye » ou une police pixel), une police lisible pour le texte.
 
 ### 14.2 Assets isolés
@@ -905,7 +908,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 
 ### 14.5 Options
 
-- **Affichage** : format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
+- **Affichage** : thème (14.1), format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
 - **Son** : bruitages oui ou non, volume.
 - Les réglages d'affichage et de son survivent à une réinitialisation.
 - **Export** : fichier texte à télécharger (`dust-and-dollars-<ville>-<date>.txt`), ou copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
@@ -1136,3 +1139,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.9** : synchro automatique entre appareils, sans compte (15.10). Serveur en ligne sur Cloudflare. |
 | 2026-12-22 | **v1.10** : panneau « Rivaux », classement entre amis par groupe (9.8). |
 | 2026-12-22 | **v1.10.1** : on tire en cliquant n'importe où dans la scène (3.1). |
+| 2026-12-22 | **v1.11** : thème sombre au choix dans les Options (14.1). |

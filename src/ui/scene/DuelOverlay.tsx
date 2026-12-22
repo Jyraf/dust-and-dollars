@@ -24,7 +24,7 @@ export function DuelOverlay() {
       }}
       className="absolute inset-0 z-50 flex cursor-crosshair flex-col overflow-hidden"
     >
-      <header className="relative z-20 bg-wood px-3 py-2 text-center text-paper">
+      <header className="relative z-20 bg-bar px-3 py-2 text-center text-paper">
         <h2 className="font-western text-lg tracking-widest text-gold">{t(rescue ? 'duel.rescueTitle' : 'duel.title')}</h2>
         <p className="font-western">{name}</p>
         <p className="text-xs text-paper/70">{t('duel.opponentSpeed', { ms: duel.opponentMs })}</p>
@@ -84,17 +84,17 @@ function Result({ duel }: { duel: Duel }) {
   const ally = target.kind === 'rescue' ? ALLIES_BY_ID[target.allyId] : null
 
   return (
-    <div className="paper fx-pop-in max-w-full rounded [text-shadow:none] border-2 border-wood p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
-      <p className={`font-western text-3xl font-bold ${outcome.type === 'win' ? 'text-[#4f7a3a]' : 'text-wanted'}`}>
+    <div className="paper fx-pop-in max-w-full rounded [text-shadow:none] border-2 border-line p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
+      <p className={`font-western text-3xl font-bold ${outcome.type === 'win' ? 'text-good' : 'text-alert'}`}>
         {t(`duel.${outcome.type}`)}
       </p>
       {outcome.type === 'win' ? (
         <div className="mt-2 space-y-1 text-sm">
           <p>{t('duel.reaction', { ms: outcome.reactionMs, opponent: opponentMs })}</p>
-          {gain && <p className="font-western text-xl font-bold text-[#4f7a3a]">+{formatNumber(gain)} $</p>}
+          {gain && <p className="font-western text-xl font-bold text-good">+{formatNumber(gain)} $</p>}
           {ally && target.kind === 'rescue' && (
             <>
-              <p className="font-western text-lg font-bold text-burnt">
+              <p className="font-western text-lg font-bold text-accent">
                 {t(target.targetLevel === 1 ? 'duel.joined' : 'duel.levelUp', { name: allyName(ally), level: target.targetLevel })}
               </p>
               <p className="font-bold">{allyEffectText(ally, target.targetLevel)}</p>
@@ -112,7 +112,7 @@ function Result({ duel }: { duel: Duel }) {
         type="button"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => useDuel.getState().close()}
-        className="mt-3 rounded bg-wood px-4 py-1 font-western text-gold hover:brightness-125"
+        className="mt-3 rounded bg-bar px-4 py-1 font-western text-gold hover:brightness-125"
       >
         {t('duel.continue')}
       </button>

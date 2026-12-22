@@ -37,14 +37,14 @@ export function Shop() {
   const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav className="flex border-b-2 border-wood">
+      <nav className="flex border-b-2 border-line">
         {TABS.map(({ id, key }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             title={key}
-            className={`flex-1 py-2 font-western ${tab === id ? 'bg-wood text-gold' : 'bg-sepia/60 text-wood/70 hover:bg-sepia'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
+            className={`flex-1 py-2 font-western ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
             {t(`shop.tabs.${id}`)}
             {id === 'allies' && notices > 0 && (
@@ -75,15 +75,15 @@ function BuyModeBar() {
   const mode = useGame((s) => s.game.permanent.settings.buyMode)
   const setBuyMode = useGame((s) => s.setBuyMode)
   return (
-    <div className="flex items-center gap-1 border-b border-wood/30 px-2 py-1.5 text-sm">
-      <span className="mr-1 text-wood/70">{t('shop.buyMode')}</span>
+    <div className="flex items-center gap-1 border-b border-line/30 px-2 py-1.5 text-sm">
+      <span className="mr-1 text-ink/70">{t('shop.buyMode')}</span>
       {MODES.map((m, i) => (
         <button
           key={m}
           type="button"
           onClick={() => setBuyMode(m)}
           title={`${i + 1}`}
-          className={`rounded border border-wood px-2 py-0.5 font-bold ${mode === m ? 'bg-wood text-gold' : 'bg-paper hover:bg-sepia/50'}`}
+          className={`rounded border border-line px-2 py-0.5 font-bold ${mode === m ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
         >
           {m === 'max' ? t('shop.max') : `×${m}`}
         </button>
@@ -104,15 +104,15 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
 
   if (visibility === 'silhouette') {
     return (
-      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-wood/40 bg-wood/10 p-2 opacity-80">
+      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
         <div className="w-14 shrink-0 brightness-0 opacity-40">
           <Sprite id={`${def.sprite}.1`} className="w-full" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-western font-bold text-wood/60">{t('shop.unknown')}</div>
-          <div className="text-xs italic text-wood/60">{t('shop.unknownDescription')}</div>
+          <div className="font-western font-bold text-ink/60">{t('shop.unknown')}</div>
+          <div className="text-xs italic text-ink/60">{t('shop.unknownDescription')}</div>
         </div>
-        <div className="text-sm font-bold text-wood/60">{formatNumber(quote.cost)} $</div>
+        <div className="text-sm font-bold text-ink/60">{formatNumber(quote.cost)} $</div>
       </div>
     )
   }
@@ -125,10 +125,10 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
   const tip = (
     <>
       <div className="font-western font-bold">{t(`${def.i18nKey}.name`)}</div>
-      <div className="mb-1 text-xs italic text-burnt">{t(`${def.i18nKey}.description`)}</div>
+      <div className="mb-1 text-xs italic text-accent">{t(`${def.i18nKey}.description`)}</div>
       <div>{t('shop.eachProduces', { value: formatNumber(perUnit) })}</div>
       {count > 0 && <div>{t('shop.totalProduces', { value: formatNumber(total), share: share.toFixed(1).replace('.', ',') })}</div>}
-      <div className="text-xs text-wood/70">{t('shop.nextMilestone', { next: nextMilestone(count) })}</div>
+      <div className="text-xs text-ink/70">{t('shop.nextMilestone', { next: nextMilestone(count) })}</div>
     </>
   )
 
@@ -140,8 +140,8 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
         disabled={!quote.affordable}
         className={`mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
           quote.affordable
-            ? 'border-wood bg-paper hover:-translate-y-px hover:bg-sun/60 active:translate-y-px'
-            : 'cursor-not-allowed border-wood/40 bg-paper/60 text-wood/60'
+            ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
+            : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
         } ${pointed ? 'fx-target' : ''}`}
       >
         <div className="w-14 shrink-0">
@@ -150,11 +150,11 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="truncate font-western text-lg font-bold">{t(`${def.i18nKey}.name`)}</span>
-            <span className="font-western text-2xl font-bold text-wood/70">{count}</span>
+            <span className="font-western text-2xl font-bold text-ink/70">{count}</span>
           </div>
           <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className={`font-bold ${quote.affordable ? 'text-[#4f7a3a]' : 'text-wanted'}`}>
-              {quote.amount > 1 && <span className="mr-1 text-wood/70">×{quote.amount}</span>}
+            <span className={`font-bold ${quote.affordable ? 'text-good' : 'text-alert'}`}>
+              {quote.amount > 1 && <span className="mr-1 text-ink/70">×{quote.amount}</span>}
               {formatNumber(quote.cost)} $
             </span>
           </div>

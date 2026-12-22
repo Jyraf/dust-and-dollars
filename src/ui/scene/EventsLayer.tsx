@@ -80,7 +80,7 @@ export function EventsLayer() {
         >
           <Sprite id={`boss.${bossId}`} className="w-28" />
           {!bosses[bossId] && <span className="rounded bg-gold px-1.5 text-xs font-bold text-wood">{t('wall.missing')}</span>}
-          <p className="font-western font-bold text-burnt">{t('events.bossChallenge', { name: t(`bosses.${bossId}.name`) })}</p>
+          <p className="font-western font-bold text-accent">{t('events.bossChallenge', { name: t(`bosses.${bossId}.name`) })}</p>
           <div className="flex gap-2">
             <button type="button" onClick={catchActive} className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110">
               {t('events.accept')}
@@ -88,12 +88,12 @@ export function EventsLayer() {
             <button
               type="button"
               onClick={() => useGame.getState().dismissEvent()}
-              className="rounded border border-wood bg-paper px-3 py-1 hover:bg-sepia/50"
+              className="rounded border border-line bg-surface px-3 py-1 hover:bg-shade/50"
             >
               {t('events.refuse')}
             </button>
           </div>
-          <span className="text-xs text-wood/70">{Math.ceil(active.leftMs / 1000)} s</span>
+          <span className="text-xs text-ink/70">{Math.ceil(active.leftMs / 1000)} s</span>
         </div>
       )}
 

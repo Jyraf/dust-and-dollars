@@ -14,8 +14,54 @@
   --color-cactus: #6b8e3d;
   --color-wanted: #b3261e;
 
+  /* Rôles : ce sont eux que le thème sombre change (GDD §14.1). */
+  --color-surface: #f1e0c5;
+  --color-ink: #3b2416;
+  --color-line: #3b2416;
+  --color-bar: #3b2416;
+  --color-shade: #c9a97e;
+  --color-highlight: #ffe29a;
+  --color-accent: #8a3a1e;
+  --color-alert: #b3261e;
+  --color-good: #4f7a3a;
+  --color-coin: #8a6a10;
+
   --font-western: 'Rockwell', 'Georgia', 'Times New Roman', serif;
   --font-body: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Toujours clair : affiches et pancartes, même en thème sombre. */
+:root,
+.theme-light {
+  color-scheme: light;
+  color: var(--color-ink);
+  --paper-base: #f1e0c5;
+  --paper-glow: rgb(255 255 255 / 0.35);
+  --paper-edge: rgb(160 82 45 / 0.18);
+  --color-surface: #f1e0c5;
+  --color-ink: #3b2416;
+  --color-line: #3b2416;
+  --color-shade: #c9a97e;
+  --color-accent: #8a3a1e;
+  --color-alert: #b3261e;
+  --color-good: #4f7a3a;
+}
+
+:root.theme-dark {
+  color-scheme: dark;
+  --paper-base: #231812;
+  --paper-glow: rgb(255 214 150 / 0.07);
+  --paper-edge: rgb(0 0 0 / 0.3);
+  --color-surface: #35251b;
+  --color-ink: #ecdabd;
+  --color-line: #80593a;
+  --color-bar: #54351f;
+  --color-shade: #6b4c33;
+  --color-highlight: #7a5a1c;
+  --color-accent: #f0a06a;
+  --color-alert: #ff8f7d;
+  --color-good: #a3cf7f;
+  --color-coin: #f0c84a;
 }
 
 html,
@@ -27,7 +73,7 @@ body,
 body {
   margin: 0;
   background: var(--color-wood);
-  color: var(--color-wood);
+  color: var(--color-ink);
   font-family: var(--font-body);
   user-select: none;
   overflow: hidden;
@@ -40,9 +86,9 @@ body {
 /* Panneaux en papier vieilli */
 .paper {
   background:
-    radial-gradient(ellipse at top left, rgb(255 255 255 / 0.35), transparent 60%),
-    radial-gradient(ellipse at bottom right, rgb(160 82 45 / 0.18), transparent 55%),
-    var(--color-paper);
+    radial-gradient(ellipse at top left, var(--paper-glow), transparent 60%),
+    radial-gradient(ellipse at bottom right, var(--paper-edge), transparent 55%),
+    var(--paper-base);
 }
 
 /* ---------------------------------------------------------------- Effets */

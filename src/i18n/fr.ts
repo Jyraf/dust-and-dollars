@@ -690,6 +690,8 @@ export const fr = {
       tooRecent: 'Cette partie vient d’une version plus récente du jeu. Recharge la page, puis réessaie.',
     },
     dayNight: 'Le jour et la nuit se succèdent',
+    theme: 'Thème :',
+    themes: { light: 'Clair', dark: 'Sombre', auto: 'Comme mon appareil' },
     sound: 'Son',
     soundOn: 'Jouer les bruitages',
     volume: 'Volume',

@@ -18,20 +18,20 @@ export function OfflineDialog() {
         role="dialog"
         aria-modal
         aria-label={t('offline.title')}
-        className="paper fx-pop-in flex w-80 max-w-full flex-col items-center gap-2 rounded border-2 border-wood p-5 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+        className="paper fx-pop-in flex w-80 max-w-full flex-col items-center gap-2 rounded border-2 border-line p-5 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
       >
-        <h2 className="font-western text-xl font-bold text-burnt">{t('offline.title')}</h2>
+        <h2 className="font-western text-xl font-bold text-accent">{t('offline.title')}</h2>
         <div className="pointer-events-none flex items-end justify-center gap-2">
           <div className="w-20"><Billy /></div>
           {horse > 0 && <div className="w-32"><Horse /></div>}
         </div>
         <p>{t('offline.intro')}</p>
-        <p className="font-western text-3xl font-bold text-[#4f7a3a]">+{formatNumber(report.gain)} $</p>
+        <p className="font-western text-3xl font-bold text-good">+{formatNumber(report.gain)} $</p>
         <p className="text-sm">
           {t('offline.credited', { duration: formatDuration(report.creditedMs), rate: Math.round(report.rate * 100) })}
         </p>
         {capped && (
-          <p className="text-sm italic text-wood/80">
+          <p className="text-sm italic text-ink/80">
             {t(horse > 0 ? 'offline.cappedHorse' : 'offline.cappedOnFoot', {
               cap: formatDuration(report.creditedMs),
               absence: formatDuration(report.absenceMs),

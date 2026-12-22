@@ -24,14 +24,14 @@ export function WallPanel() {
       <div className="text-center">
         <p className="font-western text-lg font-bold">{t('wall.progress', { found, total: posters.length })}</p>
         <p>{t('wall.bonus', { value: Math.round(complete * WALL.seriesBounty * 100) })}</p>
-        <p className={full ? 'font-bold text-[#4f7a3a]' : 'text-wood/70'}>{t(full ? 'wall.full' : 'wall.fullGoal', { value: WALL.fullProduction.toLocaleString('fr-FR') })}</p>
-        <p className="mt-1 text-xs italic text-wood/70">{t('wall.help')}</p>
+        <p className={full ? 'font-bold text-good' : 'text-ink/70'}>{t(full ? 'wall.full' : 'wall.fullGoal', { value: WALL.fullProduction.toLocaleString('fr-FR') })}</p>
+        <p className="mt-1 text-xs italic text-ink/70">{t('wall.help')}</p>
       </div>
       {series.map((s) => (
         <section key={s.id}>
-          <h3 className="mb-2 flex items-baseline justify-between gap-2 border-b border-wood/40 font-western font-bold text-burnt">
+          <h3 className="mb-2 flex items-baseline justify-between gap-2 border-b border-line/40 font-western font-bold text-accent">
             <span>{t(`wall.series.${s.id}`)}</span>
-            <span className={`text-xs ${s.complete ? 'text-[#4f7a3a]' : 'text-wood/70'}`}>
+            <span className={`text-xs ${s.complete ? 'text-good' : 'text-ink/70'}`}>
               {s.complete ? t('wall.seriesDone', { value: WALL.seriesBounty * 100 }) : `${s.posters.filter((p) => p.beaten > 0).length} / ${s.posters.length}`}
             </span>
           </h3>
@@ -48,14 +48,14 @@ function Poster({ id, beaten, kidnapper }: { id: string; beaten: number; kidnapp
   const known = beaten > 0
   const name = known ? t(kidnapper ? `allies.${id}.kidnapper` : `bosses.${id}.name`) : t('wall.unknown')
   return (
-    <li className={`relative flex flex-col items-center border-2 px-2 pb-2 pt-1 text-center shadow-[2px_2px_0_rgba(59,36,22,0.45)] ${known ? 'border-[#8a6a42] bg-[#ead2a0]' : 'border-dashed border-wood/40 bg-sepia/30'}`}>
+    <li className={`relative flex flex-col items-center border-2 px-2 pb-2 pt-1 text-center shadow-[2px_2px_0_rgba(59,36,22,0.45)] ${known ? 'theme-light border-[#8a6a42] bg-[#ead2a0]' : 'border-dashed border-line/40 bg-shade/30'}`}>
       <span aria-hidden className="absolute left-1/2 top-0.5 size-1.5 -translate-x-1/2 rounded-full bg-[#5a4a42]" />
-      <span className={`mt-1 font-western text-xl font-bold tracking-widest ${known ? 'text-[#5a2a16]' : 'text-wood/40'}`}>WANTED</span>
+      <span className={`mt-1 font-western text-xl font-bold tracking-widest ${known ? 'text-[#5a2a16]' : 'text-ink/40'}`}>WANTED</span>
       {/* Portrait : le haut du dessin seulement */}
-      <span className={`relative my-1 block aspect-[6/5] w-full overflow-hidden border ${known ? 'border-[#8a6a42] bg-[#d9b67c]' : 'border-wood/30 bg-sepia/40'}`}>
+      <span className={`relative my-1 block aspect-[6/5] w-full overflow-hidden border ${known ? 'border-[#8a6a42] bg-[#d9b67c]' : 'border-line/30 bg-shade/40'}`}>
         <Sprite id={`boss.${id}`} className={`absolute left-[5%] top-[4%] w-[90%] ${known ? 'sepia-[0.25]' : 'opacity-35 brightness-0'}`} />
         {known && (
-          <span className="absolute bottom-1 right-1 -rotate-12 border-2 border-wanted bg-[#ead2a0]/80 px-1 font-western text-[11px] font-bold text-wanted">
+          <span className="absolute bottom-1 right-1 -rotate-12 border-2 border-wanted bg-[#ead2a0]/80 px-1 font-western text-[11px] font-bold text-alert">
             {beaten > 1 ? t('wall.beatenTimes', { count: formatNumber(beaten) }) : t('wall.beaten')}
           </span>
         )}

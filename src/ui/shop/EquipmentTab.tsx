@@ -44,7 +44,7 @@ function LevelPips({ level }: { level: number }) {
   return (
     <span className="flex gap-0.5" aria-label={t('equipment.level', { level })}>
       {Array.from({ length: EQUIPMENT_MAX_LEVEL }, (_, i) => (
-        <span key={i} className={`size-2 rounded-sm border border-wood/60 ${i < level ? 'bg-gold' : 'bg-paper'}`} />
+        <span key={i} className={`size-2 rounded-sm border border-line/60 ${i < level ? 'bg-gold' : 'bg-surface'}`} />
       ))}
     </span>
   )
@@ -62,15 +62,15 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
 
   if (visibility === 'silhouette') {
     return (
-      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-wood/40 bg-wood/10 p-2 opacity-80">
+      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
         <div className="flex size-12 shrink-0 items-center justify-center brightness-0 opacity-40">
           <Sprite id={icon} className="max-h-full w-full" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="font-western font-bold text-wood/60">{t('shop.unknown')}</div>
-          <div className="text-xs italic text-wood/60">{t('shop.unknownDescription')}</div>
+          <div className="font-western font-bold text-ink/60">{t('shop.unknown')}</div>
+          <div className="text-xs italic text-ink/60">{t('shop.unknownDescription')}</div>
         </div>
-        <div className="text-sm font-bold text-wood/60">{formatNumber(def.costs[0])} $</div>
+        <div className="text-sm font-bold text-ink/60">{formatNumber(def.costs[0])} $</div>
       </div>
     )
   }
@@ -82,15 +82,15 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
       <div className="font-western font-bold">
         {t(`${def.i18nKey}.name`)} · {t('equipment.level', { level: quote.level })}
       </div>
-      <div className="mb-1 text-xs italic text-burnt">{t(`${def.i18nKey}.levels.${quote.level}`)}</div>
+      <div className="mb-1 text-xs italic text-accent">{t(`${def.i18nKey}.levels.${quote.level}`)}</div>
       <div>{effectText(def, quote.level)}</div>
       {!maxed && (
-        <div className="mt-1 border-t border-wood/30 pt-1">
+        <div className="mt-1 border-t border-line/30 pt-1">
           <div className="font-bold">{t('equipment.next', { name: t(`${def.i18nKey}.levels.${quote.nextLevel}`) })}</div>
           <div>{effectText(def, quote.nextLevel!)}</div>
         </div>
       )}
-      {DUEL_NOTES[def.id] !== undefined && <div className="mt-1 border-t border-wood/30 pt-1 text-xs">{t(`equipment.duel.${def.id}`, { level: DUEL_NOTES[def.id] })}</div>}
+      {DUEL_NOTES[def.id] !== undefined && <div className="mt-1 border-t border-line/30 pt-1 text-xs">{t(`equipment.duel.${def.id}`, { level: DUEL_NOTES[def.id] })}</div>}
     </>
   )
 
@@ -102,13 +102,13 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
         disabled={!quote.affordable}
         className={`mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
           quote.affordable
-            ? 'border-wood bg-paper hover:-translate-y-px hover:bg-sun/60 active:translate-y-px'
+            ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
             : maxed
-              ? 'cursor-default border-gold bg-sun/30'
-              : 'cursor-not-allowed border-wood/40 bg-paper/60 text-wood/60'
+              ? 'cursor-default border-gold bg-highlight/30'
+              : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
         } ${pointed ? 'fx-target' : ''}`}
       >
-        <div className={`flex size-12 shrink-0 items-center justify-center rounded bg-sepia/40 p-1 ${quote.level === 0 ? 'opacity-40 grayscale' : ''}`}>
+        <div className={`flex size-12 shrink-0 items-center justify-center rounded bg-shade/40 p-1 ${quote.level === 0 ? 'opacity-40 grayscale' : ''}`}>
           <Sprite id={icon} className="max-h-full w-full" />
         </div>
         <div className="min-w-0 flex-1">
@@ -116,12 +116,12 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
             <span className="truncate font-western text-lg font-bold">{t(`${def.i18nKey}.name`)}</span>
             <LevelPips level={quote.level} />
           </div>
-          <div className="truncate text-xs italic text-burnt">{t(`${def.i18nKey}.levels.${quote.level}`)}</div>
+          <div className="truncate text-xs italic text-accent">{t(`${def.i18nKey}.levels.${quote.level}`)}</div>
           <div className="text-sm font-bold">
             {maxed ? (
-              <span className="text-[#8a6a10]">{t('equipment.maxed')}</span>
+              <span className="text-coin">{t('equipment.maxed')}</span>
             ) : (
-              <span className={quote.affordable ? 'text-[#4f7a3a]' : 'text-wanted'}>{formatNumber(quote.cost!)} $</span>
+              <span className={quote.affordable ? 'text-good' : 'text-alert'}>{formatNumber(quote.cost!)} $</span>
             )}
           </div>
         </div>

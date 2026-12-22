@@ -31,7 +31,7 @@ function Buff({ def, left }: { def: BuffDef; left: number }) {
 
   const ending = def.unit === 'time' && left < ENDING_MS
   return (
-    <li className="fx-pop-in overflow-hidden rounded border border-gold bg-wood text-xs text-paper">
+    <li className="fx-pop-in overflow-hidden rounded border border-gold bg-bar text-xs text-paper">
       <div className="flex justify-between gap-2 px-2 py-0.5">
         <span>{t(`buffs.${def.id}`)}</span>
         <span className="shrink-0 font-bold tabular-nums text-gold">
