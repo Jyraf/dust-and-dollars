@@ -28,7 +28,7 @@ export function Tutorial() {
       aria-label={t('tutorial.label')}
       // Les bonus actifs allongent le compteur : la bulle descend pour ne pas les cacher.
       style={{ marginTop: `${buffs * 3}rem` }}
-      className="paper fx-pop-in absolute left-2 top-[7.25rem] z-20 w-72 max-w-[calc(100%-1rem)] rounded border-2 border-wood p-2.5 text-sm shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:left-1 max-sm:top-24 max-sm:w-auto max-sm:p-1.5 max-sm:text-xs"
+      className="paper fx-pop-in pointer-events-none absolute [&_button]:pointer-events-auto left-2 top-[7.25rem] z-20 w-72 max-w-[calc(100%-1rem)] rounded border-2 border-wood p-2.5 text-sm shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:left-1 max-sm:top-24 max-sm:w-auto max-sm:p-1.5 max-sm:text-xs"
     >
       <h2 className="font-western font-bold text-burnt">{t(`tutorial.steps.${step.id}.title`)}</h2>
       <p className="mt-0.5">{t(`tutorial.steps.${step.id}.text`)}</p>

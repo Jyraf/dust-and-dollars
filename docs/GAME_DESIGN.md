@@ -61,7 +61,8 @@ Boucle très longue (jours, semaines) : compléter l'arbre de prestige, les succ
 
 ### 3.1 Principe
 
-- Un bandit occupe la zone de clic avec une **barre de vie**. Chaque clic inflige **D** dégâts.
+- **Toute la scène de gauche est la zone de clic** : pas besoin de viser le bandit, surtout au téléphone. Seuls les boutons et les événements gardent leur propre action.
+- Le bandit a une **barre de vie**. Chaque clic inflige **D** dégâts.
 - Chaque clic a une probabilité **c** d'être un **coup critique** : le bandit meurt immédiatement (one-shot), quels que soient ses PV restants.
 - À sa mort : billets qui tombent du corps, nombre qui s'envole (« +1 250 $ »), nouveau bandit après 0,25 s.
 - Les dégâts en excès sont perdus (pas de report sur le bandit suivant).
@@ -374,7 +375,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - **Onglet Succès** : bonus total en tête, puis une grille de badges par catégorie (★ obtenu, ☆ à obtenir, ? secret) ; nom, description et date d'obtention en info-bulle.
 - La catégorie « villes fondées » existe déjà, mais son compteur ne bouge qu'à partir de l'étape 7.
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
-- « Arrête de me chatouiller » : cliquer sur Billy ne tire pas, ça compte les chatouilles.
+- « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
 
 ### 8.2 Liste (131 succès)
 
@@ -1134,3 +1135,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.8** : partie à télécharger et rappel de sauvegarde (15.5), alerte quand un allié redevient sauvable (6.6), carte WANTED à partager (9.7), trois nouvelles allures par bâtiment à 300, 400 et 500 exemplaires (14.3). |
 | 2026-12-22 | **v1.9** : synchro automatique entre appareils, sans compte (15.10). Serveur en ligne sur Cloudflare. |
 | 2026-12-22 | **v1.10** : panneau « Rivaux », classement entre amis par groupe (9.8). |
+| 2026-12-22 | **v1.10.1** : on tire en cliquant n'importe où dans la scène (3.1). |

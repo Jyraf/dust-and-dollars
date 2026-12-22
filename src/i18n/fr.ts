@@ -569,7 +569,7 @@ export const fr = {
     done: 'Yeehaw !',
     skip: 'Passer le tuto',
     steps: {
-      shoot: { title: 'Bienvenue, étranger !', text: 'La tête de ce bandit est mise à prix. Clique dessus (ou appuie sur Espace) jusqu’à ce qu’il tombe : la prime est pour toi.' },
+      shoot: { title: 'Bienvenue, étranger !', text: 'La tête de ce bandit est mise à prix. Clique n’importe où dans la rue (ou appuie sur Espace) jusqu’à ce qu’il tombe : la prime est pour toi.' },
       buy: { title: 'Place aux affaires', text: 'Dès que tu as 15 $, achète un Orpailleur dans la boutique. Il gagne des dollars tout seul, même quand tu ne tires pas.' },
       equip: { title: 'Soigne ton allure', text: 'Avec 50 $, ouvre l’onglet Équipement et achète le Chapeau : tes balles feront deux fois plus de dégâts. Oui, grâce au chapeau.' },
       goal: { title: 'Tu connais l’essentiel', text: 'Agrandis ta ville et clique vite sur ce qui traverse l’écran : ça rapporte. Si tu fermes le jeu, tes bâtiments continuent sans toi, à 50 %, pendant 8 h.' },

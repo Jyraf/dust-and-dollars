@@ -17,7 +17,7 @@ export function Billy({ shots = 0 }: { /** Compteur de tirs : chaque changement 
   const levels = Object.fromEntries(BILLY_LAYERS.map((layer) => [layer, equipmentLevel(game, layer)])) as Record<BillyLayer, number>
   return (
     <div className="relative">
-      {/* Cliquer sur Billy ne tire pas : ça le chatouille (succès secret). */}
+      {/* Cliquer sur Billy tire, comme partout, et le chatouille en plus (succès secret). */}
       <div ref={body} className="pointer-events-auto relative origin-bottom active:scale-y-95" role="img" aria-label={t('billy.name')} onMouseDown={clickBilly}>
         <BillySprite key={Object.values(levels).join('')} levels={levels} className="fx-pop-in w-full" />
         {shots > 0 && levels.revolver > 0 && <div key={shots} className="fx-muzzle absolute left-[90%] top-[10%] w-[30%] -rotate-45" aria-hidden />}

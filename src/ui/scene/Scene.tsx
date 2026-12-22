@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
 import type { Canvas } from '../../assets/sprites/canvas'
@@ -68,7 +68,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       const area = box.current?.getBoundingClientRect()
       const aimed = target.current?.getBoundingClientRect()
       const middle = aimed ? aimed.left + aimed.width / 2 : 0
-      // Au clavier, les effets partent de la tête du bandit.
+      // Au clavier ou en cliquant à côté, les effets partent de la tête du bandit.
       const x = (clientX ?? middle) - (area?.left ?? 0)
       const y = (clientY ?? (aimed ? aimed.top + aimed.height * 0.25 : 0)) - (area?.top ?? 0)
       setHitKind(result.crit ? 'crit' : 'hit')
@@ -88,6 +88,15 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     [shoot, floatText, dropBills, bandit],
   )
   useEffect(() => registerShoot(() => fire()), [registerShoot, fire])
+
+  /** Toute la scène tire (GDD §3) : pas besoin de viser. Les autres boutons gardent leur action. */
+  const onPress = (e: PointerEvent) => {
+    if (duel || e.button !== 0) return
+    const button = (e.target as Element).closest('button')
+    if (button && button !== target.current) return
+    if (button) fire(e.clientX, e.clientY)
+    else fire()
+  }
 
   useEffect(() => {
     if (works.length) play('hammer')
@@ -111,7 +120,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const lost = duel?.phase === 'over' && !won
 
   return (
-    <div ref={box} className="absolute inset-0 overflow-hidden [container-type:size]" style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
+    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [container-type:size] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
       {pixels && <div className="absolute inset-x-0 top-0 h-1/2" style={{ background: mood.sky[0] }} />}
       {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0 h-1/2" style={{ opacity: night }} />}
       {pixels && <div className="fx-daylight absolute inset-x-0 top-0 h-1/2 bg-[#ff8a4a] mix-blend-multiply" style={{ opacity: duskTint(night) }} />}
@@ -139,10 +148,6 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
             <button
               ref={target}
               type="button"
-              onMouseDown={(e) => {
-                e.preventDefault()
-                fire(e.clientX, e.clientY)
-              }}
               className="group relative block w-full cursor-crosshair outline-none"
               aria-label={t('bandit.hint')}
             >
