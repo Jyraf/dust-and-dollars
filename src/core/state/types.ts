@@ -151,6 +151,8 @@ export interface PermanentState {
   tutorial: Record<string, number>
   /** Temps de jeu total (ms) à partir duquel rappeler de sauvegarder la partie dans un fichier. */
   nextBackupAt: number
+  /** Classement entre amis : code du groupe et secret du joueur ; vides = pas de groupe. */
+  league: { group: string; player: string }
   /** Bâtiments déjà révélés au moins une fois (ils restent révélés dans les villes suivantes). */
   revealedBuildings: string[]
   settings: Settings

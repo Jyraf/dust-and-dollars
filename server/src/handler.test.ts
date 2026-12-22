@@ -56,6 +56,6 @@ describe('serveur de synchro', () => {
   })
 
   it('n’autorise que le site du jeu', async () => {
-    expect((await call(memory(), 'OPTIONS', undefined, CODE, 'https://autre.test')).headers.get('Access-Control-Allow-Origin')).toBe(SITE)
+    expect((await call(memory(), 'GET', undefined, CODE, 'https://autre.test')).headers.get('Access-Control-Allow-Origin')).toBe(SITE)
   })
 })

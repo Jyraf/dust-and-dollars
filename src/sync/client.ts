@@ -1,3 +1,5 @@
+import type { Rival, Score } from './league'
+
 /** Appels au serveur de synchro (GDD §15.10). Sans adresse configurée, la synchro n'est pas proposée. */
 const URL_BASE = (import.meta.env.VITE_SYNC_URL ?? '').replace(/\/$/, '')
 export const syncAvailable = URL_BASE !== ''
@@ -37,3 +39,24 @@ export const fetchRemote = (code: string) => call(code, 'GET')
 export const removeRemote = (code: string) => call(code, 'DELETE')
 /** `keepalive` : l'envoi se termine même si la page se ferme. */
 export const sendSave = (code: string, data: string, baseRev: number, keepalive = false) => call(code, 'PUT', { data, baseRev }, keepalive)
+
+export type LeagueReply = { type: 'rivals'; rivals: Rival[] } | { type: 'full' | 'offline' | 'removed' }
+
+async function callLeague(auth: string, method: string, score?: Score): Promise<LeagueReply> {
+  try {
+    const response = await fetch(`${URL_BASE}/v1/league`, {
+      method,
+      headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
+      body: score && JSON.stringify(score),
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (response.status === 507) return { type: 'full' }
+    if (!response.ok) return { type: 'offline' }
+    return method === 'DELETE' ? { type: 'removed' } : { type: 'rivals', rivals: (await response.json()).players }
+  } catch {
+    return { type: 'offline' }
+  }
+}
+export const fetchRivals = (group: string) => callLeague(group, 'GET')
+export const sendScore = (group: string, player: string, score: Score) => callLeague(`${group}.${player}`, 'PUT', score)
+export const leaveLeague = (group: string, player: string) => callLeague(`${group}.${player}`, 'DELETE')

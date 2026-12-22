@@ -9,12 +9,15 @@ import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi, type PanelId } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
+import { syncAvailable } from '../../sync/client'
+import { LeaguePanel } from './LeaguePanel'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WallPanel } from './WallPanel'
 
-const MENU: readonly PanelId[] = ['prestige', 'achievements', 'wall', 'stats', 'options']
-const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', stats: 'T', options: 'O' }
+/** Sans serveur, pas de classement. */
+const MENU = (['prestige', 'achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
+const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', stats: 'T', options: 'O' }
 
 /** Boutons du bas de la colonne droite (GDD §14.3). */
 export function MenuBar() {
@@ -23,14 +26,14 @@ export function MenuBar() {
   const pointed = useTutorialTarget('prestige')
   const canSpend = useGame((s) => s.game.layer1.ingots.gte(1) && affordableNodes(s.game).length > 0)
   return (
-    <nav className="grid grid-cols-5 gap-1 border-t-2 border-wood p-1">
+    <nav className="grid auto-cols-fr grid-flow-col gap-1 border-t-2 border-wood p-1 max-sm:gap-0.5">
       {MENU.map((id) => (
         <button
           key={id}
           type="button"
           onClick={() => togglePanel(id)}
           title={MENU_KEYS[id]}
-          className={`rounded border border-wood py-1 font-western text-[clamp(10px,1.1vw,14px)] max-sm:text-xs ${panel === id ? 'bg-wood text-gold' : 'bg-paper hover:bg-sepia/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
+          className={`rounded border border-wood py-1 font-western text-[clamp(9px,0.95vw,14px)] max-sm:text-[11px] ${panel === id ? 'bg-wood text-gold' : 'bg-paper hover:bg-sepia/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
         >
           {t(`menu.${id}`)}
         </button>
@@ -51,7 +54,7 @@ export function PanelOverlay() {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between border-b-2 border-wood bg-wood px-3 py-1.5">
-          <h2 className="font-western text-lg tracking-wider text-gold">{t(panel === 'wall' ? 'wall.title' : `menu.${panel}`)}</h2>
+          <h2 className="font-western text-lg tracking-wider text-gold">{t(panel === 'wall' || panel === 'league' ? `${panel}.title` : `menu.${panel}`)}</h2>
           <button type="button" onClick={closePanel} title={t('panel.close')} className="px-1 text-paper hover:text-gold">
             ✕
           </button>
@@ -62,6 +65,7 @@ export function PanelOverlay() {
           {panel === 'achievements' && <AchievementsPanel />}
           {panel === 'prestige' && <PrestigePanel />}
           {panel === 'wall' && <WallPanel />}
+          {panel === 'league' && <LeaguePanel />}
         </div>
       </div>
     </div>

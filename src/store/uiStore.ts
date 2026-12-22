@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {

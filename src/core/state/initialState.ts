@@ -78,6 +78,7 @@ export function createPermanentState(now: number): PermanentState {
     achievements: {},
     tutorial: {},
     nextBackupAt: BACKUP.firstMs,
+    league: { group: '', player: '' },
     revealedBuildings: [],
     settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '' },
     createdAt: now,

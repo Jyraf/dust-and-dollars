@@ -498,6 +498,19 @@ Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche
 
 ---
 
+### 9.8 Rivaux (classement entre amis)
+
+Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueur crée un groupe et envoie le lien `…#groupe=CODE` (code de 8 caractères) ; les autres choisissent un nom et rejoignent.
+
+- **Six classements** : fortune amassée, duel le plus rapide, villes fondées, affiches, bandits abattus, succès. À égalité, même rang. Le premier de chaque porte un titre (« Le plus riche », « La gâchette la plus rapide »…), dès que le groupe compte deux joueurs.
+- **Aucun bonus de jeu** : le classement ne donne que la gloire.
+- **Mise à jour** : à l'ouverture du panneau et toutes les 5 minutes quand on regarde le jeu.
+- **Vie privée** : le groupe voit le nom, la ville, les scores et la dernière activité. Quitter le groupe efface la ligne. Un joueur absent 90 jours est retiré.
+- **Triche** : le jeu calcule ses scores lui-même, donc un bricoleur peut mentir. On l'accepte entre amis. Le serveur refuse seulement les valeurs absurdes, et 🐞 signale qui a ouvert le mode debug.
+- **Identité** : un secret par joueur, rangé dans la partie (`permanent.league`), empêche d'écrire le score d'un autre. Il suit la synchro et survit à « Tout effacer » (le score repart alors de zéro).
+- **Limites** : 50 joueurs par groupe, 5 000 au total.
+- **Code** : `server/src/league.ts`, `src/sync/league.ts`, `store/leagueStore.ts`, `LeaguePanel.tsx`.
+
 ## 10. Prestige : « Fonder une nouvelle ville »
 
 ### 10.1 Lingots gagnés
@@ -995,7 +1008,7 @@ sim/
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
 | B / E / A | onglets Bâtiments / Équipement / Alliés |
-| P / S / W / T / O | Prestige / Succès / Primes / Stats / Options |
+| P / S / W / R / T / O | Prestige / Succès / Primes / Rivaux / Stats / Options |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
 | Échap | fermer le panneau ouvert |
@@ -1120,3 +1133,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | v1.7.2 : la limite cachée « aucun enlèvement avant 20 min » est supprimée : elle passait pour un bug quand toutes les conditions affichées étaient remplies. |
 | 2026-12-22 | **v1.8** : partie à télécharger et rappel de sauvegarde (15.5), alerte quand un allié redevient sauvable (6.6), carte WANTED à partager (9.7), trois nouvelles allures par bâtiment à 300, 400 et 500 exemplaires (14.3). |
 | 2026-12-22 | **v1.9** : synchro automatique entre appareils, sans compte (15.10). Serveur en ligne sur Cloudflare. |
+| 2026-12-22 | **v1.10** : panneau « Rivaux », classement entre amis par groupe (9.8). |

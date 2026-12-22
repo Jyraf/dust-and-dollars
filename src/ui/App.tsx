@@ -3,6 +3,7 @@ import { startSoundtrack } from '../audio/soundtrack'
 import { DebugPanel } from '../debug/DebugPanel'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { startGameLoop } from '../store/loop'
+import { startLeague } from '../store/leagueStore'
 import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
 import { DuelOverlay } from './scene/DuelOverlay'
@@ -28,6 +29,7 @@ export function App() {
   useEffect(() => startGameLoop(), [])
   useEffect(() => startSoundtrack(), [])
   useEffect(() => startSync(), [])
+  useEffect(() => startLeague(), [])
   useReducedMotion()
   useKeyboard(() => shootRef.current(), debug)
 

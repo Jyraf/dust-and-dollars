@@ -98,6 +98,7 @@ interface GameStore {
   /** La partie vient d'être copiée ou téléchargée. */
   backupDone: () => void
   backupLater: () => void
+  setLeague: (league: GameState['permanent']['league']) => void
   readTutorialStep: (id: string) => void
   skipTutorial: () => void
   replayTutorial: () => void
@@ -339,6 +340,11 @@ export const useGame = create<GameStore>((set, get) => ({
     get().save()
   },
 
+  setLeague: (league) => {
+    set((s) => ({ game: { ...s.game, permanent: { ...s.game.permanent, league } } }))
+    get().save()
+  },
+
   readTutorialStep: (id) => {
     set((s) => ({ game: readTutorialStep(s.game, id) }))
     get().save()
@@ -377,7 +383,10 @@ export const useGame = create<GameStore>((set, get) => ({
     if (store) clearSave(store)
     // Les préférences d'affichage ne font pas partie de la progression.
     const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, outlawName } = get().game.permanent.settings
-    const game = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, outlawName })
+    // Le joueur garde sa place dans son groupe : son score repart de zéro.
+    const { league } = get().game.permanent
+    const fresh = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, outlawName })
+    const game = { ...fresh, permanent: { ...fresh.permanent, league } }
     set({ game, speed: 1, events: createEvents(rng), offlineReport: null })
   },
 }))
