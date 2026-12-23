@@ -10,6 +10,8 @@
 
 /* Silhouettes claires sur les fonds sombres */
 :root:is([data-look='planches'], [data-look='cuir'], [data-look='velours'], [data-look='vapeur']) .ui-card.border-dashed .brightness-0 { filter: brightness(0) invert(0.85); }
+/* Carte verrouillée : fond sombre, donc l'encre claire du thème et non celle des cartes désactivées */
+:root[data-look] .ui-card.border-dashed:disabled { color: var(--color-ink); }
 
 /* ------------------------------------------------ 1. Planches de saloon */
 :root[data-look='planches'] {

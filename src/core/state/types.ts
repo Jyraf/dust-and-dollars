@@ -107,6 +107,8 @@ export interface Settings {
   style: PanelStyle
   /** Nom choisi pour la carte WANTED ; vide = Dusty Billy. */
   outlawName: string
+  /** Skin choisi (GDD §9.9) ; vide = l'équipement du moment. */
+  skin: string
 }
 
 /** Styles de l'interface (GDD §14.1) : textures dans ui/looks, noms dans `options.styles`. */

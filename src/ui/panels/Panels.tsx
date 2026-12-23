@@ -14,11 +14,12 @@ import { ChestsPanel } from './ChestsPanel'
 import { LeaguePanel } from './LeaguePanel'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
+import { WardrobePanel } from './WardrobePanel'
 import { WallPanel } from './WallPanel'
 
 /** Rangés dans le menu déroulant. Sans serveur, pas de classement. */
-const MORE = (['achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
-const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', stats: 'T', options: 'O' }
+const MORE = (['wardrobe', 'achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
+const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', stats: 'T', options: 'O' }
 
 /** Boutons du bas de la colonne droite (GDD §14.3) : ce qui sert en jouant, puis un menu pour le reste. */
 export function MenuBar() {
@@ -121,6 +122,7 @@ export function PanelOverlay() {
           {panel === 'wall' && <WallPanel />}
           {panel === 'league' && <LeaguePanel />}
           {panel === 'chests' && <ChestsPanel />}
+          {panel === 'wardrobe' && <WardrobePanel />}
         </div>
       </div>
     </div>

@@ -1,0 +1,34 @@
+import { BOSSES } from './bosses'
+import { COMPANIONS } from './companions'
+import { TRINKETS } from './trinkets'
+
+/**
+ * Skins de Billy (GDD §9.9), purement cosmétiques. Débloqués par un exploit, calculé sur la partie : rien à sauvegarder.
+ * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts) et ses textes (`skins.<id>`).
+ */
+export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold'
+export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed'
+
+export interface SkinDef {
+  id: SkinId
+  condition: SkinCondition
+  value: number
+}
+
+/** Réaction à battre pour le ronin (ms). */
+export const QUICK_DRAW_MS = 300
+
+/** Du plus facile au plus long. */
+export const SKINS: readonly SkinDef[] = [
+  { id: 'redhead', condition: 'bossWins', value: 1 },
+  { id: 'potato', condition: 'duelsLost', value: 10 },
+  { id: 'ronin', condition: 'quickDraw', value: 1 },
+  { id: 'undertaker', condition: 'kills', value: 10_000 },
+  { id: 'cactus', condition: 'nights', value: 30 },
+  { id: 'masked', condition: 'posters', value: BOSSES.length },
+  { id: 'chicken', condition: 'companions', value: COMPANIONS.length },
+  { id: 'banker', condition: 'ingots', value: 1_000 },
+  { id: 'ghost', condition: 'towns', value: 10 },
+  { id: 'gold', condition: 'trinketsMaxed', value: TRINKETS.length },
+]
+export const SKINS_BY_ID: Record<string, SkinDef | undefined> = Object.fromEntries(SKINS.map((d) => [d.id, d]))

@@ -9,6 +9,7 @@ import { COMPANION_ART } from './companions'
 import { DECORATIONS, EVENT_ART } from './events'
 import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
 import { PixelSprite } from './PixelSprite'
+import type { SkinId } from '../../content/skins'
 import { keys, Sheet } from './sheet'
 import { TRINKET_ART } from './trinkets'
 
@@ -68,15 +69,17 @@ export function Sprite({ id, className, title }: { id: string; className?: strin
 }
 
 /** Dusty Billy avec son équipement du moment. */
-export function getBilly(levels: Record<BillyLayer, number>): Canvas {
-  const id = `billy:${BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
+export function getBilly(levels: Record<BillyLayer, number>, skin: SkinId | '' = ''): Canvas {
+  const costume = skin && skin !== 'gold' ? skin : undefined
+  // Un costume cache tout l'équipement, sauf l'arme
+  const id = `billy:${skin}:${costume ? levels.revolver : BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
   let canvas = drawn.get(id)
-  if (!canvas) drawn.set(id, (canvas = billyCanvas(levels)))
+  if (!canvas) drawn.set(id, (canvas = skin === 'gold' ? gild(billyCanvas(levels)) : billyCanvas(levels, costume)))
   return canvas
 }
 
-export function BillySprite({ levels, className }: { levels: Record<BillyLayer, number>; className?: string }) {
-  return <PixelSprite canvas={getBilly(levels)} className={className} />
+export function BillySprite({ levels, skin, className }: { levels: Record<BillyLayer, number>; skin?: SkinId | ''; className?: string }) {
+  return <PixelSprite canvas={getBilly(levels, skin)} className={className} />
 }
 
 /** Le même dessin, coulé dans l'or : les ombres et les lumières restent, les couleurs non. */

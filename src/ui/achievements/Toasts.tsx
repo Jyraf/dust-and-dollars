@@ -57,10 +57,11 @@ function ToastItem({ toast }: { toast: Toast }) {
   const poster = toast.kind === 'poster'
   const synced = toast.kind === 'synced'
   const chest = toast.kind === 'chest'
+  const skin = toast.kind === 'skin'
   const companion = toast.kind === 'companion'
   const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
   const specialty = toast.kind === 'specialty' && toast.refId ? specialtyInfo(toast.refId) : undefined
-  const label = chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const label = skin ? t(`skins.${toast.refId}.name`) : chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
@@ -68,7 +69,9 @@ function ToastItem({ toast }: { toast: Toast }) {
         dismiss(toast.id)
         const ui = useUi.getState()
         if (town || synced) return
-        if (chest) {
+        if (skin) {
+          if (ui.panel !== 'wardrobe') ui.togglePanel('wardrobe')
+        } else if (chest) {
           if (ui.panel !== 'chests') ui.togglePanel('chests')
         } else if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
@@ -94,7 +97,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

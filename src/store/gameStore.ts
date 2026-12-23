@@ -35,6 +35,7 @@ import {
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, openChest, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
+import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
 import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
@@ -185,7 +186,17 @@ let ready: string[] | null = null
  * Toute modification de l'état passe par ici : on vérifie enlèvements et succès, et on notifie l'interface.
  * Les notifications sont différées, pour ne pas modifier un autre store pendant un `set`.
  */
+/** Skins déjà débloqués ; `null` au chargement, pour ne pas tout annoncer d'un coup. */
+let skins: string[] | null = null
+function announceSkins(game: GameState) {
+  const now = unlockedSkins(game), before = skins
+  skins = now
+  const fresh = before ? now.filter((id) => !before.includes(id)) : []
+  if (fresh.length > 0) queueMicrotask(() => useUi.getState().pushSkins(fresh))
+}
+
 function commit(game: GameState): GameState {
+  announceSkins(game)
   const before = ready
   const { state: checked, kidnapped } = checkKidnappings(game)
   if (kidnapped.length > 0) queueMicrotask(() => useUi.getState().pushKidnappings(kidnapped))

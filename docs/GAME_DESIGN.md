@@ -616,6 +616,26 @@ Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueu
 - **Limites** : 50 joueurs par groupe, 5 000 au total.
 - **Code** : `server/src/league.ts`, `src/sync/league.ts`, `store/leagueStore.ts`, `LeaguePanel.tsx`.
 
+### 9.9 Skins de Billy
+
+Purement cosmétiques : aucun bonus, pour que chacun porte ce qui lui plaît. Un skin remplace toute la tenue, mais **l'arme reste celle du joueur**. « Tenue normale » montre l'équipement du moment. Visible dans la rue, en duel et sur la carte WANTED.
+
+| Skin | Condition | Dessin |
+|---|---|---|
+| La Rouquine | 1 chef de gang battu en duel | tresse, corset rouge, jupe d'écuyère à franges, plume au chapeau |
+| Sac à patates | 10 duels perdus | toile de jute rapiécée, casserole sur la tête, pieds nus |
+| Ronin | un duel gagné en 300 ms ou moins | chapeau conique, kimono à vagues, hakama, katana au côté |
+| Croque-mort | 10 000 bandits abattus | haut-de-forme, redingote, mètre ruban dans la poche |
+| Déguisé en cactus | 30 nuits passées en jeu (6 h) | cactus fleuri, dans son pot |
+| Bandit masqué | chaque chef de gang battu une fois | foulard rouge, maillot rayé, sac de butin |
+| Costume de poulet | tous les compagnons | combinaison de plumes, crête, bec |
+| Banquier véreux | 1 000 lingots gagnés au total | costume rayé, melon, monocle, cigare, billets qui dépassent |
+| Fantôme de l'Ouest | 10 villes fondées | spectre bleuté, trou dans le chapeau, traîne de brume |
+| Billy en or | 12 accessoires au niveau 5 | l'équipement du moment, coulé dans l'or |
+
+- Débloqués par des compteurs qui ne redescendent jamais, donc calculés sur la partie : rien à sauvegarder à part le choix, et les exploits passés comptent.
+- **Garde-robe** : dans le menu déroulant (touche V). Skins verrouillés en silhouette, avec condition et avancée. Notification au déblocage.
+
 ## 10. Prestige : « Fonder une nouvelle ville »
 
 ### 10.1 Lingots gagnés
@@ -1025,7 +1045,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
 - **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
-- **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
+- **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
 - Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
 
@@ -1155,7 +1175,7 @@ sim/
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
 | B / E / A / C | onglets Bâtiments / Équipement / Alliés / Compagnons |
-| P / S / W / R / L / T / O | Prestige / Succès / Primes / Rivaux / Malles / Stats / Options |
+| P / S / W / R / L / V / T / O | Prestige / Succès / Primes / Rivaux / Malles / Garde-robe / Stats / Options |
 | G | Lancer l'heure de gloire |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
@@ -1296,3 +1316,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.20** : le tir reste utile en fin de partie (retour du joueur). Série de tirs qui augmente la production (3.6), part de production qui grandit avec la renommée (3.2), bandits en or (3.7) ; les branches Gâchette et Primes les renforcent (10.5). Seuil des lingots 2 × 10^13 → 2,5 × 10^13, sauvegardes v5. Le joueur simulé achète la Ceinture ; cibles C3 à C6 et C11 recalées (12.3). |
 | 2026-12-23 | **v1.21** : une spécialité par bâtiment (4.6), sur une idée du joueur (les donner aux dix, et le prix des bâtiments pour le Chemin de fer). But : garder une raison d'acheter les petits bâtiments en fin de partie. Simulation : première ville inchangée, 10 villes environ 13 % plus vite (type 30 → 26 h, actif 19 → 17 h, idle 48 → 42 h), surtout les villes 8 à 10, jugées trop lentes. Planchers abaissés : C5 à 1 h 10, C6 à 22 h. |
 | 2026-12-23 | **v1.22** : malles et douze accessoires (5.9), sur une idée des testeurs. Premier essai trop généreux (une malle pour 10 bandits en or : 17 % plus rapide) ; réglé à 1 sur 25, Gourde et Lanterne réduites. Simulation : 10 villes 4 à 9 % plus vite (type 26 → 24 h, actif 16,6 → 15,1 h, idle 42 → 41 h), collection presque complète à la 10ᵉ ville pour un joueur type. Première idée de l'Étoile (série qui ne redescend plus) écartée par le joueur. Planchers de C5, C6 et C12 abaissés : le tirage des malles fait varier la durée (21,6 à 25,4 h sur 8 parties, joueur type). Ouverture des malles mise en scène en plein écran, à la demande du joueur. Barre du bas réduite à Prestige, Malles et un menu déroulant. Sauvegardes v6. |
+| 2026-12-23 | **v1.23** : dix skins cosmétiques et la Garde-robe (9.9), demandés par le joueur ; le ronin pour l'un de ses amis. Texte des cartes verrouillées rendu lisible (Garde-robe et Malles). |

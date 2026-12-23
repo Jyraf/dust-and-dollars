@@ -10,7 +10,10 @@ import { EVENTS } from '../../content/events'
 import { PRESTIGE_NODES } from '../../content/prestigeNodes'
 import { banditFor } from './bandits'
 import { INK } from './canvas'
-import { billyCanvas, BILLY_LAYERS } from './billy'
+import { billyCanvas, BILLY_HEIGHT, BILLY_LAYERS } from './billy'
+import { COSTUMES, type CostumeId } from './costumes'
+import { getBilly } from './index'
+import { SKINS } from '../../content/skins'
 import { Sheet, tone } from './sheet'
 import { getSprite, isMissing, SPRITE_IDS } from './index'
 
@@ -71,5 +74,31 @@ describe('registre des sprites', () => {
   it('une forme a un contour et trois teintes', () => {
     const colors = new Set(new Sheet(12, 12).spans([[2, 2, 9], [9, 2, 9]], 'red').cells)
     expect(colors).toEqual(new Set([undefined, INK, tone('red', 0), tone('red', 1), tone('red', 2)]))
+  })
+})
+
+describe('skins', () => {
+  const levels = Object.fromEntries(BILLY_LAYERS.map((l) => [l, 3])) as Record<(typeof BILLY_LAYERS)[number], number>
+
+  it('chaque skin a son dessin, différent de la tenue normale', () => {
+    const looks = ['' as const, ...SKINS.map((d) => d.id)].map((id) => getBilly(levels, id).cells.join())
+    expect(new Set(looks).size).toBe(SKINS.length + 1)
+  })
+
+  it('un costume cache l’équipement mais montre chaque arme, au même endroit que Billy', () => {
+    for (const id of Object.keys(COSTUMES) as CostumeId[]) {
+      const rise = COSTUMES[id].rise
+      expect(billyCanvas({ hat: 5, pants: 5, revolver: 1 }, id).cells).toEqual(billyCanvas({ revolver: 1 }, id).cells)
+      expect(new Set([0, 1, 2, 3, 4, 5].map((revolver) => billyCanvas({ revolver }, id).cells.join())).size).toBe(6)
+      for (const revolver of [0, 3, 4]) {
+        const [plain, dressed] = [billyCanvas({ revolver }), billyCanvas({ revolver }, id)]
+        expect([dressed.width, dressed.height]).toEqual([plain.width, BILLY_HEIGHT + rise])
+        // Les pieds touchent le sol
+        expect(dressed.cells.slice(-plain.width * 2).some(Boolean)).toBe(true)
+        // Le bout du canon ne bouge pas : la flamme tombe au bon endroit
+        const muzzle = (c: typeof plain, y0: number) => { for (let x = c.width - 1; x > 36; x--) for (let y = 0; y < 34; y++) if (c.get(x, y + y0)) return [x, y] }
+        expect(muzzle(dressed, rise)).toEqual(muzzle(plain, 0))
+      }
+    }
   })
 })

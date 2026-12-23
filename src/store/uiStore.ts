@@ -2,12 +2,12 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -31,6 +31,10 @@ interface UiStore {
   pushSpecialty: (buildingId: string) => void
   /** Une malle de plus à ouvrir. */
   pushChest: () => void
+  pushSkins: (ids: readonly string[]) => void
+  /** Tous les skins essayables (debug), jusqu'au prochain chargement. */
+  allSkins: boolean
+  toggleAllSkins: () => void
   dismissToast: (id: number) => void
   /** Décalage de l'heure du jour (debug). */
   timeShiftMs: number
@@ -65,6 +69,9 @@ export const useUi = create<UiStore>((set) => ({
   // Un seul avis par bâtiment : le dernier remplace le précédent.
   pushSpecialty: (id) => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'specialty' || x.refId !== id), 'specialty', [id]) })),
   pushChest: () => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'chest'), 'chest', ['']) })),
+  pushSkins: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'skin', ids.slice(0, 3)) })),
+  allSkins: false,
+  toggleAllSkins: () => set((s) => ({ allSkins: !s.allSkins })),
   timeShiftMs: 0,
   shiftTime: (ms) => set((s) => ({ timeShiftMs: s.timeShiftMs + ms })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
