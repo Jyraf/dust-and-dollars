@@ -13,28 +13,16 @@ import {
   quotePurchase,
   totalProduction,
 } from './buildings'
-import { banditBaseBounty, banditHp, banditLevelForDamage } from './combat'
+import { banditLevelForFame } from './combat'
 
 const prospector = BUILDINGS_BY_ID.prospector
 const ranch = BUILDINGS_BY_ID.ranch
 
 describe('bandits', () => {
-  it('PV et primes suivent les formules du GDD', () => {
-    expect(banditHp(1).toNumber()).toBe(4)
-    expect(banditHp(2).toNumber()).toBeCloseTo(6.4)
-    expect(banditBaseBounty(1).toNumber()).toBe(4)
-    expect(banditBaseBounty(5).toNumber()).toBe(64)
-  })
-
-  it('choisit le plus haut niveau tel que PV ≤ 12 × dégâts', () => {
-    // 1 dégât → limite 12 : PV(3) = 10,24 ≤ 12 < PV(4) = 16,38
-    expect(banditLevelForDamage(new Decimal(1))).toBe(3)
-    expect(banditLevelForDamage(new Decimal(0.1))).toBe(1)
-    for (const dmg of [2, 7, 100, 1e6, 1e30]) {
-      const level = banditLevelForDamage(new Decimal(dmg))
-      expect(banditHp(level).lte(dmg * 12)).toBe(true)
-      expect(banditHp(level + 1).gt(dmg * 12)).toBe(true)
-    }
+  it('un niveau de plus à chaque doublement de la renommée, à partir du niveau 3', () => {
+    expect(banditLevelForFame(1)).toBe(3)
+    expect(banditLevelForFame(0.1)).toBe(1)
+    for (const fame of [1, 7, 100, 1e6, 1e30]) expect(banditLevelForFame(fame * 2)).toBe(banditLevelForFame(fame) + 1)
   })
 })
 

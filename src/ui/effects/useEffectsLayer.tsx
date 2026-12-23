@@ -7,6 +7,8 @@ import { reducedMotion } from './motion'
  * Hors de l'état de jeu : rien ici n'est sauvegardé ni simulé.
  */
 const MAX_PARTICLES = 60
+/** Liseré sombre : les textes dorés restent lisibles sur le sable. */
+const OUTLINE = '[text-shadow:2px_2px_0_#2a1614,-1px_-1px_0_#2a1614,1px_-1px_0_#2a1614,-1px_1px_0_#2a1614]'
 
 interface FloatingText {
   id: number
@@ -14,7 +16,7 @@ interface FloatingText {
   x: number
   y: number
   text: string
-  tone: 'money' | 'crit' | 'damage'
+  tone: 'money' | 'crit' | 'jackpot'
 }
 
 interface Bill {
@@ -88,8 +90,8 @@ export function useEffectsLayer() {
         p.kind === 'text' ? (
           <div
             key={p.id}
-            className={`fx-float absolute whitespace-nowrap font-western font-bold drop-shadow-[1px_1px_0_rgba(59,36,22,0.6)] ${
-              p.tone === 'crit' ? 'text-xl text-gold' : p.tone === 'money' ? 'text-lg text-[#4f7a3a]' : 'text-sm text-wanted'
+            className={`fx-float absolute z-10 whitespace-nowrap font-western font-bold ${
+              p.tone === 'crit' ? `text-xl text-gold ${OUTLINE}` : p.tone === 'money' ? 'text-lg text-[#4f7a3a] drop-shadow-[1px_1px_0_rgba(59,36,22,0.6)]' : `text-2xl text-gold ${OUTLINE}`
             }`}
             style={{ left: p.x, top: p.y }}
             onAnimationEnd={() => remove(p.id)}

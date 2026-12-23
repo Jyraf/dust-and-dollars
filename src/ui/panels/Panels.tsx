@@ -89,7 +89,6 @@ function StatsPanel() {
         <Stat label={t('stats.buildings')} value={formatNumber(buildingCount)} />
         <Stat label={t('stats.buildingsBought')} value={formatNumber(run.buildingsBought)} />
         <Stat label={t('stats.spent')} value={`${formatNumber(run.spent)} $`} />
-        <Stat label={t('stats.clicks')} value={formatNumber(run.clicks)} />
         <Stat label={t('stats.kills')} value={formatNumber(run.kills)} />
         <Stat label={t('stats.crits')} value={formatNumber(run.crits)} />
         <Stat label={t('stats.critRate')} value={critRate(run.crits, run.clicks)} sub />
@@ -99,7 +98,6 @@ function StatsPanel() {
         <Stat label={t('stats.earned')} value={`${formatNumber(perm.totalEarned)} $`} />
         <Stat label={t('stats.spent')} value={`${formatNumber(perm.totalSpent)} $`} />
         <Stat label={t('stats.buildingsBought')} value={formatNumber(perm.buildingsBought)} />
-        <Stat label={t('stats.clicks')} value={formatNumber(perm.clicks)} />
         <Stat label={t('stats.kills')} value={formatNumber(perm.kills)} />
         <Stat label={t('stats.crits')} value={formatNumber(perm.crits)} />
         <Stat label={t('stats.critRate')} value={critRate(perm.crits, perm.clicks)} sub />

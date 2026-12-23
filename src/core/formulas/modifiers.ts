@@ -57,7 +57,7 @@ export function equipmentValue(def: EquipmentSlotDef, level: number): number {
   return effect.type === 'offline' ? effect.rate[level] : effect.values[level]
 }
 
-function multiplyEquipment(state: GameState, type: 'damageMult' | 'prodMult' | 'eventFreqMult'): number {
+function multiplyEquipment(state: GameState, type: 'fameMult' | 'prodMult' | 'eventFreqMult'): number {
   let result = 1
   for (const def of EQUIPMENT) {
     if (def.effect.type === type) result *= def.effect.values[equipmentLevel(state, def.id)]
@@ -103,9 +103,9 @@ export function bountyModifier(state: GameState): number {
   return multiplyAllies(state, 'bountyMult') * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * wallBountyMultiplier(state)
 }
 
-/** Multiplicateur de dégâts : Chapeau × Revolver × Armurier × nœuds. */
-export function damageMultiplier(state: GameState): number {
-  return multiplyEquipment(state, 'damageMult') * multiplyAllies(state, 'damageMult') * multiplyNodes(state, 'damageMult')
+/** Renommée : Chapeau × Revolver × Armurier × nœuds. Elle multiplie la prime et attire de plus gros bandits. */
+export function fameMultiplier(state: GameState): number {
+  return multiplyEquipment(state, 'fameMult') * multiplyAllies(state, 'fameMult') * multiplyNodes(state, 'fameMult')
 }
 
 /** Bonus des succès : 1 + 1 % par succès obtenu (GDD §8.1, additif). */

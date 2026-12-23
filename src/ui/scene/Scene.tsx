@@ -9,7 +9,7 @@ import { PixelSprite } from '../../assets/sprites/PixelSprite'
 import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { visualTier } from '../../core/formulas/buildings'
-import { bountyFor } from '../../core/formulas/combat'
+import { bountyFor, shotProduction } from '../../core/formulas/combat'
 import { tutorialStep } from '../../core/engine/tutorial'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
@@ -59,10 +59,10 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const nick = useGame((s) => s.game.run.bandit.nicknameIndex)
   const bandit = getBandit(type, first, nick)
   const [hitKey, setHitKey] = useState(0)
-  const [hitKind, setHitKind] = useState<'hit' | 'crit' | null>(null)
-  const [spawnKey, setSpawnKey] = useState(0)
-  /** Sprite du dernier bandit abattu, qui s'envole pendant que le suivant arrive. */
-  const [fallen, setFallen] = useState<Canvas | null>(null)
+  /** Les derniers bandits abattus, qui s'envolent pendant que le suivant est déjà là. */
+  const [fallen, setFallen] = useState<readonly { key: number; canvas: Canvas }[]>([])
+  const falls = useRef(0)
+  const lastCry = useRef(-Infinity)
 
   const fire = useCallback(
     (clientX?: number, clientY?: number) => {
@@ -73,19 +73,19 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       // Au clavier ou en cliquant à côté, les effets partent de la tête du bandit.
       const x = (clientX ?? middle) - (area?.left ?? 0)
       const y = (clientY ?? (aimed ? aimed.top + aimed.height * 0.25 : 0)) - (area?.top ?? 0)
-      setHitKind(result.crit ? 'crit' : 'hit')
       setHitKey((k) => k + 1)
-      if (result.crit) {
+      // Les critiques peuvent s'enchaîner : un seul cri à la fois.
+      if (result.crit && performance.now() - lastCry.current > 900) {
+        lastCry.current = performance.now()
         const lines = tList('bandit.crit')
-        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 28, lines[Math.floor(Math.random() * lines.length)], 'crit')
+        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, lines[Math.floor(Math.random() * lines.length)], 'crit')
       }
-      if (result.killed) {
-        floatText(x, y, `+${formatNumber(result.bounty)} $`, 'money')
-        // 3 à 12 billets selon l’ordre de grandeur de la prime (GDD §14.4).
-        dropBills(x, y, Math.max(3, Math.min(12, 2 + Math.floor(result.bounty.log10()) + (result.crit ? 2 : 0))))
-        setFallen(bandit)
-        setSpawnKey((k) => k + 1)
-      }
+      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit ? 'jackpot' : 'money')
+      // Un bandit tombe à chaque tir : peu de billets, sauf sur un critique (GDD §14.4).
+      const size = Math.floor(result.bounty.max(1).log10())
+      dropBills(x, y, result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
+      const fall = { key: falls.current++, canvas: bandit }
+      setFallen((list) => [...list.slice(-2), fall])
     },
     [shoot, floatText, dropBills, bandit],
   )
@@ -153,15 +153,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
               className="group relative block w-full cursor-crosshair outline-none"
               aria-label={t('bandit.hint')}
             >
-              {fallen && (
-                <div key={`ko-${spawnKey}`} className="fx-ko pointer-events-none absolute bottom-0 left-1/2" style={{ width: u(fallen.width), marginLeft: u(-fallen.width / 2) }} aria-hidden>
-                  <PixelSprite canvas={fallen} className="w-full" />
+              {fallen.map(({ key, canvas }) => (
+                <div key={key} className="fx-ko pointer-events-none absolute bottom-0 left-1/2" style={{ width: u(canvas.width), marginLeft: u(-canvas.width / 2) }} onAnimationEnd={() => setFallen((list) => list.filter((f) => f.key !== key))} aria-hidden>
+                  <PixelSprite canvas={canvas} className="w-full" />
                 </div>
-              )}
-              <div key={spawnKey} className="fx-walk-in">
-                <div key={hitKey} className={hitKind === 'crit' ? 'fx-crit' : hitKind === 'hit' ? 'fx-hit' : ''}>
-                  <PixelSprite canvas={bandit} className="w-full transition-transform group-active:scale-y-95" />
-                </div>
+              ))}
+              <div key={hitKey} className="fx-step-in">
+                <PixelSprite canvas={bandit} className="w-full" />
               </div>
             </button>
           </div>
@@ -268,7 +266,7 @@ function BanditCard() {
   const { bandit } = game.run
   const type = banditTypeForLevel(bandit.level)
   const stars = banditStars(bandit.level)
-  const ratio = bandit.maxHp.gt(0) ? Math.max(0, Math.min(1, bandit.hp.div(bandit.maxHp).toNumber())) : 0
+  const share = shotProduction(game)
   const name = `${BANDIT_FIRST_NAMES[bandit.firstNameIndex] ?? 'Pete'} ${BANDIT_NICKNAMES[bandit.nicknameIndex] ?? ''}`.trim()
   return (
     <div className="paper w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
@@ -280,13 +278,8 @@ function BanditCard() {
         </span>
       </div>
       <div className="truncate text-xs italic text-accent">{t(`${type.i18nKey}.name`)}</div>
-      <div className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-line bg-ink/20">
-        <div className="h-full bg-wanted transition-[width] duration-100" style={{ width: `${ratio * 100}%` }} />
-      </div>
-      <div className="mt-0.5 flex justify-between gap-2 text-[11px]">
-        <span className="max-sm:hidden">{t('bandit.hp', { hp: formatNumber(bandit.hp), max: formatNumber(bandit.maxHp) })}</span>
-        <span className="font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game, bandit.level)) })}</span>
-      </div>
+      <div className="mt-0.5 truncate font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) })}</div>
+      {share.gt(0) && <div className="truncate text-[11px] font-bold text-good">{t('bandit.share', { value: formatNumber(share) })}</div>}
     </div>
   )
 }

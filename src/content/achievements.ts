@@ -51,9 +51,10 @@ const series = (
   thresholds: readonly number[],
   value: (s: GameState) => number,
   descriptionKey = `achievements.desc.${category}`,
+  ids: readonly number[] = thresholds,
 ): AchievementDef[] =>
   thresholds.map((n, i) => ({
-    id: `${category}-${n}`,
+    id: `${category}-${ids[i]}`,
     category,
     name: { key: `achievements.names.${category}.${i}` },
     description: { key: descriptionKey, amount: n },
@@ -72,7 +73,8 @@ const BANDIT_LEVELS = [...BANDIT_TYPES.slice(1).map((t) => t.fromLevel), lastTyp
 const OWNED_THRESHOLDS = [1, 10, 40, 100, 200]
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
-  ...series('kills', [1, 100, 1_000, 2_500, 10_000, 100_000, 1e6], (s) => s.permanent.stats.kills),
+  // Un tir = un bandit : seuils relevés en v1.12, identifiants d'origine gardés pour ne pas perdre les succès obtenus.
+  ...series('kills', [1, 250, 5_000, 15_000, 50_000, 250_000, 2.5e6], (s) => s.permanent.stats.kills, undefined, [1, 100, 1_000, 2_500, 10_000, 100_000, 1e6]),
   ...series('crits', [10, 100, 500, 10_000, 100_000], (s) => s.permanent.stats.crits),
   ...series('clicks', [100, 1_000, 10_000, 100_000, 1e6], (s) => s.permanent.stats.clicks),
 

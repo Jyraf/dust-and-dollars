@@ -8,7 +8,7 @@ export const ALLY_MAX_LEVEL = 5
 
 export type AllyEffect =
   | { type: 'buildingMult'; buildingId: string; values: readonly number[] }
-  | { type: 'damageMult' | 'critAdd' | 'prodMult' | 'bountyMult'; values: readonly number[] }
+  | { type: 'fameMult' | 'critAdd' | 'prodMult' | 'bountyMult'; values: readonly number[] }
 
 /**
  * Compteur surveillé ; un enlèvement survient quand il atteint `thresholds[niveau actuel]`.
@@ -42,7 +42,7 @@ const globalAlly = (
   id: string,
   condition: AllyCondition,
   thresholds: readonly number[],
-  type: 'damageMult' | 'critAdd' | 'prodMult' | 'bountyMult',
+  type: 'fameMult' | 'critAdd' | 'prodMult' | 'bountyMult',
   values: readonly number[],
 ): AllyDef => ({ id, condition, thresholds, effect: { type, values }, i18nKey: `allies.${id}` })
 
@@ -57,7 +57,7 @@ export const ALLIES: readonly AllyDef[] = [
       i18nKey: `allies.${id}`,
     }
   }),
-  globalAlly('gunsmith', { type: 'kills' }, [2_500, 4_000, 7_000, 12_000, 20_000], 'damageMult', [1, 1.5, 2, 3, 4, 6]),
+  globalAlly('gunsmith', { type: 'kills' }, [12_500, 15_000, 22_500, 35_000, 50_000], 'fameMult', [1, 1.8, 2.8, 5, 8, 14]),
   globalAlly('sharpshooter', { type: 'crits' }, [500, 1_500, 4_000, 8_000, 15_000], 'critAdd', [0, 0.02, 0.04, 0.06, 0.08, 0.1]),
   globalAlly('mayor', { type: 'totalBuildings' }, [250, 500, 800, 1_200, 2_000], 'prodMult', [1, 1.25, 1.5, 2, 3, 5]),
   globalAlly('bountyHunter', { type: 'bossDuels' }, [2, 3, 4, 5, 6], 'bountyMult', [1, 1.5, 2, 3, 5, 8]),

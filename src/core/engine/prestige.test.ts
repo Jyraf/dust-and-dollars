@@ -5,7 +5,7 @@ import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID } from '../../content/prestigeNode
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { lookupForTest } from '../../i18n/lookup.testutil'
 import { quotePurchase, totalProduction } from '../formulas/buildings'
-import { bountyMultiplier, clickDamage, critChance } from '../formulas/combat'
+import { bountyMultiplier, critChance } from '../formulas/combat'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { offlineSettings } from '../formulas/modifiers'
 import { affordableNodes, dollarsForIngots, ingotGain, nodeCost, quoteNode, reachableNodes, totalIngots } from '../formulas/prestige'
@@ -88,7 +88,7 @@ describe('fondation', () => {
     expect(ingotGain(next).toNumber()).toBe(0)
   })
 
-  it('le premier bandit tient compte des nœuds de dégâts', () => {
+  it('le premier bandit tient compte des nœuds de renommée', () => {
     const plain = foundTown(game(2e13), 0, createRng(3)).run.bandit.level
     expect(foundTown(game(2e13, { G1: 20 }), 0, createRng(3)).run.bandit.level).toBeGreaterThan(plain)
   })
@@ -173,7 +173,7 @@ describe('effets des nœuds', () => {
   })
 
   it('gâchette et primes', () => {
-    expect(clickDamage(game(0, { G1: 2, G3: 1, G6: 1 })).toNumber()).toBeCloseTo(1.25 ** 2 * 2 * 3)
+    expect(bountyMultiplier(game(0, { G1: 2, G3: 1, G6: 1 })).toNumber()).toBeCloseTo(1.4 ** 2 * 2.8 * 5)
     expect(critChance(game(0, { G2: 5 }))).toBeCloseTo(0.07)
     expect(critChance(game(0, { G2: 5, G5: 1 }))).toBeCloseTo(0.17)
     expect(bountyMultiplier(game(0, { R0: 1, P1: 1, P2: 1, P4: 1 })).toNumber()).toBeCloseTo(1.5 * 1.25 * 1.5 * 2)
@@ -206,7 +206,7 @@ describe('effets des nœuds', () => {
 
   it('Bonne étoile : événements et bonus 1,5 fois plus longs', () => {
     expect(catchEvent(game(0, { Q5: 1 }), 'giantNugget').state.run.buffs.goldRush).toBe(115_500)
-    expect(catchEvent(game(0, { Q5: 1 }), 'wantedPoster').state.run.buffs.wanted).toBe(15)
+    expect(catchEvent(game(0, { Q5: 1 }), 'wantedPoster').state.run.buffs.wanted).toBe(75)
     const rng = createRng(1)
     expect(spawnEvent(createEvents(rng), 'elixir', rng, 1.5).active!.leftMs).toBe(18_000)
   })

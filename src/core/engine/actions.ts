@@ -2,59 +2,27 @@ import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/e
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { quotePurchase } from '../formulas/buildings'
-import { banditLevelForDamage, bountyFor, clickDamage, critChance, spawnBandit } from '../formulas/combat'
+import { banditLevel, bountyFor, critChance, shotProduction, spawnBandit } from '../formulas/combat'
+import { BALANCE } from '../../content/balance'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { BuyMode, GameState, Settings } from '../state/types'
 
 export interface ClickResult {
   state: GameState
-  damage: Decimal
   crit: boolean
-  killed: boolean
-  /** Prime encaissée (0 si le bandit a survécu). */
+  /** Dollars encaissés : prime et part de production, critique compris. */
   bounty: Decimal
-  /** Niveau du bandit touché (pour l'affichage des effets). */
-  level: number
 }
 
-/** Un tir sur le bandit courant (GDD §3). */
-export function clickBandit(state: GameState, rng: Rng): ClickResult {
-  const damage = clickDamage(state)
+/** Un tir, un bandit abattu (GDD §3). `withProduction` : ce tir a droit à la part de production (limite par seconde). */
+export function clickBandit(state: GameState, rng: Rng, withProduction = true): ClickResult {
   const crit = rng() < critChance(state)
-  const bandit = state.run.bandit
-  const hpLeft = crit ? new Decimal(0) : Decimal.max(0, bandit.hp.sub(damage))
-  const killed = hpLeft.lte(0)
-
-  const runStats = {
-    ...state.run.stats,
-    clicks: state.run.stats.clicks + 1,
-    crits: state.run.stats.crits + (crit ? 1 : 0),
-    msSinceLastClick: 0,
-  }
-  const permStats = {
-    ...state.permanent.stats,
-    clicks: state.permanent.stats.clicks + 1,
-    crits: state.permanent.stats.crits + (crit ? 1 : 0),
-  }
-
-  if (!killed) {
-    return {
-      state: {
-        ...state,
-        run: { ...state.run, bandit: { ...bandit, hp: hpLeft }, stats: runStats },
-        permanent: { ...state.permanent, stats: permStats },
-      },
-      damage,
-      crit,
-      killed: false,
-      bounty: new Decimal(0),
-      level: bandit.level,
-    }
-  }
-
-  const bounty = bountyFor(state, bandit.level)
-  const nextLevel = banditLevelForDamage(damage)
+  const base = withProduction ? bountyFor(state).add(shotProduction(state)) : bountyFor(state)
+  const bounty = crit ? base.mul(BALANCE.critMultiplier) : base
+  const level = banditLevel(state)
+  const { stats } = state.run
+  const perm = state.permanent.stats
   return {
     state: {
       ...state,
@@ -63,30 +31,32 @@ export function clickBandit(state: GameState, rng: Rng): ClickResult {
         dollars: state.run.dollars.add(bounty),
         // L'avis de recherche se compte en bandits abattus.
         buffs: { ...state.run.buffs, wanted: Math.max(0, state.run.buffs.wanted - 1) },
-        bandit: spawnBandit(nextLevel, rng),
+        bandit: spawnBandit(level, rng),
         stats: {
-          ...runStats,
-          kills: runStats.kills + 1,
-          earned: runStats.earned.add(bounty),
-          earnedFromClicks: runStats.earnedFromClicks.add(bounty),
+          ...stats,
+          clicks: stats.clicks + 1,
+          kills: stats.kills + 1,
+          crits: stats.crits + (crit ? 1 : 0),
+          msSinceLastClick: 0,
+          earned: stats.earned.add(bounty),
+          earnedFromClicks: stats.earnedFromClicks.add(bounty),
         },
       },
       permanent: {
         ...state.permanent,
         stats: {
-          ...permStats,
-          kills: permStats.kills + 1,
-          totalEarned: permStats.totalEarned.add(bounty),
-          bestBounty: Decimal.max(permStats.bestBounty, bounty),
-          maxBanditLevel: Math.max(permStats.maxBanditLevel, nextLevel),
+          ...perm,
+          clicks: perm.clicks + 1,
+          kills: perm.kills + 1,
+          crits: perm.crits + (crit ? 1 : 0),
+          totalEarned: perm.totalEarned.add(bounty),
+          bestBounty: Decimal.max(perm.bestBounty, bounty),
+          maxBanditLevel: Math.max(perm.maxBanditLevel, level),
         },
       },
     },
-    damage,
     crit,
-    killed: true,
     bounty,
-    level: bandit.level,
   }
 }
 

@@ -6,7 +6,7 @@
  */
 import { Decimal } from '../numbers/decimal'
 
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 
 export type RawSave = { version: number; savedAt: number; state: Record<string, unknown> }
 export type Migration = (save: RawSave) => RawSave
@@ -46,9 +46,53 @@ function rescaleIngots(save: RawSave): RawSave {
   return { ...save, version: 3, state: { ...save.state, layer1: { ...layer1, ingotsEarned: `D:${scaled.toString()}` } } }
 }
 
+/**
+ * v4 : un tir abat un bandit. Les bandits abattus sont recomptés sur les tirs déjà faits (sinon les anciens
+ * compteurs partiraient avec du retard au classement), et l'Armurier garde sa part du chemin vers son prochain enlèvement.
+ */
+const GUNSMITH_V3 = [2_500, 4_000, 7_000, 12_000, 20_000]
+const GUNSMITH_V4 = [12_500, 15_000, 22_500, 35_000, 50_000]
+
+function oneShot(save: RawSave): RawSave {
+  const recount = (raw: unknown) => {
+    const stats = dict(raw)
+    return 'kills' in stats ? { ...stats, kills: Math.max(Number(stats.kills) || 0, Number(stats.clicks) || 0) } : stats
+  }
+  const run = dict(save.state.run)
+  const permanent = dict(save.state.permanent)
+  const before = dict(permanent.stats)
+  const stats = recount(before)
+  const allies = dict(permanent.allies)
+  const gunsmith = dict(allies.gunsmith)
+  const { hp: _hp, maxHp: _maxHp, ...bandit } = dict(run.bandit)
+  const buffs = dict(run.buffs)
+  const level = Math.max(0, Math.min(GUNSMITH_V3.length - 1, Math.floor(Number(gunsmith.level) || 0)))
+  const done = Math.max(0, Math.min(1, ((Number(before.kills) || 0) - (Number(gunsmith.base) || 0)) / GUNSMITH_V3[level]))
+  const base = Math.round((Number(dict(stats).kills) || 0) - done * GUNSMITH_V4[level])
+  return {
+    ...save,
+    version: 4,
+    state: {
+      ...save.state,
+      run: {
+        ...run,
+        ...(run.bandit ? { bandit } : {}),
+        ...(run.stats ? { stats: recount(run.stats) } : {}),
+        ...(run.buffs ? { buffs: { ...buffs, wanted: (Number(buffs.wanted) || 0) * 5 } } : {}),
+      },
+      permanent: {
+        ...permanent,
+        ...(permanent.stats ? { stats } : {}),
+        ...(allies.gunsmith ? { allies: { ...allies, gunsmith: { ...gunsmith, base } } } : {}),
+      },
+    },
+  }
+}
+
 export const migrations: Record<number, Migration> = {
   1: dropCarriedNotices,
   2: rescaleIngots,
+  3: oneShot,
 }
 
 export class SaveVersionError extends Error {}

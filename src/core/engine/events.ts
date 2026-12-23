@@ -133,7 +133,7 @@ export function eventGain(state: GameState, gain: GainDef): Decimal {
   const base = withoutBuffs(state)
   return Decimal.max(
     totalProduction(base).mul(gain.productionSeconds),
-    bountyFor(base, base.run.bandit.level).mul(gain.bounties),
+    bountyFor(base).mul(gain.bounties),
   )
 }
 

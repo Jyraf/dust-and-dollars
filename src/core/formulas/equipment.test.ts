@@ -7,7 +7,7 @@ import { deserializeSave, serializeState } from '../save/serialize'
 import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { totalProduction } from './buildings'
-import { banditLevelForDamage, clickDamage, critChance } from './combat'
+import { banditLevel, bountyFor, critChance } from './combat'
 import { equipmentVisibility, quoteEquipment } from './equipment'
 import { offlineSettings } from './modifiers'
 
@@ -18,19 +18,19 @@ function withEquipment(levels: Record<string, number>): GameState {
 }
 
 describe('effets de l’équipement', () => {
-  it('sans équipement : 1 dégât, 2 % de critique', () => {
+  it('sans équipement : prime de 1,5 $, 2 % de critique', () => {
     const state = withEquipment({})
-    expect(clickDamage(state).toNumber()).toBe(1)
+    expect(bountyFor(state).toNumber()).toBe(1.5)
     expect(critChance(state)).toBeCloseTo(0.02)
   })
 
-  it('Chapeau × Revolver multiplient les dégâts', () => {
-    expect(clickDamage(withEquipment({ hat: 3, revolver: 2 })).toNumber()).toBe(5 * 15)
-    expect(clickDamage(withEquipment({ hat: 5, revolver: 5 })).toNumber()).toBe(12_000)
+  it('Chapeau × Revolver multiplient la prime', () => {
+    expect(bountyFor(withEquipment({ hat: 3, revolver: 2 })).toNumber()).toBeCloseTo(1.5 * 11 * 55)
+    expect(bountyFor(withEquipment({ hat: 5, revolver: 5 })).toNumber()).toBeCloseTo(1.5 * 40 * 27_000)
   })
 
-  it('plus de dégâts = bandits de plus haut niveau', () => {
-    expect(banditLevelForDamage(clickDamage(withEquipment({ hat: 5, revolver: 5 })))).toBeGreaterThan(20)
+  it('plus de renommée = bandits de plus haut niveau', () => {
+    expect(banditLevel(withEquipment({ hat: 5, revolver: 5 }))).toBeGreaterThan(20)
   })
 
   it('Foulard + Santiags s’ajoutent à la critique, plafonnée à 75 %', () => {

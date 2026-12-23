@@ -2,7 +2,7 @@
  * Événements aléatoires et bonus temporaires (GDD §9). Tous positifs.
  * Ajouter un événement = une ligne ici, ses textes (`events.<id>`) et son sprite (`event.<id>`).
  */
-export type BuffId = 'goldRush' | 'elixir' | 'triggerHappy' | 'wanted'
+export type BuffId = 'goldRush' | 'coffee' | 'elixir' | 'triggerHappy' | 'wanted'
 
 export interface BuffDef {
   id: BuffId
@@ -13,12 +13,13 @@ export interface BuffDef {
 
 export const BUFFS: readonly BuffDef[] = [
   { id: 'goldRush', unit: 'time', effect: { type: 'prodMult', value: 7 } },
+  { id: 'coffee', unit: 'time', effect: { type: 'prodMult', value: 4 } },
   { id: 'elixir', unit: 'time', effect: { type: 'prodMult', value: 2 } },
   { id: 'triggerHappy', unit: 'time', effect: { type: 'alwaysCrit' } },
   { id: 'wanted', unit: 'kills', effect: { type: 'bountyMult', value: 25 } },
 ]
 
-export type EventId = 'goldenCoach' | 'giantNugget' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss'
+export type EventId = 'goldenCoach' | 'giantNugget' | 'coffee' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss'
 
 /** Gain = max(production pendant N secondes, N primes du bandit courant), hors bonus temporaires. */
 export interface GainDef {
@@ -38,11 +39,12 @@ export interface EventDef {
 }
 
 export const EVENTS: readonly EventDef[] = [
-  { id: 'goldenCoach', weight: 30, effect: { type: 'gain', productionSeconds: 240, bounties: 30 } },
-  { id: 'giantNugget', weight: 25, effect: { type: 'buff', buff: 'goldRush', amount: 77_000 } },
-  { id: 'elixir', weight: 15, effect: { type: 'buff', buff: 'elixir', amount: 300_000 } },
+  { id: 'goldenCoach', weight: 30, effect: { type: 'gain', productionSeconds: 240, bounties: 300 } },
+  { id: 'giantNugget', weight: 20, effect: { type: 'buff', buff: 'goldRush', amount: 77_000 } },
+  { id: 'coffee', weight: 10, effect: { type: 'buff', buff: 'coffee', amount: 120_000 } },
+  { id: 'elixir', weight: 10, effect: { type: 'buff', buff: 'elixir', amount: 300_000 } },
   { id: 'whisky', weight: 10, effect: { type: 'buff', buff: 'triggerHappy', amount: 15_000 } },
-  { id: 'wantedPoster', weight: 10, effect: { type: 'buff', buff: 'wanted', amount: 10 } },
+  { id: 'wantedPoster', weight: 10, effect: { type: 'buff', buff: 'wanted', amount: 50 } },
   { id: 'gangBoss', weight: 10, effect: { type: 'duel' } },
 ]
 
@@ -58,7 +60,7 @@ export const EVENT_TIMING = {
   tumbleweedVisibleMs: 9_000,
 } as const
 
-export const TUMBLEWEED_GAIN: GainDef = { productionSeconds: 15, bounties: 3 }
+export const TUMBLEWEED_GAIN: GainDef = { productionSeconds: 15, bounties: 30 }
 
 /** Duels (GDD §9.4 et §9.5). Temps en ms. */
 export const DUEL = {
@@ -66,7 +68,7 @@ export const DUEL = {
   bossReactionMs: 600,
   bossReactionPerWin: 20,
   bossReactionMin: 300,
-  bossGain: { productionSeconds: 900, bounties: 200 } as GainDef,
+  bossGain: { productionSeconds: 900, bounties: 2_000 } as GainDef,
   rescueReactionMs: 440,
   rescueReactionPerLevel: 20,
   rescueReactionPerDefeat: 25,

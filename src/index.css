@@ -112,15 +112,6 @@ body {
   animation: bill-fall 1.2s cubic-bezier(0.3, -0.4, 0.7, 1) forwards;
 }
 
-@keyframes hit {
-  0% { transform: translateX(0); filter: none; }
-  30% { transform: translateX(3px); filter: brightness(1.4) sepia(1) saturate(4) hue-rotate(-30deg); }
-  100% { transform: translateX(0); filter: none; }
-}
-.fx-hit {
-  animation: hit 120ms ease-out;
-}
-
 @keyframes crit {
   0% { transform: translate(0, 0) scale(1); filter: brightness(3); }
   25% { transform: translate(-3px, 1px) scale(1.04); }
@@ -142,11 +133,11 @@ body {
 /* Le bandit abattu s'envole en tournoyant, le suivant arrive par la droite */
 @keyframes ko {
   0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  40% { transform: translate(24px, -46px) rotate(120deg); opacity: 1; }
-  100% { transform: translate(64px, 70px) rotate(300deg); opacity: 0; }
+  35% { transform: translate(60px, -44px) rotate(100deg); opacity: 1; }
+  100% { transform: translate(150px, 60px) rotate(300deg); opacity: 0; }
 }
 .fx-ko {
-  animation: ko 600ms ease-in forwards;
+  animation: ko 450ms ease-out forwards;
 }
 
 @keyframes walk-in {
@@ -155,6 +146,15 @@ body {
 }
 .fx-walk-in {
   animation: walk-in 260ms ease-out;
+}
+
+/* Le bandit suivant est déjà en place : on peut le viser tout de suite. */
+@keyframes step-in {
+  0% { transform: translateX(18px); opacity: 0.4; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+.fx-step-in {
+  animation: step-in 110ms ease-out;
 }
 
 @keyframes muzzle {
@@ -340,6 +340,6 @@ body {
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }
   .fx-bill, .fx-dust, .fx-earn, .fx-ko, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
-  .fx-hit, .fx-crit, .fx-pop-in, .fx-walk-in, .fx-fall { animation-duration: 1ms; }
+  .fx-crit, .fx-pop-in, .fx-walk-in, .fx-step-in, .fx-fall { animation-duration: 1ms; }
   * { transition-duration: 0s !important; }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Decimal } from '../numbers/decimal'
 import { createRng, type Rng } from '../rng'
 import { createInitialState } from '../state/initialState'
+import { createShotLimiter } from '../formulas/combat'
 import { buyBuilding, clickBandit } from './actions'
 import { tick } from './tick'
 
@@ -37,37 +38,42 @@ describe('tick', () => {
 })
 
 describe('clickBandit', () => {
-  it('retire 1 PV par tir sans critique', () => {
+  it('un tir abat toujours le bandit et paie la prime', () => {
     const state = createInitialState(0, createRng(1))
-    const hp = state.run.bandit.hp.toNumber()
     const result = clickBandit(state, constRng(0.99))
     expect(result.crit).toBe(false)
-    expect(result.state.run.bandit.hp.toNumber()).toBeCloseTo(hp - 1)
-    expect(result.state.run.stats.clicks).toBe(1)
+    expect(result.bounty.toNumber()).toBe(1.5)
+    expect(result.state.run.dollars.toNumber()).toBe(1.5)
+    expect(result.state.run.stats).toMatchObject({ clicks: 1, kills: 1, crits: 0 })
   })
 
-  it('un critique tue instantanément et paie la prime', () => {
-    const state = createInitialState(0, createRng(1))
-    const level = state.run.bandit.level
-    const result = clickBandit(state, constRng(0))
+  it('un critique multiplie le gain par 10', () => {
+    const result = clickBandit(createInitialState(0, createRng(1)), constRng(0))
     expect(result.crit).toBe(true)
-    expect(result.killed).toBe(true)
-    expect(result.bounty.toNumber()).toBe(4 * 2 ** (level - 1))
-    expect(result.state.run.dollars.toNumber()).toBe(result.bounty.toNumber())
-    expect(result.state.run.stats.kills).toBe(1)
-    expect(result.state.run.bandit.hp.eq(result.state.run.bandit.maxHp)).toBe(true)
+    expect(result.bounty.toNumber()).toBe(15)
+    expect(result.state.permanent.stats.crits).toBe(1)
   })
 
-  it('tue le bandit niveau 3 (10,24 PV) en 11 tirs', () => {
-    let state = createInitialState(0, createRng(1))
-    let kills = 0
-    for (let i = 0; i < 11; i++) {
-      const r = clickBandit(state, constRng(0.99))
-      state = r.state
-      if (r.killed) kills++
-    }
-    expect(kills).toBe(1)
-    expect(state.run.dollars.toNumber()).toBe(16)
+  it('chaque tir rapporte aussi 1 % de la production, critique compris, sans les bonus de prime', () => {
+    const state = createInitialState(0, createRng(1))
+    state.run.buildings.saloon = 20 // 160 $/s
+    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 + 1.6)
+    expect(clickBandit(state, constRng(0)).bounty.toNumber()).toBeCloseTo(31)
+    state.run.buffs.wanted = 50
+    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 * 25 + 1.6)
+    state.run.buffs.wanted = 0
+    expect(clickBandit(state, constRng(0.99), false).bounty.toNumber()).toBe(1.5)
+  })
+
+  it('la part de production compte pour 10 tirs par seconde au plus', () => {
+    const allowed = createShotLimiter(10)
+    let count = 0
+    // 20 tirs par seconde pendant 10 s : la réserve de départ (10), puis 10 par seconde.
+    for (let i = 0; i < 200; i++) if (allowed(1_000 + i * 50)) count++
+    expect(count).toBeGreaterThanOrEqual(108)
+    expect(count).toBeLessThanOrEqual(110)
+    const slow = createShotLimiter(10)
+    expect(Array.from({ length: 50 }, (_, i) => slow(i * 110)).every(Boolean)).toBe(true)
   })
 })
 

@@ -41,7 +41,6 @@ describe('sérialisation', () => {
     expect(loaded.state.run.dollars.eq(new Decimal('1.234e350'))).toBe(true)
     expect(loaded.state.run.buildings.ranch).toBe(42)
     expect(loaded.state.permanent.settings.buyMode).toBe('max')
-    expect(loaded.state.run.bandit.hp).toBeInstanceOf(Decimal)
   })
 
   it('complète les champs manquants avec les valeurs par défaut', () => {
@@ -103,6 +102,31 @@ describe('migrations', () => {
     expect(state.layer1.nodes.R0).toBe(1)
     // Sans migration : totalIngots(4e14) = 33 − 33 = 0 lingot à gagner.
     expect(ingotGain(state).toNumber()).toBe(24)
+  })
+
+  it('v3 → v4 : un tir = un bandit, compteurs recalés et rien de perdu', () => {
+    const v3 = {
+      version: 3,
+      savedAt: 1,
+      state: {
+        run: { dollars: 'D:123', bandit: { level: 9, hp: 'D:5', maxHp: 'D:9', firstNameIndex: 2, nicknameIndex: 3 }, buffs: { wanted: 4, elixir: 900 }, stats: { kills: 100, clicks: 700, crits: 20 } },
+        permanent: {
+          stats: { kills: 3_500, clicks: 20_000, crits: 900 },
+          achievements: { 'kills-2500': 5 },
+          allies: { gunsmith: { level: 1, notice: 0, defeats: 0, retryAt: 0, base: 2_500 }, sharpshooter: { level: 2, notice: 0, defeats: 0, retryAt: 0, base: 400 } },
+        },
+      },
+    }
+    const { state } = deserializeSave(v3, 2, createRng(1))
+    expect(state.run.dollars.toNumber()).toBe(123)
+    expect(state.run.stats).toMatchObject({ kills: 700, clicks: 700, crits: 20 })
+    expect(state.run.bandit).toEqual({ level: 9, firstNameIndex: 2, nicknameIndex: 3 })
+    expect(state.run.buffs).toMatchObject({ wanted: 20, elixir: 900 })
+    expect(state.permanent.stats).toMatchObject({ kills: 20_000, clicks: 20_000, crits: 900 })
+    expect(state.permanent.achievements['kills-2500']).toBe(5)
+    // 1 000 sur 4 000 avant, donc un quart des 15 000 maintenant.
+    expect(state.permanent.allies.gunsmith).toMatchObject({ level: 1, base: 20_000 - 3_750 })
+    expect(state.permanent.allies.sharpshooter).toMatchObject({ level: 2, base: 400 })
   })
 
   it('refuse une sauvegarde plus récente que le jeu', () => {

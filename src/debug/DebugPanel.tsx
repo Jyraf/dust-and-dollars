@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ALLIES } from '../content/allies'
 import { EVENTS, type EventId } from '../content/events'
-import { bountyMultiplier, clickDamage, critChance } from '../core/formulas/combat'
+import { bountyFor, bountyMultiplier, critChance, shotProduction } from '../core/formulas/combat'
 import {
   achievementMultiplier,
   bossReactionBonus,
@@ -91,7 +91,7 @@ function Modifiers() {
   const mult = (value: number) => `×${value < 1000 ? value.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : formatNumber(value)}`
   const rows: [string, string][] = [
     ['banditLevel', String(game.run.bandit.level)],
-    ['damage', formatNumber(clickDamage(game))],
+    ['shot', `${formatNumber(bountyFor(game).add(shotProduction(game)))} $`],
     ['crit', `${(critChance(game) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`],
     ['bounty', mult(bountyMultiplier(game).toNumber())],
     ['production', mult(productionMultiplier(game))],

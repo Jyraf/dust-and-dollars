@@ -4,7 +4,7 @@ import { EQUIPMENT } from '../../content/equipment'
 import { PRESTIGE_NODES } from '../../content/prestigeNodes'
 import { FIRST_TOWN_NAME } from '../../content/towns'
 import { BACKUP } from '../engine/backup'
-import { banditLevelForDamage, spawnBandit } from '../formulas/combat'
+import { banditLevelForFame, spawnBandit } from '../formulas/combat'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { GameState, Layer1State, PermanentState, RunState } from './types'
@@ -14,9 +14,9 @@ export function createRunState(now: number, rng: Rng): RunState {
     dollars: new Decimal(0),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
     equipment: Object.fromEntries(EQUIPMENT.map((e) => [e.id, 0])),
-    buffs: { goldRush: 0, elixir: 0, triggerHappy: 0, wanted: 0 },
+    buffs: { goldRush: 0, coffee: 0, elixir: 0, triggerHappy: 0, wanted: 0 },
     rescued: {},
-    bandit: spawnBandit(banditLevelForDamage(new Decimal(1)), rng),
+    bandit: spawnBandit(banditLevelForFame(1), rng),
     stats: {
       earned: new Decimal(0),
       earnedFromClicks: new Decimal(0),

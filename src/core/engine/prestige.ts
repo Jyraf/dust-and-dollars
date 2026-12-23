@@ -1,6 +1,6 @@
 import { PRESTIGE_NODES_BY_ID } from '../../content/prestigeNodes'
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
-import { banditLevelForDamage, clickDamage, spawnBandit } from '../formulas/combat'
+import { banditLevel, spawnBandit } from '../formulas/combat'
 import { ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
 import { createRunState } from '../state/initialState'
@@ -36,9 +36,9 @@ export function generateTownName(rng: Rng, used: readonly string[]): string {
   return `${name} ${roman(n)}`
 }
 
-/** Place un bandit adapté aux dégâts actuels (les nœuds de dégâts comptent dès le premier tir). */
+/** Place un bandit adapté à la renommée actuelle (celle des nœuds compte dès le premier tir). */
 function withFreshBandit(state: GameState, rng: Rng): GameState {
-  return { ...state, run: { ...state.run, bandit: spawnBandit(banditLevelForDamage(clickDamage(state)), rng) } }
+  return { ...state, run: { ...state.run, bandit: spawnBandit(banditLevel(state), rng) } }
 }
 
 /**

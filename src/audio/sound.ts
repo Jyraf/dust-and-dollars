@@ -114,7 +114,7 @@ const bell = (f: number, gain: number, dur: number) => [1, 2.02, 2.76, 4.1].forE
 const SOUNDS = {
   shot: () => gunshot(0.15),
   crit: () => { gunshot(0.23); note(2700 * vary(0.2), { at: 0.03, dur: 0.34, gain: 0.07, to: 620, type: 'sine' }) },
-  kill: () => { noise(260, { at: 0.12, dur: 0.14, gain: 0.35, to: 80 }); note(988, { at: 0.06, dur: 0.07, gain: 0.05, type: 'square' }); note(1319, { at: 0.12, dur: 0.18, gain: 0.05, type: 'square' }) },
+  kill: () => { noise(260, { at: 0.12, dur: 0.12, gain: 0.16, to: 80 }); note(988, { at: 0.06, dur: 0.07, gain: 0.05, type: 'square' }); note(1319, { at: 0.12, dur: 0.18, gain: 0.05, type: 'square' }) },
   buy: () => { noise(2400, { dur: 0.05, gain: 0.2, type: 'bandpass' }); bell(1568, 0.12, 0.4); note(2093, { at: 0.07, dur: 0.35, gain: 0.08, type: 'sine' }) },
   equip: () => { [0, 0.07, 0.14].forEach((at, i) => noise(3200 + i * 500, { at, dur: 0.035, gain: 0.3, type: 'bandpass', q: 4 })); note(784, { at: 0.18, dur: 0.22, gain: 0.1 }) },
   coins: () => [1047, 1319, 1568, 2093].forEach((f, i) => note(f, { at: i * 0.055, dur: 0.2, gain: 0.06, type: 'square' })),
@@ -151,7 +151,7 @@ const SOUNDS = {
 export type SoundId = keyof typeof SOUNDS
 
 /** Délai minimal (ms) entre deux sons identiques : le tir rapide ne doit pas saturer. */
-const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 90, buy: 60, coins: 120, achievement: 700, whistle: 5000 }
+const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 220, buy: 60, coins: 120, achievement: 700, whistle: 5000 }
 /** Niveau général à 100 %, réglé pour que le son le plus fort ne sature pas. */
 const LOUDNESS = 2.4
 const last = new Map<SoundId, number>()

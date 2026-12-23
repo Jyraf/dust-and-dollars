@@ -16,15 +16,17 @@ export const BALANCE = {
   /** Paliers visuels d'un bâtiment dans la ville. */
   buildingVisualTiers: [1, 25, 50, 100, 200, 300, 400, 500],
 
-  /** Bandits : PV(L) = hpBase × hpGrowth^(L−1), prime(L) = bountyBase × bountyGrowth^(L−1). */
-  banditHpBase: 4,
-  banditHpGrowth: 1.6,
-  banditBountyBase: 4,
-  banditBountyGrowth: 2,
-  /** Niveau choisi : le plus haut tel que PV ≤ shotsPerKill × dégâts. */
-  banditShotsPerKill: 12,
+  /** Un tir = un bandit abattu : prime = base × renommée × bonus de prime (GDD §3). */
+  banditBounty: 1.5,
+  /** Niveau du bandit : 1 + floor(offset + log2(renommée)). Il change l'allure, pas la prime. */
+  banditLevelOffset: 2.34,
+  /** Chaque tir rapporte aussi cette part de la production par seconde… */
+  shotProductionShare: 0.01,
+  /** … dans la limite de ce nombre de tirs par seconde (autoclickers). */
+  shotProductionPerSecond: 10,
 
-  /** Coup critique. */
+  /** Coup critique : multiplie le gain du tir. */
+  critMultiplier: 10,
   baseCritChance: 0.02,
   critCap: 0.75,
 

@@ -16,8 +16,6 @@ export interface GameState {
 
 export interface BanditState {
   level: number
-  hp: Decimal
-  maxHp: Decimal
   /** Indices dans les listes de prénoms / surnoms. */
   firstNameIndex: number
   nicknameIndex: number

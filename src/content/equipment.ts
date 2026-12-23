@@ -3,7 +3,7 @@
  * Les valeurs sont des totaux au niveau atteint (pas des incréments). Le niveau 0 n'a aucun effet.
  */
 export type EquipmentEffect =
-  | { type: 'damageMult'; values: readonly number[] }
+  | { type: 'fameMult'; values: readonly number[] }
   | { type: 'critAdd'; values: readonly number[] }
   | { type: 'prodMult'; values: readonly number[] }
   | { type: 'eventFreqMult'; values: readonly number[] }
@@ -25,7 +25,7 @@ export const EQUIPMENT: readonly EquipmentSlotDef[] = [
   {
     id: 'hat',
     costs: [50, 1_500, 50_000, 2e6, 100e6],
-    effect: { type: 'damageMult', values: [1, 2, 3, 5, 8, 12] },
+    effect: { type: 'fameMult', values: [1, 2.8, 5, 11, 21, 40] },
     i18nKey: 'equipment.hat',
   },
   {
@@ -49,7 +49,7 @@ export const EQUIPMENT: readonly EquipmentSlotDef[] = [
   {
     id: 'revolver',
     costs: [2_000, 500_000, 30e6, 2.5e9, 300e9],
-    effect: { type: 'damageMult', values: [1, 4, 15, 60, 250, 1_000] },
+    effect: { type: 'fameMult', values: [1, 8, 55, 420, 3_400, 27_000] },
     i18nKey: 'equipment.revolver',
   },
   {

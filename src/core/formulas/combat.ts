@@ -3,33 +3,18 @@ import { BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { BanditState, GameState } from '../state/types'
-import { alwaysCrit, bountyModifier, critBonus, critCap, damageMultiplier } from './modifiers'
+import { totalProduction } from './buildings'
+import { alwaysCrit, bountyModifier, critBonus, critCap, fameMultiplier } from './modifiers'
 
-/** PV d'un bandit de niveau L : 4 × 1,6^(L−1). */
-export function banditHp(level: number): Decimal {
-  return Decimal.pow(BALANCE.banditHpGrowth, level - 1).mul(BALANCE.banditHpBase)
+/** Un tir abat toujours le bandit (GDD §3) : tout se joue sur la prime. */
+
+/** Niveau du bandit attiré par la renommée de Billy (Chapeau, Revolver, Armurier, nœuds) : +1 à chaque doublement. */
+export function banditLevelForFame(fame: number): number {
+  // L'epsilon absorbe les erreurs d'arrondi du logarithme aux doublements exacts.
+  return Math.max(1, 1 + Math.floor(BALANCE.banditLevelOffset + Math.log2(fame) + 1e-9))
 }
 
-/** Prime de base d'un bandit de niveau L : 4 × 2^(L−1). */
-export function banditBaseBounty(level: number): Decimal {
-  return Decimal.pow(BALANCE.banditBountyGrowth, level - 1).mul(BALANCE.banditBountyBase)
-}
-
-/** Plus haut niveau tel que PV(L) ≤ 12 × dégâts (minimum 1). */
-export function banditLevelForDamage(damage: Decimal): number {
-  const limit = damage.mul(BALANCE.banditShotsPerKill)
-  if (limit.lt(BALANCE.banditHpBase)) return 1
-  // Résolution directe par logarithme, puis correction des erreurs d'arrondi.
-  let level = Math.floor(limit.div(BALANCE.banditHpBase).log10() / Math.log10(BALANCE.banditHpGrowth)) + 1
-  while (level > 1 && banditHp(level).gt(limit)) level--
-  while (banditHp(level + 1).lte(limit)) level++
-  return Math.max(1, level)
-}
-
-/** Dégâts par clic : D = 1 × multiplicateurs (GDD §7). */
-export function clickDamage(state: GameState): Decimal {
-  return new Decimal(damageMultiplier(state))
-}
+export const banditLevel = (state: GameState): number => banditLevelForFame(fameMultiplier(state))
 
 /** Chance de coup critique : c = min(plafond, 2 % + bonus) (GDD §3.4). */
 export function critChance(state: GameState): number {
@@ -37,34 +22,43 @@ export function critChance(state: GameState): number {
   return Math.min(critCap(state), BALANCE.baseCritChance + critBonus(state))
 }
 
-/** Multiplicateur de prime, agrégé dans modifiers.ts. */
+/** Multiplicateur de prime, renommée comprise. */
 export function bountyMultiplier(state: GameState): Decimal {
-  return new Decimal(bountyModifier(state))
+  return new Decimal(fameMultiplier(state)).mul(bountyModifier(state))
 }
 
-export function bountyFor(state: GameState, level: number): Decimal {
-  return banditBaseBounty(level).mul(bountyMultiplier(state))
+/** Prime d'un bandit, sans critique ni part de production. */
+export function bountyFor(state: GameState): Decimal {
+  return bountyMultiplier(state).mul(BALANCE.banditBounty)
 }
 
-/**
- * Revenu moyen d'un clic (GDD §3.5) : R = prime(L) × [c + (1 − c) × min(1, D / PV(L))],
- * où L est le niveau choisi pour les dégâts D et c la chance de critique.
- */
+/** Part de la production ajoutée à chaque tir. Les bonus de prime ne la multiplient pas. */
+export function shotProduction(state: GameState): Decimal {
+  return totalProduction(state).mul(BALANCE.shotProductionShare)
+}
+
+/** Revenu moyen d'un tir : (prime + part de production) × [1 + c × (critique − 1)]. */
 export function expectedIncomePerClick(state: GameState): Decimal {
-  const damage = clickDamage(state)
-  const level = banditLevelForDamage(damage)
-  const crit = critChance(state)
-  const fraction = Math.min(1, damage.div(banditHp(level)).toNumber())
-  return bountyFor(state, level).mul(crit + (1 - crit) * fraction)
+  return bountyFor(state).add(shotProduction(state)).mul(1 + critChance(state) * (BALANCE.critMultiplier - 1))
 }
 
 export function spawnBandit(level: number, rng: Rng): BanditState {
-  const hp = banditHp(level)
   return {
     level,
-    hp,
-    maxHp: hp,
     firstNameIndex: Math.floor(rng() * BANDIT_FIRST_NAMES.length),
     nicknameIndex: Math.floor(rng() * BANDIT_NICKNAMES.length),
+  }
+}
+
+/** Compte les tirs qui ont droit à la part de production : `perSecond` au plus, avec une réserve d'une seconde. */
+export function createShotLimiter(perSecond: number = BALANCE.shotProductionPerSecond): (nowMs: number) => boolean {
+  let tokens = perSecond
+  let last = -Infinity
+  return (nowMs) => {
+    tokens = Math.min(perSecond, tokens + Math.max(0, (nowMs - last) / 1000) * perSecond)
+    last = nowMs
+    if (tokens < 1) return false
+    tokens--
+    return true
   }
 }

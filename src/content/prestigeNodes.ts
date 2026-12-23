@@ -6,7 +6,7 @@ export type NodeEffectType =
   // Multiplicateurs : valeur^niveau.
   | 'prodMult'
   | 'bountyMult'
-  | 'damageMult'
+  | 'fameMult'
   | 'costMult'
   | 'eventFreqMult'
   | 'eventDurationMult'
@@ -48,12 +48,12 @@ export const PRESTIGE_NODES: readonly PrestigeNodeDef[] = [
   { id: 'E4', branch: 'economy', parent: 'E3', maxLevel: 3, cost: 300, growth: 4, effects: [{ type: 'prodMult', value: 1.5 }], sprite: 'building.ranch.1' },
   { id: 'E5', branch: 'economy', parent: 'E4', maxLevel: 1, cost: 2_000, growth: 1, effects: [{ type: 'prodMult', value: 2 }], sprite: 'building.bank.5' },
 
-  { id: 'G1', branch: 'trigger', parent: 'R0', maxLevel: 20, cost: 3, growth: 2.2, effects: [{ type: 'damageMult', value: 1.25 }], sprite: 'icon.revolver.1' },
+  { id: 'G1', branch: 'trigger', parent: 'R0', maxLevel: 20, cost: 3, growth: 2.2, effects: [{ type: 'fameMult', value: 1.4 }], sprite: 'icon.revolver.1' },
   { id: 'G2', branch: 'trigger', parent: 'G1', maxLevel: 5, cost: 25, growth: 3, effects: [{ type: 'critAdd', value: 0.01 }], sprite: 'icon.scarf.2' },
-  { id: 'G3', branch: 'trigger', parent: 'G2', maxLevel: 5, cost: 40, growth: 3.5, effects: [{ type: 'damageMult', value: 2 }], sprite: 'icon.revolver.3' },
-  { id: 'G4', branch: 'trigger', parent: 'G3', maxLevel: 3, cost: 400, growth: 5, effects: [{ type: 'damageMult', value: 1.5 }], sprite: 'icon.belt.3' },
+  { id: 'G3', branch: 'trigger', parent: 'G2', maxLevel: 5, cost: 40, growth: 3.5, effects: [{ type: 'fameMult', value: 2.8 }], sprite: 'icon.revolver.3' },
+  { id: 'G4', branch: 'trigger', parent: 'G3', maxLevel: 3, cost: 400, growth: 5, effects: [{ type: 'fameMult', value: 1.8 }], sprite: 'icon.belt.3' },
   { id: 'G5', branch: 'trigger', parent: 'G4', maxLevel: 1, cost: 3_000, growth: 1, effects: [{ type: 'critAdd', value: 0.1 }, { type: 'critCapAdd', value: 0.1 }], sprite: 'icon.revolver.5' },
-  { id: 'G6', branch: 'trigger', parent: 'G5', maxLevel: 1, cost: 50_000, growth: 1, effects: [{ type: 'damageMult', value: 3 }], sprite: 'icon.hat.5' },
+  { id: 'G6', branch: 'trigger', parent: 'G5', maxLevel: 1, cost: 50_000, growth: 1, effects: [{ type: 'fameMult', value: 5 }], sprite: 'icon.hat.5' },
 
   { id: 'P1', branch: 'bounties', parent: 'R0', maxLevel: 20, cost: 4, growth: 2.2, effects: [{ type: 'bountyMult', value: 1.25 }], sprite: 'event.wantedPoster' },
   { id: 'P2', branch: 'bounties', parent: 'P1', maxLevel: 3, cost: 100, growth: 5, effects: [{ type: 'bountyMult', value: 1.5 }], sprite: 'event.whisky' },

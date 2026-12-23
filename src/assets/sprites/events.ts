@@ -47,6 +47,16 @@ export const EVENT_ART: Record<string, () => Canvas> = {
       return Math.hypot((x - 13.5) / 12.5, (y - 11) / 9) <= 0.9 + 0.1 * Math.sin(a * 5 + 1)
     }, 'gold', { shade: 3 }).stamp(5, 4, ['....ww..........', '..www....dd.....', '.ww.....dm......', '.w.......d...l..', '......ll.....ll.', '..dd.lwl.....l..', '...d..l...dd....', '..........md....', '.l..dd.....d....', '..l..d.ll.......', '........l...d...'], keys('gold', { w: '#fff8dc' })),
   'event.elixir': () => bottle('glass', ['...rr...', '...rr...', '.rrrrrr.', '...rr...', '...rr...']),
+  /** Cafetière émaillée, avec sa vapeur (28 × 32). */
+  'event.coffee': () => {
+    const s = new Sheet(28, 32)
+    // Anse et bec d'abord : le ventre passe devant.
+    s.limb([[19, 14], [25, 15], [25, 23], [20, 26]], 1.1, 'black', { shade: 1 }).limb([[8, 22], [4, 17], [2, 13]], 1.5, 'blue', { shade: 1 })
+    s.spans([[12, 9, 18], [15, 8, 19], [29, 5, 22]], 'blue', { shade: 3 }).spans([[9, 9, 18], [11, 8, 19]], 'steel', { shade: 1 }).spans([[6, 12, 15], [8, 12, 15]], 'black', { shade: 1 })
+    for (const [x, y] of [[10, 16], [15, 18], [8, 21], [18, 22], [12, 23], [15, 26], [8, 27], [19, 27]]) s.px(x, y, tone('white', 0))
+    for (const [x, y] of [[4, 9], [3, 8], [3, 7], [4, 6], [5, 5], [5, 4], [4, 3], [8, 5], [7, 4], [7, 3], [8, 2]]) s.px(x, y, tone('white', 0))
+    return s
+  },
   'event.whisky': () => bottle('amber', ['k.k.k.k.', 'k.k.k.k.', '.k.k.k..', '........', '.kkkkkk.']),
   'event.wantedPoster': () => poster(26, 30),
   'fx.tumbleweed': () => {

@@ -13,7 +13,7 @@
 4. Bâtiments
 5. Équipement de Dusty Billy
 6. Alliés
-7. Formules de synthèse (production, dégâts, prime)
+7. Formules de synthèse (production, tir, prime)
 8. Succès et statistiques
 9. Événements aléatoires, tumbleweed et duel
 10. Prestige : « Fonder une nouvelle ville »
@@ -62,36 +62,32 @@ Boucle très longue (jours, semaines) : compléter l'arbre de prestige, les succ
 ### 3.1 Principe
 
 - **Toute la scène de gauche est la zone de clic** : pas besoin de viser le bandit, surtout au téléphone. Seuls les boutons et les événements gardent leur propre action.
-- Le bandit a une **barre de vie**. Chaque clic inflige **D** dégâts.
-- Chaque clic a une probabilité **c** d'être un **coup critique** : le bandit meurt immédiatement (one-shot), quels que soient ses PV restants.
-- À sa mort : billets qui tombent du corps, nombre qui s'envole (« +1 250 $ »), nouveau bandit après 0,25 s.
-- Les dégâts en excès sont perdus (pas de report sur le bandit suivant).
+- **Un tir = un bandit abattu.** Pas de barre de vie : chaque clic paie.
+- Gain du tir : `(prime + 1 % de la production par seconde) × 10 si critique`.
+- Le bandit suivant est déjà en place : on peut enchaîner sans attendre.
 
-### 3.2 Niveau du bandit (proposition)
+### 3.2 Prime, renommée et part de production
 
-Pour que la prime ne dépende **que** des stats du cowboy, le bandit affronté est choisi **par les dégâts** de Dusty Billy :
+- **Prime** : `1,5 $ × renommée × bonus de prime`.
+- **Renommée** : Chapeau × Revolver × Armurier × nœuds de la branche Gâchette. À l'écran, elle s'affiche « Prime des bandits ×N ».
+- **Niveau du bandit** : `L = max(1, 1 + floor(2,34 + log2(renommée)))`, soit un niveau de plus à chaque doublement. Il change l'allure et le type du bandit, pas la prime.
+- **Part de production** : chaque tir rapporte aussi 1 % de la production par seconde. Le clic grandit donc avec la ville et reste utile en fin de partie.
+  - Les bonus de prime (arbre, avis de recherche, mur) ne la multiplient pas ; les bonus de production et le critique, si.
+  - Elle compte pour **10 tirs par seconde au plus**, pour qu'un autoclicker ne fausse pas le classement. Au-delà, un tir rapporte seulement la prime.
 
-- Le **niveau** L du bandit est le plus haut niveau tel que `PV(L) ≤ 12 × D` (minimum 1).
-  Un bandit fraîchement « atteint » demande donc environ 12 tirs normaux ; plus on progresse entre deux niveaux, plus il tombe vite (jusqu'à environ 7 tirs).
-- `PV(L) = 4 × 1,6^(L−1)`
-- `PrimeDeBase(L) = 4 × 2^(L−1)`
-
-La prime croît plus vite que les PV : chaque gain de dégâts augmente le revenu par clic **plus que proportionnellement**. Le joueur qui investit dans l'équipement garde un clic utile ; celui qui l'ignore reste bloqué sur des bandits de bas niveau dont la prime devient anecdotique face aux bâtiments. C'est voulu.
-
-**Revenu attendu par clic** (utilisé par la simulation) :
-`R = M_prime × PrimeDeBase(L) × [ c + (1 − c) × min(1, D / PV(L)) ]`
+**Revenu moyen d'un tir** (utilisé par la simulation) : `R = (prime + 0,01 × production/s) × (1 + 9c)`
 
 ### 3.3 Les 5 types de bandits
 
 Les types sont des tranches de niveau (apparence, nom, description). Au-delà du niveau 25, le Pilleur de banques gagne des étoiles « Wanted ★n » (n = L − 24) : progression infinie sans nouveau contenu.
 
-| Type | Niveaux | Dégâts pour l'atteindre | PV (début de tranche) | Prime de base (début) | Description |
-|---|---|---|---|---|---|
-| Voleur de poules | 1–6 | 1 | 4 | 4 $ | « Plumé avant même d'avoir plumé. » |
-| Détrousseur de diligences | 7–12 | ≈ 6 | 67 | 256 $ | « Attaque les diligences. Surtout celles qui sont garées. » |
-| Voleur de bétail | 13–18 | ≈ 94 | 1 126 | 16 384 $ | « Il jure que la vache l'a suivi toute seule. » |
-| Attaqueur de trains | 19–24 | ≈ 1 600 | ≈ 18 900 | ≈ 1 million $ | « A raté trois trains. Littéralement. » |
-| Pilleur de banques | 25+ | ≈ 26 000 | ≈ 317 000 | ≈ 67 millions $ | « Spécialiste du hold-up et du hold-down. » |
+| Type | Niveaux | Renommée pour l'atteindre | Prime (début de tranche, sans bonus) | Description |
+|---|---|---|---|---|
+| Voleur de poules | 1–6 | 1 | 1,5 $ | « Plumé avant même d'avoir plumé. » |
+| Détrousseur de diligences | 7–12 | ≈ 13 | ≈ 19 $ | « Attaque les diligences. Surtout celles qui sont garées. » |
+| Voleur de bétail | 13–18 | ≈ 810 | ≈ 1 200 $ | « Il jure que la vache l'a suivi toute seule. » |
+| Attaqueur de trains | 19–24 | ≈ 52 000 | ≈ 78 000 $ | « A raté trois trains. Littéralement. » |
+| Pilleur de banques | 25+ | ≈ 3,3 millions | ≈ 5 millions $ | « Spécialiste du hold-up et du hold-down. » |
 
 *(Les chiffres « début de tranche » sont arrondis ; la vérité est dans les formules.)*
 
@@ -100,7 +96,8 @@ Chaque bandit reçoit un **nom généré** : prénom + surnom tirés de listes p
 ### 3.4 Coup critique
 
 `c = min(cap, 2 % + Foulard + Santiags + Tireuse d'élite + arbre de prestige)`, cap = **75 %** (85 % avec le nœud G5).
-Feedback : flash blanc, texte « CRITIQUE ! » ou une variante comique tirée au sort (« En plein dans le chapeau ! »), léger tremblement de la zone.
+Un critique **multiplie le gain du tir par 10**.
+Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! » ou une variante comique tirée au sort (« En plein dans le chapeau ! »), un cri par seconde au plus.
 
 ### 3.5 Cadence de clic
 
@@ -162,17 +159,16 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 - **Déblocage** (proposition, comme les bâtiments) : un emplacement apparaît en silhouette « ??? » à 33 % du coût de son niveau 1 (dollars gagnés dans la ville), et est révélé à 100 %. En début de partie, le Chapeau et le Foulard sont visibles presque tout de suite, le Pantalon vers 330 000 $ gagnés.
 - **Niveau 0** : chaque emplacement a un nom comique sans effet (Tête nue, Cou nu, Chemise sale, Rien qui tienne, Les poings, Pantalon troué, Pieds nus, À pied).
 - Le Cheval agit sur les gains hors-ligne (section 11).
-- Une hausse des dégâts s'applique au bandit suivant : le bandit en cours garde son niveau.
 
-### 5.1 Chapeau — dégâts ×, pas cher
+### 5.1 Chapeau — prime ×, pas cher
 
-| Niv. | Nom | Coût | Dégâts |
+| Niv. | Nom | Coût | Prime |
 |---|---|---|---|
-| 1 | Chapeau de paille troué | 50 | ×2 |
-| 2 | Feutre cabossé | 1 500 | ×3 |
-| 3 | Chapeau de cow-boy | 50 000 | ×5 |
-| 4 | Stetson noir | 2 millions | ×8 |
-| 5 | Stetson en or | 100 millions | ×12 |
+| 1 | Chapeau de paille troué | 50 | ×2,8 |
+| 2 | Feutre cabossé | 1 500 | ×5 |
+| 3 | Chapeau de cow-boy | 50 000 | ×11 |
+| 4 | Stetson noir | 2 millions | ×21 |
+| 5 | Stetson en or | 100 millions | ×40 |
 
 ### 5.2 Foulard — critique +, pas cher
 
@@ -204,15 +200,15 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 | 4 | Ceinture à boucle d'argent | 50 milliards | ×1,75 |
 | 5 | Ceinture de champion de rodéo | 10 billions | ×2 |
 
-### 5.5 Revolver — dégâts ×, cher
+### 5.5 Revolver — prime ×, cher
 
-| Niv. | Nom | Coût | Dégâts |
+| Niv. | Nom | Coût | Prime |
 |---|---|---|---|
-| 1 | Pistolet à bouchon | 2 000 | ×4 |
-| 2 | Derringer rouillé | 500 000 | ×15 |
-| 3 | Colt de l'armée | 30 millions | ×60 |
-| 4 | Colt à crosse de nacre | 2,5 milliards | ×250 |
-| 5 | « La Persuasion », revolver en or | 300 milliards | ×1 000 |
+| 1 | Pistolet à bouchon | 2 000 | ×8 |
+| 2 | Derringer rouillé | 500 000 | ×55 |
+| 3 | Colt de l'armée | 30 millions | ×420 |
+| 4 | Colt à crosse de nacre | 2,5 milliards | ×3 400 |
+| 5 | « La Persuasion », revolver en or | 300 milliards | ×27 000 |
 
 ### 5.6 Pantalon — production globale ×, cher
 
@@ -275,7 +271,7 @@ Ravisseurs : pour le 1ᵉʳ enlèvement, chaque allié a un ravisseur écrit à 
 | Allié | Condition | Seuils |
 |---|---|---|
 | Allié de bâtiment | posséder N exemplaires de son bâtiment en même temps, dans la ville actuelle | 40 · 60 · 80 · 100 · 125 |
-| L'Armurier | bandits abattus depuis le dernier sauvetage | 2 500 · 4 000 · 7 000 · 12 000 · 20 000 |
+| L'Armurier | bandits abattus depuis le dernier sauvetage | 12 500 · 15 000 · 22 500 · 35 000 · 50 000 |
 | La Tireuse d'élite | coups critiques depuis le dernier sauvetage | 500 · 1 500 · 4 000 · 8 000 · 15 000 |
 | Le Maire | bâtiments possédés en même temps, dans la ville actuelle | 250 · 500 · 800 · 1 200 · 2 000 |
 | Le Chasseur de primes | chefs de gang battus en duel depuis le dernier sauvetage | 2 · 3 · 4 · 5 · 6 |
@@ -313,7 +309,7 @@ Chaque niveau est plus dur que le précédent, mais le prestige accélère les v
 
 | Allié | Effet (niv. 1 → 5) |
 |---|---|
-| **L'Armurier** — « Smith & Fils (surtout Fils) » | dégâts ×1,5 / ×2 / ×3 / ×4 / ×6 |
+| **L'Armurier** — « Smith & Fils (surtout Fils) » | prime ×1,8 / ×2,8 / ×5 / ×8 / ×14 |
 | **La Tireuse d'élite** — « Calamity Jeanne » | critique +2 / +4 / +6 / +8 / +10 % |
 | **Le Maire** — « Honoré Pot-de-Vin » | production ×1,25 / ×1,5 / ×2 / ×3 / ×5 |
 | **Le Chasseur de primes** — « Le Muet (qui parle beaucoup) » | prime ×1,5 / ×2 / ×3 / ×5 / ×8 |
@@ -340,9 +336,9 @@ P = Σ_i [ baseProd_i × n_i × multPaliers(n_i) × multAllié_i ]
     × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × MurComplet
 ```
 
-**Dégâts par clic**
+**Renommée**
 ```
-D = 1 × Chapeau × Revolver × Armurier × Π(nœuds dégâts) × Π(buffs dégâts)
+F = 1 × Chapeau × Revolver × Armurier × Π(nœuds renommée)
 ```
 
 **Chance de critique**
@@ -381,7 +377,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 
 | Catégorie | Seuils | Nombre | Notes |
 |---|---|---|---|
-| Bandits tués (total) | 1, 100, 1 000, 2 500, 10 000, 100 000, 1 million | 7 | |
+| Bandits tués (total) | 1, 250, 5 000, 15 000, 50 000, 250 000, 2,5 millions | 7 | |
 | Coups critiques | 10, 100, 500, 10 000, 100 000 | 5 | |
 | Clics | 100, 1 000, 10 000, 100 000, 1 million | 5 | |
 | Possession par bâtiment | 1, 10, 40, 100, 200 × 10 bâtiments | 50 | |
@@ -403,7 +399,7 @@ Deux colonnes : **cette ville** et **depuis le début**.
 
 - Dollars gagnés (clic / production / événements, et total)
 - Dollars dépensés
-- Clics, bandits tués, coups critiques (et taux réel), niveau max de bandit atteint
+- Bandits tués (autant que de tirs), coups critiques (et taux réel), niveau max de bandit atteint
 - Prime record (meilleur kill)
 - Bâtiments achetés
 - Événements attrapés, tumbleweeds attrapés
@@ -425,18 +421,19 @@ Deux colonnes : **cette ville** et **depuis le début**.
 - Les événements ne se produisent pas hors-ligne.
 - **Onglet masqué** (proposition) : les délais courent, mais rien n'apparaît ni n'expire ; un événement prêt attend le retour du joueur. Pendant un duel, tout est en pause.
 - Les délais ne sont pas sauvegardés : ils repartent au rechargement de la page. Les bonus actifs, eux, sont sauvegardés.
-- **Gains en dollars** (diligence, virevoltant, duel) (proposition) : calculés **sans les bonus temporaires**, sinon une diligence pendant une Ruée vers l'or × Élixir vaudrait 14 fois plus.
+- **Gains en dollars** (diligence, virevoltant, duel) (proposition) : calculés **sans les bonus temporaires**, sinon une diligence pendant une Ruée vers l'or × Café × Élixir vaudrait 56 fois plus.
 - « Gâchette folle » passe outre le plafond de critique.
 
 ### 9.2 Liste (tous positifs)
 
 | Événement | Poids | Effet |
 |---|---|---|
-| **Diligence dorée** (traverse l'écran) | 30 | Gain immédiat = `max(4 min de production, 30 primes du bandit courant)` |
-| **Pépite géante** | 25 | « Ruée vers l'or » : production ×7 pendant 77 s |
-| **Élixir du Dr Miracle** | 15 | « Ça guérit tout, même la pauvreté » : production ×2 pendant 5 min |
+| **Diligence dorée** (traverse l'écran) | 30 | Gain immédiat = `max(4 min de production, 300 primes)` |
+| **Pépite géante** | 20 | « Ruée vers l'or » : production ×7 pendant 77 s |
+| **Café du cow-boy** (cafetière émaillée) | 10 | « Plus personne ne dort ! » : production ×4 pendant 2 min |
+| **Élixir du Dr Miracle** | 10 | « Ça guérit tout, même la pauvreté » : production ×2 pendant 5 min |
 | **Gâchette folle** (bouteille de whisky) | 10 | 100 % de critiques pendant 15 s |
-| **Avis de recherche** | 10 | Les 10 prochains bandits rapportent ×25 |
+| **Avis de recherche** | 10 | Les 50 prochains bandits rapportent ×25 |
 | **Chef de gang** | 10 | Propose un duel (9.4) |
 
 Les poids sont définis en données. Une petite fiche affiche chaque bonus actif sous le compteur de $ : compte à rebours et barre qui se vide (rouge les 5 dernières secondes ; elle se remplit si on reprend le même bonus).
@@ -444,7 +441,7 @@ Les poids sont définis en données. Une petite fiche affiche chaque bonus actif
 ### 9.3 Tumbleweed
 
 - Traverse la scène de gauche à droite toutes les **60 à 180 s** (indépendant de la ceinture), en roulant et rebondissant.
-- Cliquable : gain = `max(15 s de production, 3 primes)`, avec un « +X $ » et un petit nuage de poussière.
+- Cliquable : gain = `max(15 s de production, 30 primes)`, avec un « +X $ » et un petit nuage de poussière.
 - Non cliqué : purement décoratif.
 
 ### 9.4 Duel
@@ -456,7 +453,7 @@ Les poids sont définis en données. Une petite fiche affiche chaque bonus actif
 5. Temps de réaction du chef :
    `R = max(300 ms, 600 ms − 20 ms × duelsGagnés) + 25 ms × niveau(P3)`
 6. **Clic avant le signal** : défaite immédiate (« Trop pressé, cow-boy ! »).
-7. **Victoire** : gain = `max(15 min de production, 200 primes du bandit courant) × 1,5^niveau(P3)`. Le temps de réaction du joueur est affiché.
+7. **Victoire** : gain = `max(15 min de production, 2 000 primes) × 1,5^niveau(P3)`. Le temps de réaction du joueur est affiché.
 8. **Défaite** : aucune pénalité, le bonus est perdu, petite phrase comique.
 9. **Treize chefs, cinq allures** (dessins 72 × 92), chaque chef ayant ses couleurs et son nom fixe : le Balafré, hors-la-loi borgne (Black Bart, Cole, Sancho) ; le Trappeur, colosse en manteau de bison (Vern, Gros Jim) ; la Veuve, en cache-poussière et colts dorés (Mad Maggie, Big Bertha, Dirty Dora, Calico Kate) ; le Colonel, déserteur de la cavalerie (Colonel Nick, Colonel Custard) ; le Prêcheur, bible et colt (Frère Joe, Pâle Sam). L'allure ne change pas la difficulté (`src/content/bosses.ts`).
 10. Précisions (étape 5) : `duelsGagnés` ne compte ici que les chefs de gang, pas les sauvetages. Les clics sont ignorés pendant la première demi-seconde, pour qu'un double-clic sur « Accepter » ne fasse pas perdre. Refuser ne compte pas comme un événement attrapé.
@@ -576,11 +573,11 @@ Génération : `préfixe + suffixe`, sans doublon dans l'historique (retirage, p
 Racine unique, puis 4 branches. Coûts en lingots d'or.
 
 - Un nœud peut avoir **plusieurs niveaux** (`niveauMax`). Coût du niveau n : `coûtNiv1 × croissance^(n−1)`, arrondi à l'entier.
-- Les effets se cumulent par niveau : les multiplicateurs se **multiplient** (G1 niveau 4 = dégâts ×1,25⁴ ≈ ×2,4), les ajouts s'**additionnent**.
-- Les nœuds de dégâts et de prime sont volontairement plus faibles que ceux de production : comme la prime d'un bandit croît plus vite que ses PV (3.2), chaque gain de dégâts rapporte plus que proportionnellement. En simulation, des nœuds de dégâts trop forts faisaient exploser le clic et tomber les villes à moins de 20 min.
+- Les effets se cumulent par niveau : les multiplicateurs se **multiplient** (G1 niveau 4 = prime ×1,4⁴ ≈ ×3,8), les ajouts s'**additionnent**.
+- Les nœuds de renommée et de prime restent mesurés : en simulation, des nœuds trop forts faisaient exploser le clic et tomber les villes à moins de 20 min.
 - Un nœud s'achète dès que son parent a **au moins 1 niveau**, à tout moment (pas seulement juste après une fondation).
 - Les achats sont définitifs : pas de remboursement (proposition).
-- Q5 allonge aussi l'avis de recherche (15 bandits au lieu de 10), mais pas les virevoltants. P3 et Q3 s'ajoutent après les limites de temps de réaction des duels.
+- Q5 allonge aussi l'avis de recherche (75 bandits au lieu de 50), mais pas les virevoltants. P3 et Q3 s'ajoutent après les limites de temps de réaction des duels.
 
 | ID | Nom | Effet par niveau | Niv. max | Coût niv. 1 | Croissance | Effet au max | Parent |
 |---|---|---|---|---|---|---|---|
@@ -592,12 +589,12 @@ Racine unique, puis 4 branches. Coûts en lingots d'or.
 | E4 | Grenier à blé | production ×1,5 | 3 | 300 | ×4 | ×3,4 | E3 |
 | E5 | Capitale du Far West | production ×2 | 1 | 2 000 | — | ×2 | E4 |
 | **Gâchette** | | | | | | | |
-| G1 | Poudre de qualité | dégâts ×1,25 | 20 | 3 | ×2,2 | ×86,7 | R0 |
+| G1 | Poudre de qualité | prime ×1,4 | 20 | 3 | ×2,2 | ×837 | R0 |
 | G2 | Œil de lynx | critique +1 % | 5 | 25 | ×3 | +5 % | G1 |
-| G3 | Balles en argent | dégâts ×2 | 5 | 40 | ×3,5 | ×32 | G2 |
-| G4 | Stand de tir | dégâts ×1,5 | 3 | 400 | ×5 | ×3,4 | G3 |
+| G3 | Balles en argent | prime ×2,8 | 5 | 40 | ×3,5 | ×172 | G2 |
+| G4 | Stand de tir | prime ×1,8 | 3 | 400 | ×5 | ×5,8 | G3 |
 | G5 | Main la plus rapide de l'Ouest | critique +10 %, plafond porté à 85 % | 1 | 3 000 | — | | G4 |
-| G6 | Légende vivante | dégâts ×3 | 1 | 50 000 | — | ×3 | G5 |
+| G6 | Légende vivante | prime ×5 | 1 | 50 000 | — | ×5 | G5 |
 | **Primes** | | | | | | | |
 | P1 | Affiches « Wanted » | prime ×1,25 | 20 | 4 | ×2,2 | ×86,7 | R0 |
 | P2 | Réputation sulfureuse | prime ×1,5 | 3 | 100 | ×5 | ×3,4 | P1 |
@@ -868,7 +865,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 ┌─────────────────────────────────────────────┬─────────────────┐
 │ LA RUE (fluide)                             │ BOUTIQUE 29 %   │
 │ ┌ Ville ─────┐   train       ┌ Bandit ────┐ │ Bât|Équip|Alliés│
-│ │ 12,5 M $   │  ══════════   │ ▓▓▓▓░░ PV  │ │  ×1 ×10 ×100 Max│
+│ │ 12,5 M $   │  ══════════   │ Prime 907 $  │ │  ×1 ×10 ×100 Max│
 │ └────────────┘    mine d'or  └────────────┘ │  liste d'achats │
 │ MAGASIN  BANQUE   SALOON   RANCH RELAIS     │                 │
 │          (alliés devant)            SHÉRIF  │                 │
@@ -1077,7 +1074,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 
 | # | Sujet | Décision | Statut |
 |---|---|---|---|
-| D1 | Choix du bandit | Niveau automatique selon les dégâts (`PV ≤ 12 × D`), 5 types par tranches, étoiles au-delà | Validée |
+| D1 | Choix du bandit | Un tir abat toujours le bandit ; son niveau suit la renommée, 5 types par tranches, étoiles au-delà | Validée (revue en v1.12) |
 | D2 | Rôle des lingots | **Monnaie pure** : obtenus seulement en fondant une ville, aucun bonus passif, dépensés dans l'arbre d'améliorations permanentes | Validée (corrigée en v0.3) |
 | D3 | Formule des lingots | `floor(10 × (L / (2 × 10^13))^0,4)` sur les dollars gagnés au total | Validée (seuil revu en v0.5 et v0.14) |
 | D4 | Taux hors-ligne | 50 % de base, jusqu'à 100 % avec le cheval | Validée |
@@ -1085,7 +1082,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | D6 | Revente de bâtiments | Non | Validée |
 | D7 | Cadence de clic | **Aucune limite** pour l'instant (jeu entre amis) | Validée (alternative retenue) |
 | D8 | Échelle longue | Info-bulle « = 10^12 » pour lever l'ambiguïté billion/billiard | Validée |
-| D9 | Duel | Gain = max(15 min de production, 200 primes), chef de 600 ms à 300 ms ; équilibrage laissé à la simulation | Validée (revue en v0.14) |
+| D9 | Duel | Gain = max(15 min de production, 2 000 primes), chef de 600 ms à 300 ms ; équilibrage laissé à la simulation | Validée (revue en v0.14) |
 | D10 | Fin de contenu | Après ≈ 15 villes, la progression ralentit : c'est l'emplacement de la 2ᵉ couche (proposition en 10.7) | Validée |
 | D11 | Monnaie de prestige | **Lingots d'or** (à la place des pesos) | Validée |
 | D12 | Alliés | **Otages** : jamais achetés, chaque niveau se gagne par un duel de sauvetage ; niveaux **permanents** ; enlèvements à des seuils fixes (6.3) | Validée (v0.4, remplace le déblocage par succès et l'achat en dollars du brief initial) |
@@ -1141,3 +1138,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.10.1** : on tire en cliquant n'importe où dans la scène (3.1). |
 | 2026-12-22 | **v1.11** : thème sombre au choix dans les Options (14.1). |
 | 2026-12-22 | **v1.11.1** : plus de bande de sable au milieu du ciel dans les fenêtres étroites et hautes. |
+| 2026-12-23 | **v1.12** : un tir = un bandit. Plus de barre de vie ; les dégâts deviennent de la prime (3.2) ; critique ×10 ; chaque tir rapporte 1 % de la production par seconde, 10 tirs par seconde au plus. Avis de recherche porté à 50 bandits, seuils de l'Armurier et des succès « bandits » relevés. Sauvegardes v4 : bandits abattus recomptés sur les tirs déjà faits, succès gardés. Simulation : 10 villes en ≈ 46 h pour le joueur type (≈ 45 h avant), ≈ 35 h pour l’actif (≈ 38 h avant) ; nouvel événement « Café du cow-boy », production ×4 pendant 2 min (retour de joueur : ×7 trop court, ×2 trop long) ; en fin de 1ʳᵉ ville, le tir pèse ≈ 5 % (type) et ≈ 14 % (actif) du revenu, contre 1 % avant. |

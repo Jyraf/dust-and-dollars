@@ -25,7 +25,7 @@ import { SimEvents } from './events'
 import { spendIngots } from './spend'
 import { canRescue, resolveRescue } from '../src/core/engine/duels'
 import { checkAchievements } from '../src/core/engine/achievements'
-import { banditLevelForDamage, bountyFor, clickDamage, critChance, expectedIncomePerClick } from '../src/core/formulas/combat'
+import { banditLevel, critChance, expectedIncomePerClick } from '../src/core/formulas/combat'
 import { Decimal } from '../src/core/numbers/decimal'
 import { createRng } from '../src/core/rng'
 import { createInitialState } from '../src/core/state/initialState'
@@ -104,15 +104,12 @@ export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
  */
 function creditClicks(state: GameState, clicks: number): GameState {
   if (clicks <= 0) return state
-  const level = banditLevelForDamage(clickDamage(state))
+  const level = banditLevel(state)
   // L'avis de recherche ne vaut que pour quelques bandits : compté à part, bandit par bandit.
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
-  const bounty = bountyFor(plain, level)
-  const base = expectedIncomePerClick(plain).mul(clicks)
-  const kills = base.div(bounty).toNumber()
-  const boosted = Math.min(kills, wanted)
-  const amount = boosted > 0 ? base.add(bountyFor(state, level).sub(bounty).mul(boosted)) : base
+  const boosted = Math.min(clicks, wanted)
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted))
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -127,7 +124,7 @@ function creditClicks(state: GameState, clicks: number): GameState {
         earned: state.run.stats.earned.add(amount),
         earnedFromClicks: state.run.stats.earnedFromClicks.add(amount),
         clicks: state.run.stats.clicks + clicks,
-        kills: state.run.stats.kills + kills,
+        kills: state.run.stats.kills + clicks,
         crits: state.run.stats.crits + crits,
         msSinceLastClick: 0,
       },
@@ -138,7 +135,7 @@ function creditClicks(state: GameState, clicks: number): GameState {
         ...perm,
         totalEarned: perm.totalEarned.add(amount),
         clicks: perm.clicks + clicks,
-        kills: perm.kills + kills,
+        kills: perm.kills + clicks,
         crits: perm.crits + crits,
         maxBanditLevel: Math.max(perm.maxBanditLevel, level),
       },

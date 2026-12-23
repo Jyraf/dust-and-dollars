@@ -14,6 +14,7 @@ import {
   unlockDebug,
   updateSettings,
 } from '../core/engine/actions'
+import { createShotLimiter } from '../core/formulas/combat'
 import { checkKidnappings, kidnap, newlyReady, readyAllies } from '../core/engine/allies'
 import { BACKUP, postponeBackup } from '../core/engine/backup'
 import { resolveBossDuel, resolveRescue, type DuelOutcome } from '../core/engine/duels'
@@ -46,9 +47,7 @@ import { useUi } from './uiStore'
 /** Ce que l'interface a besoin de savoir après un tir, pour ses effets visuels. */
 export interface ShotFeedback {
   crit: boolean
-  killed: boolean
   bounty: Decimal
-  level: number
 }
 
 interface GameStore {
@@ -111,6 +110,8 @@ interface GameStore {
   resetAll: () => void
 }
 
+/** Au-delà de 10 tirs par seconde, un tir ne rapporte plus que la prime. */
+const countsForProduction = createShotLimiter()
 const rng = createRng((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0)
 
 /**
@@ -255,9 +256,9 @@ export const useGame = create<GameStore>((set, get) => ({
     }),
 
   shoot: () => {
-    const result = clickBandit(get().game, rng)
+    const result = clickBandit(get().game, rng, countsForProduction(performance.now()))
     set({ game: commit(result.state) })
-    return { crit: result.crit, killed: result.killed, bounty: result.bounty, level: result.level }
+    return { crit: result.crit, bounty: result.bounty }
   },
 
   buy: (buildingId) => set((s) => ({ game: commit(buyBuilding(s.game, buildingId, s.game.permanent.settings.buyMode)) })),

@@ -5,7 +5,7 @@ import { ALLIES, ALLIES_BY_ID, ALLY_MAX_LEVEL } from '../../content/allies'
 import { BUFFS, EVENTS, EVENT_TIMING } from '../../content/events'
 import { lookupForTest } from '../../i18n/lookup.testutil'
 import { totalProduction } from '../formulas/buildings'
-import { bountyFor, clickDamage, critChance } from '../formulas/combat'
+import { bountyFor, critChance } from '../formulas/combat'
 import { Decimal } from '../numbers/decimal'
 import { createRng } from '../rng'
 import { deserializeSave, serializeState } from '../save/serialize'
@@ -115,9 +115,9 @@ describe('effets des événements', () => {
     expect(state.permanent.stats.eventsCaught).toBe(1)
   })
 
-  it('le gain vaut au moins 30 primes en début de partie', () => {
+  it('le gain vaut au moins 300 primes en début de partie', () => {
     const { gain } = catchEvent(createInitialState(0, createRng(1)), 'goldenCoach')
-    expect(gain!.toNumber()).toBe(480) // bandit de niveau 3 : prime 16 $
+    expect(gain!.toNumber()).toBe(450) // 300 × 1,5 $
   })
 
   it('les bonus temporaires ne gonflent pas les gains d’événements', () => {
@@ -145,18 +145,33 @@ describe('effets des événements', () => {
     expect(jump.run.buffs.goldRush).toBe(0)
   })
 
+  it('Café : ×4 pendant 2 min, entre la Pépite et l’Élixir', () => {
+    const { state } = catchEvent(game(), 'coffee')
+    expect(state.run.buffs.coffee).toBe(120_000)
+    expect(totalProduction(state).toNumber()).toBeCloseTo(totalProduction(game()).toNumber() * 4)
+    expect(totalProduction(tick(state, 120_000)).toNumber()).toBeCloseTo(totalProduction(game()).toNumber())
+  })
+
+  it('une sauvegarde d’avant le café se charge avec le bonus à zéro', () => {
+    const raw = JSON.parse(JSON.stringify(serializeState(game(), 1)))
+    delete raw.state.run.buffs.coffee
+    const { state } = deserializeSave(raw, 2, createRng(1))
+    expect(state.run.buffs.coffee).toBe(0)
+    expect(totalProduction(state).toNumber()).toBeGreaterThan(0)
+  })
+
   it('Gâchette folle : 100 % de critiques malgré le plafond', () => {
     expect(critChance(catchEvent(game(), 'whisky').state)).toBe(1)
   })
 
-  it('Avis de recherche : ×25 pendant exactement 10 bandits', () => {
+  it('Avis de recherche : ×25 pendant exactement 50 bandits', () => {
     let state = catchEvent(game(), 'wantedPoster').state
-    for (let i = 0; i < 10; i++) {
-      const shot = clickBandit(state, () => 0) // toujours critique
-      expect(shot.bounty.toNumber()).toBe(400) // 16 $ × 25
+    for (let i = 0; i < 50; i++) {
+      const shot = clickBandit(state, () => 0.99, false)
+      expect(shot.bounty.toNumber()).toBe(37.5) // 1,5 $ × 25
       state = shot.state
     }
-    expect(clickBandit(state, () => 0).bounty.toNumber()).toBe(16)
+    expect(clickBandit(state, () => 0.99, false).bounty.toNumber()).toBe(1.5)
   })
 
   it('virevoltant : 15 s de production', () => {
@@ -345,15 +360,14 @@ describe('enlèvements et sauvetages', () => {
     expect(heatedReactionMs(310, 4)).toBe(280)
   })
 
-  it('alliés globaux : dégâts, critique, production et primes', () => {
+  it('alliés globaux : renommée, critique, production et primes', () => {
     const base = unarmed()
     const state = unarmed((s) => {
       for (const id of ['gunsmith', 'sharpshooter', 'mayor', 'bountyHunter']) s.permanent.allies[id].level = 5
     })
-    expect(clickDamage(state).toNumber()).toBe(6)
     expect(critChance(state)).toBeCloseTo(0.12)
     expect(totalProduction(state).toNumber()).toBeCloseTo(totalProduction(base).toNumber() * 5)
-    expect(bountyFor(state, 1).toNumber()).toBe(32)
+    expect(bountyFor(state).toNumber()).toBeCloseTo(1.5 * 14 * 8)
   })
 })
 
