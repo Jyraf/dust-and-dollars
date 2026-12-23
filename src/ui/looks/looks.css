@@ -1,0 +1,140 @@
+/* Styles de l'interface (GDD §14.1). Les classes ui-* sont posées par les composants, les textures par looks.ts. */
+:root:not([data-look='papier'])[data-look] {
+  .ui-side, .ui-frame, .ui-card, .ui-chip, .ui-danger, .ui-tip { border-radius: 0; }
+  .ui-side, .ui-frame, .ui-title, .ui-card, .ui-chip, .ui-tab, .ui-danger, .ui-tip { image-rendering: pixelated; }
+  .ui-side *, .ui-frame * { scrollbar-width: thin; scrollbar-color: var(--look-thumb) transparent; }
+  .ui-title h2 { flex: 1; text-align: center; font-size: 1.5rem; }
+  .ui-card { margin-bottom: 7px; transition-property: transform, filter; }
+  .ui-card.border-dashed { opacity: 1; }
+}
+
+/* Silhouettes claires sur les fonds sombres */
+:root:is([data-look='planches'], [data-look='cuir'], [data-look='velours'], [data-look='vapeur']) .ui-card.border-dashed .brightness-0 { filter: brightness(0) invert(0.85); }
+
+/* ------------------------------------------------ 1. Planches de saloon */
+:root[data-look='planches'] {
+  --look-thumb: #d9a565;
+  .ui-side, .ui-frame { background: var(--tx-wall); --color-ink: #f6e3bf; --color-accent: #ffc56e; --color-line: #d9a565; --color-surface: #7a4f2f; --color-shade: #8a5a36; --color-good: #b8dc8c; --color-alert: #ffa08c; --color-coin: #ffd75e; --color-highlight: #8a5f28; color: var(--color-ink); }
+  .ui-frame { border: 14px solid transparent; border-image: var(--fr-beam) 20 / 20px / 0 round; box-shadow: 0 8px 0 rgb(20 8 4 / 0.5); }
+  .ui-title { margin: 0 auto -2px; padding: 6px 28px; min-width: 60%; border: 0; background: var(--tx-plank); box-shadow: inset 0 0 0 2px #2e1a0f, inset 0 4px 0 #f3cd92, 0 4px 0 #1f110a; }
+  .ui-title h2, .ui-title button { color: #5a1f12; text-shadow: 0 2px 0 #f3cd92; }
+  .ui-tabs, .ui-menu { border-color: #1f110a; }
+  .ui-tab { background: var(--tx-dark); color: #e9cfa0; box-shadow: inset -2px 0 0 #1f110a; }
+  .ui-tab.bg-bar { background: var(--tx-plank); color: #5a1f12; font-weight: 700; box-shadow: inset 0 3px 0 #f3cd92; }
+  .ui-card, .ui-tip { background: var(--tx-plank); border: 2px solid transparent; border-image: var(--fr-plank) 10 / 10px / 0 round; padding: 9px 12px; box-shadow: 0 4px 0 rgb(20 8 4 / 0.55); --color-ink: #3b2010; --color-accent: #7a2c14; --color-good: #2f5c1c; --color-alert: #a01c14; --color-coin: #6a4708; --color-surface: #f1dcb4; --color-shade: #b98048; --color-highlight: #f0d28a; --color-line: #3b2416; color: var(--color-ink); }
+  .ui-card:disabled { filter: brightness(0.86) saturate(0.7); color: #3b2010; }
+  .ui-card.border-dashed { background: var(--tx-dark); border-image: none; border: 2px dashed #a87440; box-shadow: none; --color-ink: #f6e3bf; }
+  .ui-card.border-gold { box-shadow: 0 0 0 3px #ffd75e, 0 6px 0 rgb(20 8 4 / 0.55); }
+  .ui-chip { background: var(--tx-plank); border: 0; color: #3b2010; box-shadow: inset 0 0 0 2px #2e1a0f, inset 0 4px 0 #f3cd92, 0 2px 0 rgb(20 8 4 / 0.6); }
+  .ui-chip.bg-bar { background: var(--tx-dark); color: #ffd75e; box-shadow: inset 0 0 0 2px #ffd75e; }
+}
+
+/* ------------------------------------------------ 2. Cuir et laiton */
+:root[data-look='cuir'] {
+  --look-thumb: #d9a22e;
+  .ui-side, .ui-frame { background: var(--tx-leather); --color-ink: #f4dcb4; --color-accent: #ffcf70; --color-line: #c98f58; --color-surface: #74401f; --color-shade: #8a5030; --color-good: #b8dc8c; --color-alert: #ffa896; --color-coin: #ffd75e; --color-highlight: #8a5a20; color: var(--color-ink); }
+  .ui-frame { border: 14px solid transparent; border-image: var(--fr-strap) 24 / 24px / 0 round; box-shadow: 0 8px 0 rgb(20 8 4 / 0.5); }
+  .ui-title { margin: 2px auto 0; padding: 4px 20px; min-width: 50%; border: 0; background: linear-gradient(#ffe28a 0 12%, #e0ac3a 12% 55%, #c8922a 55% 88%, #8a5a14 88%); box-shadow: 0 0 0 2px #2a1614, 0 4px 0 #1f0d06; }
+  .ui-title h2, .ui-title button { color: #43210a; text-shadow: 0 1px 0 #ffe9a8; }
+  .ui-tabs, .ui-menu { border-color: #1f0d06; }
+  .ui-tab { background: transparent; color: #e8c79a; box-shadow: inset -2px 0 0 #2a130a; }
+  .ui-tab.bg-bar { background: linear-gradient(#ffe28a 0 8%, #e0ac3a 8% 55%, #c8922a 55% 92%, #8a5a14 92%); color: #43210a; font-weight: 700; }
+  .ui-card, .ui-tip { background: var(--tx-hide); border: 2px solid transparent; border-image: var(--fr-stitch) 16 / 16px / 0 round; padding: 12px 16px; box-shadow: 0 4px 0 rgb(20 6 2 / 0.6); --color-ink: #2c1408; --color-accent: #5e1a0e; --color-good: #1f4a14; --color-alert: #8a100c; --color-coin: #4f3204; --color-surface: #e2b884; --color-shade: #965a2c; --color-highlight: #e0b060; --color-line: #2a130a; color: var(--color-ink); }
+  .ui-card:disabled { filter: brightness(0.86) saturate(0.7); color: #2c1408; }
+  .ui-card.border-dashed { background: rgb(0 0 0 / 0.22); border-image: none; border: 2px dashed #a86a3c; box-shadow: none; --color-ink: #f4dcb4; }
+  .ui-card.border-gold { border-image: var(--fr-brass) 8 / 8px / 0 stretch; box-shadow: 0 0 0 2px #ffe28a, 0 6px 0 rgb(20 6 2 / 0.6); }
+  .ui-chip { background: var(--tx-hide); border: 0; color: #2c1408; box-shadow: inset 0 0 0 2px #2a130a, inset 0 4px 0 #d29058, 0 2px 0 rgb(20 6 2 / 0.6); }
+  .ui-chip.bg-bar { background: linear-gradient(#ffe28a 0 14%, #e0ac3a 14% 60%, #b9821f 60%); color: #43210a; }
+}
+
+/* ------------------------------------------------ 3. Gazette de l'Ouest */
+:root[data-look='gazette'] {
+  --g-ink: #241c16; --g-paper: #f4ecd6; --g-mark: #f0dc9c; --g-shade: #cfc3a4; --g-soft: #5a4e42; --g-good: #2d5a24; --g-bad: #a3231a; --g-coin: #6a4c0c; --g-page: var(--tx-news);
+  --look-thumb: var(--g-ink);
+  .ui-side, .ui-frame { background: var(--g-page); --color-ink: var(--g-ink); --color-accent: var(--g-ink); --color-line: var(--g-ink); --color-surface: var(--g-paper); --color-shade: var(--g-shade); --color-good: var(--g-good); --color-alert: var(--g-bad); --color-coin: var(--g-coin); --color-highlight: var(--g-mark); --font-western: Georgia, 'Times New Roman', serif; color: var(--color-ink); }
+  .ui-frame { border: 3px solid var(--g-ink); outline: 1px solid var(--g-ink); outline-offset: -9px; padding: 9px; box-shadow: 6px 6px 0 var(--g-shade), 6px 6px 0 1px var(--g-ink); }
+  .ui-title { flex-wrap: wrap; border: 0; border-bottom: 6px double var(--g-ink); background: none; padding: 0 12px 2px; }
+  .ui-title::before { content: 'Édition du matin  ✦  LA GAZETTE DE L’OUEST  ✦  Prix : 2 cents'; width: 100%; border-bottom: 1px solid var(--g-ink); padding: 2px 0; text-align: center; font: italic 11px Georgia, serif; color: var(--g-ink); }
+  .ui-title h2 { font: 700 2rem/1.15 Rockwell, Georgia, serif; text-transform: uppercase; letter-spacing: 0.08em; color: var(--g-ink); }
+  .ui-title button { color: var(--g-ink); }
+  .ui-tabs { border-bottom: 6px double var(--g-ink); }
+  .ui-menu { border-top: 6px double var(--g-ink); }
+  .ui-tab { background: none; color: var(--g-soft); border-right: 1px solid var(--g-ink); }
+  .ui-tab:last-child { border-right: 0; }
+  .ui-tab.bg-bar { background: var(--g-ink); color: var(--g-paper); }
+  .ui-card { background: none; border: 0; border-bottom: 1px solid var(--g-ink); box-shadow: none; margin-bottom: 0; padding: 7px 6px; font-family: Georgia, serif; }
+  .ui-card:enabled:hover { background: var(--g-mark); transform: none; }
+  .ui-card:disabled { opacity: 0.55; }
+  .ui-card:disabled img { filter: grayscale(1); }
+  .ui-card.border-dashed { background: repeating-linear-gradient(45deg, transparent 0 4px, rgb(36 28 22 / 0.09) 4px 5px); }
+  .ui-card.border-gold { background: var(--g-mark); outline: 2px solid var(--g-ink); outline-offset: -2px; }
+  .ui-tip { background: var(--g-paper); border: 2px solid var(--g-ink); outline: 1px solid var(--g-ink); outline-offset: -6px; padding: 11px; font-family: Georgia, serif; --color-ink: var(--g-ink); --color-accent: var(--g-ink); --color-line: var(--g-ink); --color-good: var(--g-good); --color-alert: var(--g-bad); color: var(--g-ink); }
+  .ui-chip { background: none; border: 1px solid var(--g-ink); color: var(--g-ink); }
+  .ui-chip:hover { background: var(--g-mark); }
+  .ui-chip.bg-bar { background: var(--g-ink); color: var(--g-paper); }
+  .ui-heading { border-bottom: 3px double var(--g-ink); text-transform: uppercase; letter-spacing: 0.08em; }
+  .ui-danger { background: var(--g-ink); color: var(--g-paper); letter-spacing: 0.06em; }
+}
+:root.theme-dark[data-look='gazette'] { --g-ink: #e6dcc4; --g-paper: #1d1914; --g-mark: #5a4a20; --g-shade: #4a4234; --g-soft: #b3a88e; --g-good: #a8d48a; --g-bad: #ff9c88; --g-coin: #f0c84a; --g-page: var(--tx-news-night); }
+
+/* ------------------------------------------------ 4. Velours et dorures */
+:root[data-look='velours'] {
+  --look-thumb: #d9a22e;
+  .ui-side, .ui-frame { background: var(--tx-velvet); --color-ink: #f8e6c4; --color-accent: #ffd36e; --color-line: #d9a22e; --color-surface: #45101a; --color-shade: #7a2a30; --color-good: #b4e08c; --color-alert: #ffa592; --color-coin: #ffd75e; --color-highlight: #7a4a14; color: var(--color-ink); }
+  .ui-frame { border: 18px solid transparent; border-image: var(--fr-gilt) 26 / 26px / 0 round; box-shadow: 0 8px 0 rgb(20 4 4 / 0.55); }
+  .ui-title { border: 0; border-bottom: 2px solid #d9a22e; background: linear-gradient(90deg, transparent, rgb(20 2 6 / 0.65) 25% 75%, transparent); }
+  .ui-title h2 { color: #ffd968; text-shadow: 0 2px 0 #5a3408; letter-spacing: 0.12em; }
+  .ui-title h2::before { content: '❦  '; }
+  .ui-title h2::after { content: '  ❦'; }
+  .ui-tabs, .ui-menu { border-color: #d9a22e; }
+  .ui-tab { background: rgb(20 2 6 / 0.35); color: #e6c796; }
+  .ui-tab.bg-bar { background: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); color: #45101a; font-weight: 700; }
+  .ui-card, .ui-tip { background: var(--tx-mahogany); border: 2px solid transparent; border-image: var(--fr-thin) 12 / 12px / 0 round; padding: 9px 12px; box-shadow: 0 4px 0 rgb(20 2 4 / 0.55); --color-ink: #f8e6c4; --color-accent: #ffc873; --color-good: #b4e08c; --color-alert: #ff9c88; --color-coin: #ffd75e; --color-surface: #5e2a1c; --color-shade: #7a4030; --color-highlight: #8a5a20; --color-line: #d9a22e; color: var(--color-ink); }
+  .ui-card:enabled:hover { filter: brightness(1.2); }
+  .ui-card:disabled { filter: brightness(0.8) saturate(0.7); color: #d8c4a0; }
+  .ui-card.border-dashed { background: rgb(20 2 6 / 0.4); border-image: none; border: 2px dashed #9a6a24; box-shadow: none; }
+  .ui-card.border-gold { box-shadow: 0 0 0 2px #ffe28a, 0 0 14px #ffc23a; }
+  .ui-chip { background: #2e0a12; border: 1px solid #d9a22e; color: #f8e6c4; }
+  .ui-chip:hover { background: #7a2a30; }
+  .ui-chip.bg-bar { background: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); color: #45101a; }
+  .ui-danger { background: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); color: #45101a; box-shadow: inset 0 0 0 2px #6a4410; }
+}
+
+/* ------------------------------------------------ 5. Locomotive à vapeur */
+:root[data-look='vapeur'] {
+  --look-thumb: #c8703c;
+  .ui-side, .ui-frame { background: var(--tx-iron); --color-ink: #e6ecf0; --color-accent: #ffb27a; --color-line: #8a98a8; --color-surface: #28313b; --color-shade: #4a5866; --color-good: #a8e08c; --color-alert: #ff9c88; --color-coin: #ffd75e; --color-highlight: #7a4a24; color: var(--color-ink); }
+  .ui-frame { border: 18px solid transparent; border-image: var(--fr-pipe) 26 / 26px / 0 stretch; box-shadow: 0 8px 0 rgb(10 12 16 / 0.55); }
+  .ui-title { margin: 2px auto 0; padding: 4px 24px; min-width: 55%; border: 0; background: linear-gradient(#d8483a 0 10%, #a8241e 10% 80%, #74140f 80%); box-shadow: 0 0 0 3px #d9a22e, 0 0 0 5px #1c0f0a, 0 8px 0 rgb(10 12 16 / 0.5); }
+  .ui-title h2, .ui-title button { color: #ffe9b0; text-shadow: 0 2px 0 #5a0f0a; }
+  .ui-tabs, .ui-menu { border-color: #c8703c; }
+  .ui-tab { background: rgb(10 14 18 / 0.35); color: #c4ced8; box-shadow: inset -2px 0 0 #1a2028; }
+  .ui-tab.bg-bar { background: linear-gradient(#ffc08a 0 8%, #d8804a 8% 55%, #b45e30 55% 92%, #7a3a1c 92%); color: #2a1008; font-weight: 700; }
+  .ui-card, .ui-tip { background: var(--tx-steel); border: 2px solid transparent; border-image: var(--fr-bolt) 12 / 12px / 0 stretch; padding: 9px 14px; box-shadow: 0 4px 0 rgb(10 12 16 / 0.6); --color-ink: #f4f6f4; --color-accent: #ffc898; --color-good: #b8f09a; --color-alert: #ffb0a0; --color-coin: #ffe07a; --color-surface: #36424e; --color-shade: #3c4854; --color-highlight: #8a5a30; --color-line: #a8b4c0; color: var(--color-ink); }
+  .ui-card:enabled:hover { filter: brightness(1.15); }
+  .ui-card:disabled { filter: brightness(0.8) saturate(0.7); color: #ccd4d8; }
+  .ui-card.border-dashed { background: rgb(10 14 18 / 0.35); border-image: none; border: 2px dashed #6a7886; box-shadow: none; }
+  .ui-card.border-gold { box-shadow: 0 0 0 3px #e08a50, 0 0 14px #ff9a4a; }
+  .ui-chip { background: #28313b; border: 1px solid #8a98a8; color: #e6ecf0; }
+  .ui-chip:hover { background: #46525f; }
+  .ui-chip.bg-bar { background: linear-gradient(#ffc08a 0 14%, #d8804a 14% 60%, #b45e30 60%); border-color: #1c0f0a; color: #2a1008; }
+  .ui-danger { background: linear-gradient(#d8483a 0 12%, #a8241e 12% 82%, #74140f 82%); color: #ffe9b0; box-shadow: 0 0 0 2px #d9a22e; }
+}
+
+/* ------------------------------------------------ Cartes de la rue (ville, bandit) et bouton Debug */
+:root:not([data-look='papier'])[data-look] {
+  .ui-hud { padding-block: 8px; }
+  .ui-plate { margin-bottom: 2px; }
+  @media (width < 640px) { .ui-hud { padding: 7px 8px; } }
+}
+:root[data-look='planches'] .ui-plate { background: var(--tx-dark); box-shadow: inset 0 0 0 2px #22120a; }
+:root[data-look='cuir'] .ui-plate { background: linear-gradient(#ffe28a 0 12%, #e0ac3a 12% 55%, #c8922a 55% 88%, #8a5a14 88%); color: #43210a; box-shadow: 0 0 0 2px #2a1614; }
+:root[data-look='gazette'] .ui-plate { background: none; border-bottom: 3px double var(--g-ink); color: var(--g-ink); font-family: Rockwell, Georgia, serif; text-transform: uppercase; }
+:root[data-look='gazette'] .ui-fab { background: var(--g-paper); }
+:root[data-look='velours'] .ui-plate { background: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); color: #45101a; }
+:root[data-look='vapeur'] .ui-plate { background: linear-gradient(#d8483a 0 10%, #a8241e 10% 80%, #74140f 80%); color: #ffe9b0; box-shadow: 0 0 0 2px #d9a22e; }
+
+/* Sombre : les mêmes matières, la lampe baissée (la gazette, elle, s'imprime en négatif) */
+:root.theme-dark:is([data-look='cuir'], [data-look='velours'], [data-look='vapeur']) :is(.ui-side, .ui-frame, .ui-tip) { filter: brightness(0.8) saturate(0.92); }
+:root.theme-dark[data-look='planches'] :is(.ui-side, .ui-frame, .ui-tip) { filter: brightness(0.68) saturate(0.9); }
+:root.theme-dark[data-look]:not([data-look='papier'], [data-look='gazette']) .ui-card:disabled { filter: saturate(0.6); }

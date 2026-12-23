@@ -84,7 +84,7 @@ function Result({ duel }: { duel: Duel }) {
   const ally = target.kind === 'rescue' ? ALLIES_BY_ID[target.allyId] : null
 
   return (
-    <div className="paper fx-pop-in max-w-full rounded [text-shadow:none] border-2 border-line p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
+    <div className="paper ui-tip fx-pop-in max-w-full rounded [text-shadow:none] border-2 border-line p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
       <p className={`font-western text-3xl font-bold ${outcome.type === 'win' ? 'text-good' : 'text-alert'}`}>
         {t(`duel.${outcome.type}`)}
       </p>

@@ -61,12 +61,12 @@ function Foundation({ game }: { game: GameState }) {
       </div>
 
       {confirming && ready ? (
-        <div className="space-y-2 rounded border-2 border-wanted bg-surface p-2">
+        <div className="space-y-2 ui-card rounded border-2 border-wanted bg-surface p-2">
           <p className="font-bold">{t('prestige.confirm', { town: layer1.townName })}</p>
           <p className="text-xs">{t('prestige.lost')}</p>
           <p className="text-xs">{t('prestige.kept')}</p>
           <div className="flex justify-center gap-2">
-            <button type="button" onClick={() => setConfirming(false)} className="rounded border border-line px-3 py-1 font-bold hover:bg-shade/50">
+            <button type="button" onClick={() => setConfirming(false)} className="ui-chip rounded border border-line px-3 py-1 font-bold hover:bg-shade/50">
               {t('prestige.cancel')}
             </button>
             <button
@@ -75,7 +75,7 @@ function Foundation({ game }: { game: GameState }) {
                 setConfirming(false)
                 foundTown()
               }}
-              className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
+              className="ui-danger rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
             >
               {t('prestige.confirmButton')}
             </button>
@@ -86,7 +86,7 @@ function Foundation({ game }: { game: GameState }) {
           type="button"
           disabled={!ready}
           onClick={() => setConfirming(true)}
-          className="rounded bg-wanted px-4 py-1.5 font-western text-base font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-ink/30"
+          className="ui-danger rounded bg-wanted px-4 py-1.5 font-western text-base font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-ink/30"
         >
           {t('prestige.found')}
         </button>
@@ -110,7 +110,7 @@ function Tree({ game }: { game: GameState }) {
   const count = affordableNodes(game).length
   return (
     <section>
-      <h3 className="flex items-baseline justify-between gap-2 border-b border-line/40 font-western font-bold text-accent">
+      <h3 className="flex items-baseline justify-between gap-2 ui-heading border-b border-line/40 font-western font-bold text-accent">
         {t('prestige.tree')}
         <span className="text-coin">{ingots(game.layer1.ingots)}</span>
       </h3>
@@ -201,7 +201,7 @@ function Node({ game, def }: { game: GameState; def: PrestigeNodeDef }) {
 function History({ towns }: { towns: readonly TownRecord[] }) {
   return (
     <section>
-      <h3 className="mb-1 border-b border-line/40 font-western font-bold text-accent">{t('prestige.history')}</h3>
+      <h3 className="mb-1 ui-heading border-b border-line/40 font-western font-bold text-accent">{t('prestige.history')}</h3>
       <ol className="space-y-1">
         {[...towns].reverse().map((town) => (
           <li key={town.number} className="flex justify-between gap-3">

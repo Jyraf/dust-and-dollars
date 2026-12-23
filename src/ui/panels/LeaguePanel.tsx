@@ -70,7 +70,7 @@ function Board({ group }: { group: string }) {
     <>
       <div role="tablist" className="flex flex-wrap gap-1">
         {RANKINGS.map((id) => (
-          <button key={id} type="button" role="tab" aria-selected={by === id} onClick={() => setBy(id)} className={`rounded border border-line px-2 py-0.5 text-xs font-bold ${by === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}>
+          <button key={id} type="button" role="tab" aria-selected={by === id} onClick={() => setBy(id)} className={`ui-chip rounded border border-line px-2 py-0.5 text-xs font-bold ${by === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}>
             {t(`league.rankings.${id}`)}
           </button>
         ))}
@@ -103,7 +103,7 @@ function value(r: Rival, by: Ranking): string {
 function Row({ placed: { rival, rank: place, titles }, by, now }: { placed: Placed; by: Ranking; now: number }) {
   const age = now - rival.updatedAt
   return (
-    <li className={`flex flex-wrap items-center gap-x-3 rounded border-2 px-2 py-1.5 ${rival.me ? 'border-gold bg-highlight/50' : 'border-line/40 bg-surface'}`}>
+    <li className={`flex flex-wrap items-center gap-x-3 ui-card rounded border-2 px-2 py-1.5 ${rival.me ? 'border-gold bg-highlight/50' : 'border-line/40 bg-surface'}`}>
       <span className={`w-7 shrink-0 text-center font-western text-xl font-bold ${place === 1 ? 'text-alert' : 'text-ink/60'}`}>{place}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline font-western font-bold">

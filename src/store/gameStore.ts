@@ -431,10 +431,10 @@ export const useGame = create<GameStore>((set, get) => ({
     if (store && !get().checkOwnership()) return
     if (store) clearSave(store)
     // Les préférences d'affichage ne font pas partie de la progression.
-    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, outlawName } = get().game.permanent.settings
+    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName } = get().game.permanent.settings
     // Le joueur garde sa place dans son groupe : son score repart de zéro.
     const { league } = get().game.permanent
-    const fresh = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, outlawName })
+    const fresh = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName })
     const game = { ...fresh, permanent: { ...fresh.permanent, league } }
     set({ game, speed: 1, events: createEvents(rng), offlineReport: null })
   },

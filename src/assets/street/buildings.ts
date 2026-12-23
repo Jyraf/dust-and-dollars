@@ -211,8 +211,11 @@ const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
   },
 }
 
-export function building(id: string, tier: number): Group | null {
-  const draw = DRAW[id], place = PLACES[id]
+/** Un bâtiment seul, tourné de `yaw` : pour les vignettes. */
+export const miniature = (id: string, tier: number, yaw: number): Group => building(id, tier, [0, 0, yaw])!
+
+export function building(id: string, tier: number, place = PLACES[id]): Group | null {
+  const draw = DRAW[id]
   if (!draw || !place) return null
   // Numéros fixes : les planches gardent leurs nuances d'un dessin à l'autre.
   startIds(1000 * (1 + Object.keys(DRAW).indexOf(id)))

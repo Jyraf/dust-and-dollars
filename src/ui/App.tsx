@@ -48,7 +48,7 @@ export function App() {
       </section>
 
       {/* Colonne droite : boutique, puis menus */}
-      <section className="paper flex min-h-0 flex-col overflow-hidden rounded">
+      <section className="paper ui-side flex min-h-0 flex-col overflow-hidden rounded">
         <Shop />
         <MenuBar />
       </section>

@@ -97,9 +97,15 @@ export interface Settings {
   dayNight: boolean
   /** Couleurs de l'interface ; `auto` suit l'appareil. La rue ne change pas. */
   theme: 'light' | 'dark' | 'auto'
+  /** Habillage des panneaux, clair ou sombre selon `theme`. */
+  style: PanelStyle
   /** Nom choisi pour la carte WANTED ; vide = Dusty Billy. */
   outlawName: string
 }
+
+/** Styles de l'interface (GDD §14.1) : textures dans ui/looks, noms dans `options.styles`. */
+export const PANEL_STYLES = ['planches', 'cuir', 'gazette', 'velours', 'vapeur', 'papier'] as const
+export type PanelStyle = (typeof PANEL_STYLES)[number]
 
 export interface AllyState {
   level: number

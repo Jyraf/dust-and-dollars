@@ -26,14 +26,14 @@ export function MenuBar() {
   const pointed = useTutorialTarget('prestige')
   const canSpend = useGame((s) => s.game.layer1.ingots.gte(1) && affordableNodes(s.game).length > 0)
   return (
-    <nav className="grid auto-cols-fr grid-flow-col gap-1 border-t-2 border-line p-1 max-sm:gap-0.5">
+    <nav className="ui-menu grid auto-cols-fr grid-flow-col gap-1 border-t-2 border-line p-1 max-sm:gap-0.5">
       {MENU.map((id) => (
         <button
           key={id}
           type="button"
           onClick={() => togglePanel(id)}
           title={MENU_KEYS[id]}
-          className={`rounded border border-line py-1 font-western text-[clamp(9px,0.95vw,14px)] max-sm:text-[11px] ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
+          className={`ui-chip rounded border border-line py-1 font-western text-[clamp(9px,0.95vw,14px)] max-sm:text-[11px] ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
         >
           {t(`menu.${id}`)}
         </button>
@@ -50,10 +50,10 @@ export function PanelOverlay() {
   return (
     <div className="absolute inset-0 z-50 flex flex-col items-center bg-wood/40 p-3 backdrop-blur-[1px]" onClick={closePanel}>
       <div
-        className="paper fx-pop-in flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded border-2 border-line shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+        className="paper ui-frame fx-pop-in flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded border-2 border-line shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between border-b-2 border-line bg-bar px-3 py-1.5">
+        <header className="ui-title flex items-center justify-between border-b-2 border-line bg-bar px-3 py-1.5">
           <h2 className="font-western text-lg tracking-wider text-gold">{t(panel === 'wall' || panel === 'league' ? `${panel}.title` : `menu.${panel}`)}</h2>
           <button type="button" onClick={closePanel} title={t('panel.close')} className="px-1 text-paper hover:text-gold">
             ✕
@@ -131,7 +131,7 @@ function critRate(crits: number, clicks: number): string {
 function StatBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1 border-b border-line/40 font-western font-bold text-accent">{title}</h3>
+      <h3 className="mb-1 ui-heading border-b border-line/40 font-western font-bold text-accent">{title}</h3>
       <dl className="space-y-0.5">{children}</dl>
     </section>
   )

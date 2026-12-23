@@ -10,7 +10,7 @@ import { download, slug } from '../saveFile'
 import { renderStreet } from '../scene/useStreet'
 import { drawWanted, type WantedArt } from './wantedImage'
 
-const BUTTON = 'rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
+const BUTTON = 'ui-chip rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
 /** Partager une image n'existe que sur certains appareils, surtout les téléphones. */
 const canShare = () => typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })
 

@@ -62,7 +62,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
 
   if (visibility === 'silhouette') {
     return (
-      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
+      <div className="mb-2 flex items-center gap-3 ui-card rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
         <div className="flex size-12 shrink-0 items-center justify-center brightness-0 opacity-40">
           <Sprite id={icon} className="max-h-full w-full" />
         </div>
@@ -100,7 +100,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
         type="button"
         onClick={() => buyEquipment(def.id)}
         disabled={!quote.affordable}
-        className={`mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
+        className={`mb-2 flex w-full items-center gap-3 ui-card rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
           quote.affordable
             ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
             : maxed

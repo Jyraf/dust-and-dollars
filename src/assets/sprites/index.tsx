@@ -1,4 +1,5 @@
 import { ALLY_ART, allyCanvas } from './allies'
+import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
 import { BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
 import { BOSS_ART, BOSS_CAST } from './boss'
@@ -14,7 +15,7 @@ import { keys, Sheet } from './sheet'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })

@@ -2,6 +2,8 @@ import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, type AchievementDef } from '../..
 import { BALANCE } from '../../content/balance'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
+import { LogoArt } from './LogoArt'
+import { achievementLogo } from './logo'
 import { achievementDescription, achievementName } from './text'
 
 /** Onglet Succès (GDD §8) : bonus total, puis une grille de badges par catégorie. */
@@ -12,7 +14,7 @@ export function AchievementsPanel() {
 
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded border-2 border-gold/70 bg-gold/15 px-3 py-2 text-center">
+      <div className="ui-card rounded border-2 border-gold/70 bg-gold/15 px-3 py-2 text-center">
         <p className="font-western text-lg text-accent">{t('achievements.bonus', { percent })}</p>
         <p className="text-xs text-ink/70">{t('achievements.count', { done, total: ACHIEVEMENTS.length })}</p>
       </div>
@@ -21,7 +23,7 @@ export function AchievementsPanel() {
         const got = defs.filter((a) => owned[a.id] !== undefined).length
         return (
           <section key={category}>
-            <h3 className="mb-1 flex justify-between border-b border-line/40 font-western font-bold text-accent">
+            <h3 className="mb-1 flex justify-between ui-heading border-b border-line/40 font-western font-bold text-accent">
               <span>{t(`achievements.categories.${category}`)}</span>
               <span className="font-sans text-xs font-normal text-ink/70">
                 {got} / {defs.length}
@@ -42,6 +44,7 @@ export function AchievementsPanel() {
 function Badge({ def, unlockedAt }: { def: AchievementDef; unlockedAt: number | undefined }) {
   const unlocked = unlockedAt !== undefined
   const hidden = def.secret && !unlocked
+  const logo = achievementLogo(def)
   const name = hidden ? t('achievements.secret') : achievementName(def)
   const description = hidden ? t('achievements.secretDescription') : achievementDescription(def)
   const date = unlocked ? new Date(unlockedAt).toLocaleDateString('fr-FR') : t('achievements.locked')
@@ -49,13 +52,20 @@ function Badge({ def, unlockedAt }: { def: AchievementDef; unlockedAt: number | 
     <li
       title={`${name}\n${description}\n${date}`}
       aria-label={`${name}. ${description}. ${date}`}
-      className={`flex h-9 w-9 items-center justify-center rounded border-2 font-western text-base ${
+      className={`flex h-14 w-14 flex-col items-center justify-between overflow-hidden rounded border-2 pt-0.5 ${
         unlocked
-          ? 'border-gold bg-gold/30 text-accent shadow-[1px_1px_0_rgba(59,36,22,0.5)]'
-          : 'border-line/30 bg-ink/10 text-ink/30'
+          ? 'border-gold bg-gold/30 text-ink shadow-[1px_1px_0_rgba(59,36,22,0.5)]'
+          : 'border-line/30 bg-ink/10 text-ink/70'
       }`}
     >
-      {hidden ? '?' : unlocked ? '★' : '☆'}
+      {hidden ? (
+        <span className="m-auto font-western text-xl">?</span>
+      ) : (
+        <>
+          <span className={`flex min-h-0 flex-1 items-center justify-center ${unlocked ? '' : 'opacity-80 grayscale'}`}><LogoArt logo={logo} /></span>
+          {logo.label && <span className="whitespace-nowrap text-[10px] font-bold leading-[13px]">{logo.label}</span>}
+        </>
+      )}
     </li>
   )
 }

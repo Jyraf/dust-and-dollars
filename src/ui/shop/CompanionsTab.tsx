@@ -32,7 +32,7 @@ function Experience({ def }: { def: CompanionDef }) {
   const xp = companionXp(game)
   const pace = (at: number) => t('companions.pace', { seconds: seconds(companionInterval(def, at, false)) })
   return (
-    <section className="mb-3 rounded border-2 border-line bg-surface p-2 text-xs shadow-[2px_2px_0_rgba(59,36,22,0.4)]">
+    <section className="mb-3 ui-card rounded border-2 border-line bg-surface p-2 text-xs shadow-[2px_2px_0_rgba(59,36,22,0.4)]">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-western text-base font-bold">{t('companions.training')}</h3>
         <span className="shrink-0 font-bold text-ink/70">{t('companions.level', { level, max: COMPANION_MAX_LEVEL })}</span>
@@ -75,7 +75,7 @@ function Row({ def }: { def: CompanionDef }) {
   const active = game.permanent.companion.active === def.id
   const { value, goal } = companionProgress(game, def)
   return (
-    <article className={`mb-2 flex gap-2 rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
+    <article className={`mb-2 flex gap-2 ui-card rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
       {!known && def.secret ? (
         <div className="flex w-14 shrink-0 items-center justify-center font-western text-4xl text-ink/40">?</div>
       ) : (

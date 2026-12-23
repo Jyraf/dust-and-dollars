@@ -41,7 +41,7 @@ function Notice({ def }: { def: AllyDef }) {
   const armed = armedFor(game, targetLevel)
   const { rounds, shields } = rescueRules(game, def.id)
   return (
-    <article className="fx-pop-in mb-2 rounded border-2 border-wanted bg-surface p-2 shadow-[2px_2px_0_rgba(59,36,22,0.4)]">
+    <article className="fx-pop-in mb-2 ui-card rounded border-2 border-wanted bg-surface p-2 shadow-[2px_2px_0_rgba(59,36,22,0.4)]">
       <div className="flex gap-2">
         <Sprite id={`ally.${def.id}.tied`} className="w-14 shrink-0 self-start" />
         <div className="min-w-0">
@@ -60,7 +60,7 @@ function Notice({ def }: { def: AllyDef }) {
         type="button"
         disabled={!canRescue(game, def.id)}
         onClick={() => useDuel.getState().startRescue(def.id)}
-        className="mt-2 w-full rounded bg-wanted py-1 font-western font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-ink/40"
+        className="mt-2 w-full ui-danger rounded bg-wanted py-1 font-western font-bold text-paper hover:brightness-110 disabled:cursor-not-allowed disabled:bg-ink/40"
       >
         {!armed ? t('allies.needRevolver', { level: targetLevel }) : retry > 0 ? t('allies.retry', { seconds: Math.ceil(retry / 1000) }) : t('allies.rescue')}
       </button>
@@ -74,7 +74,7 @@ function AllyRow({ def }: { def: AllyDef }) {
   const known = level > 0
   const progress = kidnappingProgress(game, def)
   return (
-    <article className={`mb-2 flex gap-2 rounded border-2 p-2 ${known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
+    <article className={`mb-2 flex gap-2 ui-card rounded border-2 p-2 ${known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
       <div className={`w-12 shrink-0 self-start ${known ? '' : 'opacity-40 brightness-0'}`}>
         <Sprite id={`ally.${def.id}`} className="w-full" />
       </div>

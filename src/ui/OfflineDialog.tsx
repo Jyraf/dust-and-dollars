@@ -18,7 +18,7 @@ export function OfflineDialog() {
         role="dialog"
         aria-modal
         aria-label={t('offline.title')}
-        className="paper fx-pop-in flex w-80 max-w-full flex-col items-center gap-2 rounded border-2 border-line p-5 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+        className="paper ui-tip fx-pop-in flex w-80 max-w-full flex-col items-center gap-2 rounded border-2 border-line p-5 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
       >
         <h2 className="font-western text-xl font-bold text-accent">{t('offline.title')}</h2>
         <div className="pointer-events-none flex items-end justify-center gap-2">
@@ -42,7 +42,7 @@ export function OfflineDialog() {
           type="button"
           autoFocus
           onClick={dismiss}
-          className="mt-2 rounded bg-wanted px-6 py-1.5 font-western text-lg font-bold text-paper hover:brightness-110"
+          className="ui-danger mt-2 rounded bg-wanted px-6 py-1.5 font-western text-lg font-bold text-paper hover:brightness-110"
         >
           {t('offline.close')}
         </button>

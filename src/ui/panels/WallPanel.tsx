@@ -18,7 +18,7 @@ export function WallPanel() {
   if (card) return <WantedCard onBack={() => setCard(false)} />
   return (
     <div className="space-y-4 text-sm">
-      <button type="button" onClick={() => setCard(true)} className="mx-auto block rounded bg-wanted px-4 py-1.5 font-western font-bold text-paper hover:brightness-110">
+      <button type="button" onClick={() => setCard(true)} className="mx-auto block ui-danger rounded bg-wanted px-4 py-1.5 font-western font-bold text-paper hover:brightness-110">
         {t('wanted.open')}
       </button>
       <div className="text-center">
@@ -29,7 +29,7 @@ export function WallPanel() {
       </div>
       {series.map((s) => (
         <section key={s.id}>
-          <h3 className="mb-2 flex items-baseline justify-between gap-2 border-b border-line/40 font-western font-bold text-accent">
+          <h3 className="mb-2 flex items-baseline justify-between gap-2 ui-heading border-b border-line/40 font-western font-bold text-accent">
             <span>{t(`wall.series.${s.id}`)}</span>
             <span className={`text-xs ${s.complete ? 'text-good' : 'text-ink/70'}`}>
               {s.complete ? t('wall.seriesDone', { value: WALL.seriesBounty * 100 }) : `${s.posters.filter((p) => p.beaten > 0).length} / ${s.posters.length}`}

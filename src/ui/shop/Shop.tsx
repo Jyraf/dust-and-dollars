@@ -1,4 +1,3 @@
-import { Sprite } from '../../assets/sprites'
 import { ALLIES } from '../../content/allies'
 import { BUILDINGS, type BuildingDef } from '../../content/buildings'
 import {
@@ -19,6 +18,7 @@ import { WithTooltip } from '../common/WithTooltip'
 import { useUi, type ShopTab } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { AlliesTab } from './AlliesTab'
+import { BuildingModel } from './BuildingModel'
 import { CompanionsTab } from './CompanionsTab'
 import { EquipmentTab } from './EquipmentTab'
 
@@ -39,14 +39,14 @@ export function Shop() {
   const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav className="flex border-b-2 border-line">
+      <nav className="ui-tabs flex border-b-2 border-line">
         {TABS.map(({ id, key }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             title={key}
-            className={`flex-auto px-1 py-2 font-western text-[clamp(11px,1.15vw,16px)] max-sm:text-sm ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
+            className={`ui-tab flex-auto px-1 py-2 font-western text-[clamp(11px,1.15vw,16px)] max-sm:text-sm ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
             {t(`shop.tabs.${id}`)}
             {id === 'allies' && notices > 0 && (
@@ -87,7 +87,7 @@ function BuyModeBar() {
           type="button"
           onClick={() => setBuyMode(m)}
           title={`${i + 1}`}
-          className={`rounded border border-line px-2 py-0.5 font-bold ${mode === m ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
+          className={`ui-chip rounded border border-line px-2 py-0.5 font-bold ${mode === m ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
         >
           {m === 'max' ? t('shop.max') : `×${m}`}
         </button>
@@ -108,10 +108,8 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
 
   if (visibility === 'silhouette') {
     return (
-      <div className="mb-2 flex items-center gap-3 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
-        <div className="w-14 shrink-0 brightness-0 opacity-40">
-          <Sprite id={`${def.sprite}.1`} className="w-full" />
-        </div>
+      <div className="ui-card mb-2 flex items-center gap-3 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 opacity-80">
+        <BuildingModel id={def.id} tier={1} hidden />
         <div className="min-w-0 flex-1">
           <div className="font-western font-bold text-ink/60">{t('shop.unknown')}</div>
           <div className="text-xs italic text-ink/60">{t('shop.unknownDescription')}</div>
@@ -142,18 +140,16 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
         type="button"
         onClick={() => buy(def.id)}
         disabled={!quote.affordable}
-        className={`mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
+        className={`ui-card mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
           quote.affordable
             ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
             : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
         } ${pointed ? 'fx-target' : ''}`}
       >
-        <div className="w-14 shrink-0">
-          <Sprite id={`${def.sprite}.${Math.max(1, Math.min(5, visualTier(count)))}`} className="w-full" />
-        </div>
+        <BuildingModel id={def.id} tier={Math.max(1, Math.min(5, visualTier(count)))} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate font-western text-lg font-bold">{t(`${def.i18nKey}.name`)}</span>
+            <span className="font-western text-lg font-bold leading-tight">{t(`${def.i18nKey}.name`)}</span>
             <span className="font-western text-2xl font-bold text-ink/70">{count}</span>
           </div>
           <div className="flex items-baseline justify-between gap-2 text-sm">

@@ -5,6 +5,8 @@ import { allyLevel } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi, type Toast } from '../../store/uiStore'
+import { LogoArt } from './LogoArt'
+import { achievementLogo } from './logo'
 import { achievementName } from './text'
 
 /** Durée d'affichage d'une notification de succès (GDD §8.1). */
@@ -47,6 +49,7 @@ function ToastItem({ toast }: { toast: Toast }) {
   const poster = toast.kind === 'poster'
   const synced = toast.kind === 'synced'
   const companion = toast.kind === 'companion'
+  const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
   const label = companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
@@ -69,6 +72,8 @@ function ToastItem({ toast }: { toast: Toast }) {
         <Sprite id={`ally.${toast.refId}.tied`} className="w-8" />
       ) : companion && toast.refId ? (
         <Sprite id={`companion.${toast.refId}`} className={toast.refId === 'giraffe' ? 'w-5' : 'w-9'} />
+      ) : achievement ? (
+        <LogoArt logo={achievementLogo(achievement)} />
       ) : (
         <span className="text-xl text-gold">{kidnapping ? '!' : '★'}</span>
       )}

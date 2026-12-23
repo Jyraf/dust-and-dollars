@@ -18,7 +18,7 @@ export function SyncDialog() {
   const date = new Date(choice.updatedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-wood/60 p-4">
-      <div role="dialog" aria-modal aria-label={t('sync.choiceTitle')} className="paper fx-pop-in max-h-full w-[34rem] max-w-full space-y-3 overflow-y-auto rounded border-2 border-line p-4 text-sm shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
+      <div role="dialog" aria-modal aria-label={t('sync.choiceTitle')} className="paper ui-tip fx-pop-in max-h-full w-[34rem] max-w-full space-y-3 overflow-y-auto rounded border-2 border-line p-4 text-sm shadow-[4px_4px_0_rgba(59,36,22,0.6)]">
         <h2 className="text-center font-western text-xl font-bold text-accent">{t('sync.choiceTitle')}</h2>
         <p className="text-center">{t(choice.joining ? 'sync.choiceJoin' : 'sync.choiceBoth')}</p>
         <div className="grid gap-3 sm:grid-cols-2">

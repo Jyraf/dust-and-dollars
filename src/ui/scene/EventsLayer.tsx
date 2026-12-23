@@ -76,19 +76,19 @@ export function EventsLayer() {
       {!duelling && active?.id === 'gangBoss' && (
         <div
           key={active.key}
-          className="paper fx-pop-in pointer-events-auto absolute left-1/2 top-1/4 flex w-60 max-w-[90%] -translate-x-1/2 flex-col items-center gap-2 rounded border-2 border-wanted p-3 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+          className="paper ui-tip fx-pop-in pointer-events-auto absolute left-1/2 top-1/4 flex w-60 max-w-[90%] -translate-x-1/2 flex-col items-center gap-2 rounded border-2 border-wanted p-3 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
         >
           <Sprite id={`boss.${bossId}`} className="w-28" />
           {!bosses[bossId] && <span className="rounded bg-gold px-1.5 text-xs font-bold text-wood">{t('wall.missing')}</span>}
           <p className="font-western font-bold text-accent">{t('events.bossChallenge', { name: t(`bosses.${bossId}.name`) })}</p>
           <div className="flex gap-2">
-            <button type="button" onClick={catchActive} className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110">
+            <button type="button" onClick={catchActive} className="ui-danger rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110">
               {t('events.accept')}
             </button>
             <button
               type="button"
               onClick={() => useGame.getState().dismissEvent()}
-              className="rounded border border-line bg-surface px-3 py-1 hover:bg-shade/50"
+              className="ui-chip rounded border border-line bg-surface px-3 py-1 hover:bg-shade/50"
             >
               {t('events.refuse')}
             </button>

@@ -398,7 +398,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - Définis en données (`content/achievements.ts`) : `{ id, catégorie, nom, description, condition(état) → booléen, secret? }`. Les séries (seuils, par bâtiment, paliers de dollars, niveaux de bandit) sont **générées**. Les textes sont dans `i18n/fr.ts`. Total : **131 succès**.
 - **Vérification** : après chaque changement d'état (tick, tir, achat). Une sauvegarde plus ancienne obtient au chargement les succès déjà mérités.
 - **Notifications** (proposition) : au plus 3 à la fois ; au-delà, les 2 premières puis « … et N autres succès ». Un clic sur une notification ouvre l'onglet Succès.
-- **Onglet Succès** : bonus total en tête, puis une grille de badges par catégorie (★ obtenu, ☆ à obtenir, ? secret) ; nom, description et date d'obtention en info-bulle.
+- **Onglet Succès** : bonus total en tête, puis une grille de badges par catégorie. Chaque badge montre un **logo** (crâne, cible, bâtiment, sac de dollars, allié ligoté…) et le **palier** en abrégé (« 250 », « 5 k », « 1 Md ») : on comprend sans survoler. Cadre doré et couleurs s'il est obtenu, gris sinon, « ? » pour un secret ; la notification reprend le logo (`ui/achievements/logo.ts`, `sprites/badges.ts`) ; nom, description et date d'obtention en info-bulle.
 - La catégorie « villes fondées » existe déjà, mais son compteur ne bouge qu'à partir de l'étape 7.
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
 - « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
@@ -875,7 +875,19 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | Vert cactus | `#6B8E3D` |
 | Rouge « Wanted » | `#B3261E` |
 
-- **Thème sombre** (Options) : clair par défaut, sombre, ou comme l'appareil. Il recolore la boutique, les panneaux, les bulles et les fenêtres en bois foncé et encre crème. La rue, les affiches et les pancartes ne changent pas.
+- **Style** (Options, réglage `style`) : l'habillage de la boutique, des panneaux, des bulles, des fenêtres, des deux cartes de la rue (ville et bandit) et du panneau Debug. Six choix :
+
+| Style | Matières |
+|---|---|
+| **Planches de saloon** (par défaut) | murs de planches cloutées, cadre en poutres, cartes en bois clair |
+| **Cuir et laiton** | cuir brun, coutures, coins et plaque de titre en laiton |
+| **Gazette de l'Ouest** | papier journal, filets doubles, encre noire ; bandeau « Prix : 2 cents » |
+| **Velours et dorures** | tapisserie bordeaux, acajou, cadre doré |
+| **Locomotive à vapeur** | tôle rivetée, tuyaux de cuivre, plaque émaillée rouge |
+| **Vieux papier** | le style d'avant la v1.15 |
+
+- Les textures sont dessinées par le code en pixels (`ui/looks/looks.ts`), à la première utilisation du style ; les règles sont dans `ui/looks/looks.css` et s'accrochent aux classes `ui-*` des composants. Ajouter un style = une ligne dans `PANEL_STYLES`, ses textures, ses règles, son aperçu et son nom.
+- **Lumière** (Options) : claire par défaut, sombre, ou comme l'appareil. Elle vaut pour tous les styles : la gazette passe en négatif, les autres baissent la lampe, le vieux papier devient bois foncé et encre crème. La rue, les affiches et les pancartes ne changent pas.
 - Dans le code, l'interface utilise des couleurs **par rôle** (`surface`, `ink`, `line`, `bar`, `shade`, `highlight`, `accent`, `alert`, `good`, `coin`), que `theme-dark` redéfinit dans `index.css`. `theme-light` garde un élément toujours clair.
 
 - Polices : une police pixel/western pour les titres (libre de droits, ex. « Rye » ou une police pixel), une police lisible pour le texte.
@@ -885,7 +897,8 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - Chaque sprite est une **toile de pixels** (`src/assets/sprites/canvas.ts`). Personnages et objets : formes pleines à trois teintes (`sheet.ts`). Bâtiments : peinture en relief, où chaque pixel a une hauteur d'où viennent les ombres portées, les arêtes et les halos (`relief.ts`). Chaque sprite est dessiné à sa première utilisation, et enregistré dans un **registre** : `building.saloon.2`, `icon.hat.3`, `bandit.trainRobber`. Un test vérifie que chaque élément du jeu a son dessin.
 - **La rue** (`src/assets/street/`) n'est pas un assemblage de sprites : un petit moteur de rendu (`engine.ts`) dessine en perspective des volumes simples, en 520 × 312 pixels, avec matières, ombres au sol, contours et halos des lanternes. Le calcul prend une à deux secondes : il se fait dans un **Web Worker**, pendant que le jeu continue. On ne redessine que si un palier visuel ou la ville change. Le ciel et les bâtiments sont deux images séparées, pour que le train passe entre les deux.
 - **Bandits** : un corps commun, mais un chapeau et des accessoires propres à chaque type (poule volée, cache-poussière, lasso, clé anglaise, sac de billets).
-- **Bâtiments de la boutique** : enseigne lisible (SALOON, BANQUE, GARE…) et détails ajoutés aux paliers 25 et 50 (vache et silo, tonneaux, caisses…).
+- **Bâtiments de la boutique** : une maquette 3D de 64 × 50, le bâtiment de la rue vu de trois quarts sur un socle de sable (`sprites/models.ts`), dessinée à la demande et gardée en mémoire. La mine et le train reprennent leurs dessins de la rue. Elle suit les paliers visuels jusqu'à 200, sauf la mine (jusqu'à 25) et le train (toujours le même).
+- **Icônes de bâtiments** (améliorations permanentes) : enseigne lisible (SALOON, BANQUE, GARE…) et détails ajoutés aux paliers 25 et 50 (vache et silo, tonneaux, caisses…).
 - Le code de jeu ne référence que des **identifiants**. Remplacer un sprite par une image (PNG, WebP) revient à changer l'entrée du registre.
 - **Dusty Billy** est vu de dos. Chaque emplacement a six niveaux (0 à 5), décrits par une matière et parfois une forme : gilet rapiécé, veste, cache-poussière, poncho, veste à franges ; sabots ou bottes à éperons ; cartouchière ou conchos. Les icônes de l'onglet Équipement ont leurs propres dessins, avec les mêmes matières. Registre : `billy.horse.<niveau>`, `icon.<emplacement>.<niveau>`.
 
@@ -935,7 +948,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 
 ### 14.5 Options
 
-- **Affichage** : thème (14.1), format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
+- **Affichage** : style et lumière (14.1), format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
 - **Son** : bruitages oui ou non, volume.
 - Les réglages d'affichage et de son survivent à une réinitialisation.
 - **Export** : fichier texte à télécharger (`dust-and-dollars-<ville>-<date>.txt`), ou copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
@@ -1162,7 +1175,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.7** : mini-tuto (14.8), à la demande du joueur après la mise en ligne : quatre étapes au début, deux conseils plus tard, à passer ou à revoir. |
 | 2026-12-22 | v1.7.1 : barre qui se vide pour chaque bonus temporaire (9.2) ; étape du tuto sur la hausse des prix retirée. |
 | 2026-12-22 | v1.7.2 : la limite cachée « aucun enlèvement avant 20 min » est supprimée : elle passait pour un bug quand toutes les conditions affichées étaient remplies. |
-| 2026-12-22 | **v1.8** : partie à télécharger et rappel de sauvegarde (15.5), alerte quand un allié redevient sauvable (6.6), carte WANTED à partager (9.7), trois nouvelles allures par bâtiment à 300, 400 et 500 exemplaires (14.3). |
+| 2026-12-22 | **v1.8** : partie à télécharger et rappel de sauvegarde (15.5), alerte quand un allié redevient sauvable (6.6), carte WANTED à partager (9.7), trois nouvelles allures par bâtiment à 300, 400 et 500 exemplaires (14.2). |
 | 2026-12-22 | **v1.9** : synchro automatique entre appareils, sans compte (15.10). Serveur en ligne sur Cloudflare. |
 | 2026-12-22 | **v1.10** : panneau « Rivaux », classement entre amis par groupe (9.8). |
 | 2026-12-22 | **v1.10.1** : on tire en cliquant n'importe où dans la scène (3.1). |
@@ -1171,3 +1184,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.12** : un tir = un bandit. Plus de barre de vie ; les dégâts deviennent de la prime (3.2) ; critique ×10 ; chaque tir rapporte 1 % de la production par seconde, 10 tirs par seconde au plus. Avis de recherche porté à 50 bandits, seuils de l'Armurier et des succès « bandits » relevés. Sauvegardes v4 : bandits abattus recomptés sur les tirs déjà faits, succès gardés. Simulation : 10 villes en ≈ 46 h pour le joueur type (≈ 45 h avant), ≈ 35 h pour l’actif (≈ 38 h avant) ; nouvel événement « Café du cow-boy », production ×4 pendant 2 min (retour de joueur : ×7 trop court, ×2 trop long) ; en fin de 1ʳᵉ ville, le tir pèse ≈ 5 % (type) et ≈ 14 % (actif) du revenu, contre 1 % avant. |
 | 2026-12-23 | **v1.13** : compagnons (6.7), sur une idée du joueur : sept animaux qui tirent tout seuls, chacun avec son attaque, son talent et sa condition ; expérience commune et permanente (un premier essai en lingots, à un tir toutes les 5 s, a été écarté par le joueur) ; nouvel onglet. Simulation : 10 villes en ≈ 41 h (type), ≈ 34 h (actif), ≈ 56 h (idle), contre 46 h, 35 h et 58 h en v1.12. La part de production d'un tir ne s'affiche plus tant qu'elle vaut moins de 0,1 $. |
 | 2026-12-23 | **v1.14** : trois compagnons de plus (6.7) : vautour, moufette et poule en or secrète. Le talent du vautour porte sur tout le tir et pas seulement sur la prime, devenue négligeable en fin de partie. Accord corrigé sur le mur des primes (« 1 affiche »). |
+| 2026-12-23 | **v1.15** : six styles d'interface au choix dans les Options (14.1), « Planches de saloon » par défaut. Dans la boutique, les bâtiments sont des maquettes 3D de ceux de la rue (14.2). Les succès ont un logo et leur palier à la place des étoiles (8.1). |

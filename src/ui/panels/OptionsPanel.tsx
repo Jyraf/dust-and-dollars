@@ -6,6 +6,8 @@ import { formatNumber } from '../../core/numbers/format'
 import { createRng } from '../../core/rng'
 import { parseExport, type ImportResult } from '../../core/save/codec'
 import { t } from '../../i18n'
+import { PANEL_STYLES } from '../../core/state/types'
+import { StyleSample } from '../looks/StyleSample'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
 import { useSync } from '../../store/syncStore'
@@ -40,7 +42,7 @@ export function OptionsPanel() {
 function Section({ title, danger = false, children }: { title: string; danger?: boolean; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className={`border-b border-line/40 font-western font-bold ${danger ? 'text-alert' : 'text-accent'}`}>{title}</h3>
+      <h3 className={`ui-heading border-b border-line/40 font-western font-bold ${danger ? 'text-alert' : 'text-accent'}`}>{title}</h3>
       {children}
     </section>
   )
@@ -75,6 +77,17 @@ function Display() {
   const update = useGame((s) => s.updateSettings)
   return (
     <Section title={t('options.display')}>
+      <fieldset>
+        <legend className="mb-1">{t('options.style')}</legend>
+        <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
+          {PANEL_STYLES.map((style) => (
+            <button key={style} type="button" aria-pressed={settings.style === style} onClick={() => update({ style })} className={`ui-chip rounded border border-line p-1 text-xs font-bold ${settings.style === style ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}>
+              <StyleSample style={style} />
+              {t(`options.styles.${style}`)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <legend className="float-left mr-4">{t('options.theme')}</legend>
         {THEMES.map((theme) => (
@@ -223,7 +236,7 @@ function ImportSave() {
         </p>
       )}
       {result?.ok && (
-        <div className="space-y-2 rounded border-2 border-wanted bg-surface p-2">
+        <div className="space-y-2 ui-card rounded border-2 border-wanted bg-surface p-2">
           <p>
             {t('options.importFound', {
               town: result.state.layer1.townName,
@@ -241,7 +254,7 @@ function ImportSave() {
             <button
               type="button"
               disabled={duelling}
-              className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110 disabled:opacity-40"
+              className="ui-danger rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110 disabled:opacity-40"
               onClick={() => {
                 if (!importSave(result)) return
                 edit('')
@@ -298,7 +311,7 @@ function Danger() {
       {linked && <p className="text-xs">{t('sync.resetNote')}</p>}
       <button
         type="button"
-        className="rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
+        className="ui-danger rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110"
         onClick={() => {
           if (window.confirm(t('options.resetConfirm1')) && window.confirm(t('options.resetConfirm2'))) {
             // Sinon la partie vide remplacerait aussi celle des autres appareils.

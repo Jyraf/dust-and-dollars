@@ -303,8 +303,8 @@ function ForSale({ id }: { id: string }) {
 function Hud() {
   const townName = useGame((s) => s.game.layer1.townName)
   return (
-    <div className="paper min-w-52 rounded border-2 border-line shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:min-w-0 max-sm:flex-1">
-      <h1 className="bg-bar px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
+    <div className="paper ui-tip ui-hud min-w-52 rounded border-2 border-line shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:min-w-0 max-sm:flex-1">
+      <h1 className="ui-plate bg-bar px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
       <div className="px-3 pb-1.5 pt-1 max-sm:px-1">
         <Counter />
         <BuffBar />
@@ -321,7 +321,7 @@ function BanditCard() {
   const share = shotProduction(game)
   const name = `${BANDIT_FIRST_NAMES[bandit.firstNameIndex] ?? 'Pete'} ${BANDIT_NICKNAMES[bandit.nicknameIndex] ?? ''}`.trim()
   return (
-    <div className="paper w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
+    <div className="paper ui-tip ui-hud w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate font-western font-bold">{name}</span>
         <span className="shrink-0 text-xs font-bold text-alert">

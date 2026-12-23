@@ -22,11 +22,11 @@ import { useGame } from '../store/gameStore'
 
 const SPEEDS = [1, 10, 100]
 const TUMBLEWEED = 'tumbleweed'
-const BUTTON = 'flex-1 rounded bg-sienna px-1 py-1 hover:bg-burnt disabled:opacity-40 disabled:hover:bg-sienna'
+const BUTTON = 'ui-chip flex-1 rounded border border-line px-1 py-1 hover:bg-highlight disabled:opacity-40'
 
 function Button({ onClick, active = false, disabled = false, children }: { onClick: () => void; active?: boolean; disabled?: boolean; children: ReactNode }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={active ? 'flex-1 rounded bg-gold px-1 py-1 text-wood' : BUTTON}>
+    <button type="button" disabled={disabled} onClick={onClick} className={active ? 'ui-chip flex-1 rounded border border-line bg-bar px-1 py-1 text-gold' : BUTTON}>
       {children}
     </button>
   )
@@ -44,13 +44,13 @@ function DebugSelect({ label, options, onPick }: { label: string; options: { id:
         onPick(e.target.value)
         e.target.blur()
       }}
-      className="rounded bg-sienna px-1 py-1 hover:bg-burnt"
+      className="ui-chip rounded border border-line bg-surface px-1 py-1 hover:bg-highlight"
     >
-      <option value="" disabled>
+      <option value="" disabled className="bg-surface text-ink">
         {label}
       </option>
       {options.map((o) => (
-        <option key={o.id} value={o.id}>
+        <option key={o.id} value={o.id} className="bg-surface text-ink">
           {o.name}
         </option>
       ))}
@@ -75,7 +75,7 @@ function AddAmount() {
         onChange={(e) => setText(e.target.value)}
         placeholder={t('debug.amountPlaceholder')}
         aria-label={t('debug.amount')}
-        className="rounded bg-paper px-1.5 py-1 text-wood"
+        className="rounded border border-line bg-surface px-1.5 py-1 text-ink placeholder:text-ink/60"
       />
       <button type="submit" disabled={!amount} className={BUTTON}>
         {text.trim() && !amount ? t('debug.amountInvalid') : t('debug.addAmount', { amount: amount ? formatNumber(amount) : '…' })}
@@ -106,7 +106,7 @@ function Modifiers() {
     <dl className="space-y-0.5 pt-1">
       {rows.map(([key, value]) => (
         <div key={key} className="flex justify-between gap-2">
-          <dt className="text-paper/70">{t(`debug.modifiers.${key}`)}</dt>
+          <dt className="text-ink/70">{t(`debug.modifiers.${key}`)}</dt>
           <dd className="font-bold">{value}</dd>
         </div>
       ))}
@@ -129,7 +129,7 @@ export function DebugPanel() {
           setOpen(true)
           actions.markDebugOpened()
         }}
-        className="fixed bottom-2 left-2 z-50 rounded bg-wanted px-2 py-1 text-xs font-bold text-paper shadow"
+        className="fixed bottom-2 left-2 z-50 ui-chip ui-fab rounded border border-line bg-surface px-2 py-1 text-xs font-bold text-ink shadow"
       >
         🐞 {speed > 1 ? t('debug.speed', { speed }) : 'Debug'}
       </button>
@@ -137,10 +137,10 @@ export function DebugPanel() {
   }
 
   return (
-    <div className="fixed bottom-2 left-2 z-50 flex max-h-[calc(100vh-1rem)] w-56 flex-col gap-1 overflow-y-auto rounded border-2 border-wanted bg-wood/95 p-2 text-xs text-paper shadow-lg">
+    <div className="fixed bottom-2 left-2 z-50 flex max-h-[calc(100vh-1rem)] paper ui-frame w-64 flex-col gap-1 overflow-y-auto rounded border-2 border-line p-2 text-xs text-ink shadow-lg">
       <div className="flex items-center justify-between">
-        <span className="font-bold text-gold">{t('debug.title')}</span>
-        <button type="button" onClick={() => setOpen(false)} className="px-1 hover:text-gold">
+        <span className="font-western text-base font-bold text-accent">{t('debug.title')}</span>
+        <button type="button" onClick={() => setOpen(false)} className="px-1 hover:text-accent">
           ✕
         </button>
       </div>
@@ -196,14 +196,14 @@ export function DebugPanel() {
       {details && <Modifiers />}
       <button
         type="button"
-        className="rounded bg-wanted px-2 py-1 hover:brightness-110"
+        className="ui-danger rounded bg-wanted px-2 py-1 font-bold text-paper hover:brightness-110"
         onClick={() => {
           if (window.confirm(t('debug.resetConfirm'))) actions.resetAll()
         }}
       >
         {t('debug.reset')}
       </button>
-      <p className="text-[10px] text-paper/60">{t('debug.autofire')}</p>
+      <p className="text-[10px] text-ink/60">{t('debug.autofire')}</p>
     </div>
   )
 }

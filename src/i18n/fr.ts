@@ -97,6 +97,7 @@ export const fr = {
     more: { one: '… et {count} autre succès', other: '… et {count} autres succès' },
     secret: '???',
     secretDescription: 'Un secret bien gardé.',
+    badge: { tooSoon: 'trop tôt', flawless: 'parfait' },
     locked: 'Pas encore',
     categories: {
       kills: 'Bandits abattus',
@@ -731,7 +732,9 @@ export const fr = {
       tooRecent: 'Cette partie vient d’une version plus récente du jeu. Recharge la page, puis réessaie.',
     },
     dayNight: 'Le jour et la nuit se succèdent',
-    theme: 'Thème :',
+    style: 'Style :',
+    styles: { planches: 'Planches de saloon', cuir: 'Cuir et laiton', gazette: 'Gazette de l’Ouest', velours: 'Velours et dorures', vapeur: 'Locomotive à vapeur', papier: 'Vieux papier' },
+    theme: 'Lumière :',
     themes: { light: 'Clair', dark: 'Sombre', auto: 'Comme mon appareil' },
     sound: 'Son',
     soundOn: 'Jouer les bruitages',
