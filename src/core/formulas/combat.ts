@@ -4,7 +4,7 @@ import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { BanditState, GameState } from '../state/types'
 import { totalProduction } from './buildings'
-import { alwaysCrit, bountyModifier, critBonus, critCap, fameMultiplier } from './modifiers'
+import { alwaysCrit, bountyModifier, critBonus, critCap, fameMultiplier, shotMultiplier } from './modifiers'
 
 /** Un tir abat toujours le bandit (GDD §3) : tout se joue sur la prime. */
 
@@ -32,9 +32,9 @@ export function bountyFor(state: GameState): Decimal {
   return bountyMultiplier(state).mul(BALANCE.banditBounty)
 }
 
-/** Part de la production ajoutée à chaque tir. Les bonus de prime ne la multiplient pas. */
+/** Part de la production ajoutée à chaque tir. Les bonus de prime ne la multiplient pas, sauf le vautour, qui vaut pour tout le tir. */
 export function shotProduction(state: GameState): Decimal {
-  return totalProduction(state).mul(BALANCE.shotProductionShare)
+  return totalProduction(state).mul(BALANCE.shotProductionShare * shotMultiplier(state))
 }
 
 /** Revenu moyen d'un tir : (prime + part de production) × [1 + c × (critique − 1)]. */

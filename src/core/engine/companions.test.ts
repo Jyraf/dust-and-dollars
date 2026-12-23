@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isMissing } from '../../assets/sprites'
+import { ALLIES } from '../../content/allies'
+import { BOSSES } from '../../content/bosses'
 import { BALANCE } from '../../content/balance'
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, COMPANIONS_BY_ID } from '../../content/companions'
 import { lookupForTest } from '../../i18n/lookup.testutil'
@@ -11,6 +13,7 @@ import { deserializeSave, serializeState } from '../save/serialize'
 import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { advanceCompanion, checkCompanions, companionInterval, companionLevel, companionWait, companionXp, selectCompanion } from './companions'
+import { bossReactionMs, rescueReactionMs } from './duels'
 import { catchEvent, eventGain } from './events'
 import { applyOffline } from './offline'
 import { foundTown } from './prestige'
@@ -30,7 +33,8 @@ const shot = (s: GameState) => bountyFor(s).add(shotProduction(s))
 
 describe('contenu des compagnons', () => {
   it('chacun a ses textes et ses dessins', () => {
-    for (const { id } of COMPANIONS) {
+    for (const { id, secret } of COMPANIONS) {
+      if (secret) expect(lookupForTest(`companions.${id}.hint`), id).toBeTypeOf('string')
       for (const key of ['name', 'description', 'talent']) expect(lookupForTest(`companions.${id}.${key}`), `${id}.${key}`).toBeTypeOf('string')
       expect(isMissing(`companion.${id}`), id).toBe(false)
       expect(isMissing(`companion.${id}.attack`), id).toBe(false)
@@ -134,6 +138,27 @@ describe('talents', () => {
     const talent = COMPANIONS_BY_ID.buffalo.talent as { value: number; slow: number }
     expect(advanceCompanion(before, PACE * talent.slow - 1, false, never).report.shot).toBeNull()
     expect(advanceCompanion(before, PACE * talent.slow, false, never).report.shot!.gain.toNumber()).toBeCloseTo(shot(before).mul(talent.value).toNumber())
+  })
+
+  it('vautour : tous les tirs rapportent plus, ceux de Billy aussi', () => {
+    expect(shot(game('vulture')).div(shot(game('raccoon'))).toNumber()).toBeCloseTo(1.25)
+  })
+
+  it('moufette : chefs et ravisseurs dégainent plus tard', () => {
+    expect(bossReactionMs(game('skunk')) - bossReactionMs(game('raccoon'))).toBe(100)
+    expect(rescueReactionMs(game('skunk'), 'gunsmith') - rescueReactionMs(game('raccoon'), 'gunsmith')).toBe(100)
+  })
+
+  it('poule en or : tous ses tirs sont critiques, et il faut le mur complet', () => {
+    const before = game('hen')
+    expect(advanceCompanion(before, 3 * PACE, false, never).state.run.dollars.toNumber()).toBeCloseTo(shot(before).mul(3 * BALANCE.critMultiplier).toNumber())
+    const state = createInitialState(0, createRng(1))
+    state.layer1.townsFounded = 1
+    for (const boss of BOSSES) state.permanent.bosses[boss.id] = 1
+    ALLIES.forEach((ally, i) => { if (i > 0) state.permanent.allies[ally.id].level = 1 })
+    expect(checkCompanions(state, 5).joined).not.toContain('hen')
+    state.permanent.allies[ALLIES[0].id].level = 1
+    expect(checkCompanions(state, 5).joined).toContain('hen')
   })
 
   it('corbeau : un objet brillant de temps en temps', () => {

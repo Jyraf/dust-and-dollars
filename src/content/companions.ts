@@ -1,11 +1,14 @@
+import { ALLIES } from './allies'
+import { BOSSES } from './bosses'
+
 /**
  * Compagnons (GDD §6.7) : un seul actif à la fois, il tire tout seul pendant que le jeu est ouvert.
  * Ajouter un compagnon = une ligne ici, ses textes (`companions.<id>`) et ses dessins (`companion.<id>` et `.attack`).
  */
-export type CompanionId = 'armadillo' | 'raccoon' | 'opossum' | 'giraffe' | 'coyote' | 'buffalo' | 'raven'
+export type CompanionId = 'armadillo' | 'raccoon' | 'opossum' | 'giraffe' | 'coyote' | 'buffalo' | 'raven' | 'vulture' | 'skunk' | 'hen'
 
 export type CompanionCondition =
-  | { type: 'towns' | 'tumbleweeds' | 'duelsLost' | 'events' | 'crits'; value: number }
+  | { type: 'towns' | 'tumbleweeds' | 'duelsLost' | 'events' | 'crits' | 'kills' | 'bossWins' | 'wall'; value: number }
   | { type: 'owned'; buildingId: string; value: number }
 
 export type CompanionTalent =
@@ -14,6 +17,10 @@ export type CompanionTalent =
   /** Attrape les virevoltants que le joueur a laissé filer. */
   | { type: 'catchTumbleweeds' }
   | { type: 'buffDurationMult' | 'eventFreqMult'; value: number }
+  /** Tous les tirs, ceux de Billy compris, rapportent `value` fois plus. */
+  | { type: 'shotMult'; value: number }
+  /** Chefs de gang et ravisseurs dégainent `value` ms plus tard. */
+  | { type: 'duelSlow'; value: number }
   /** Tire `value` fois plus vite la nuit. */
   | { type: 'nightSpeed'; value: number }
   /** Renverse `value` bandits d'un coup, mais met `slow` fois plus de temps. */
@@ -22,13 +29,15 @@ export type CompanionTalent =
   | { type: 'treasure'; everyMs: number; productionSeconds: number; bounties: number }
 
 /** Façon d'attaquer, pour l'animation. */
-export type CompanionMove = 'roll' | 'dash' | 'gun' | 'bonk' | 'leap' | 'charge' | 'dive'
+export type CompanionMove = 'roll' | 'dash' | 'gun' | 'bonk' | 'leap' | 'charge' | 'dive' | 'drop' | 'spray' | 'egg'
 
 export interface CompanionDef {
   id: CompanionId
   condition: CompanionCondition
   talent: CompanionTalent
   move: CompanionMove
+  /** Tant qu'on ne l'a pas, l'onglet ne montre qu'un indice (`companions.<id>.hint`). */
+  secret?: boolean
 }
 
 export const COMPANIONS: readonly CompanionDef[] = [
@@ -39,6 +48,9 @@ export const COMPANIONS: readonly CompanionDef[] = [
   { id: 'buffalo', condition: { type: 'owned', buildingId: 'ranch', value: 100 }, talent: { type: 'stampede', value: 4, slow: 2 }, move: 'charge' },
   { id: 'coyote', condition: { type: 'towns', value: 4 }, talent: { type: 'nightSpeed', value: 3 }, move: 'leap' },
   { id: 'raven', condition: { type: 'crits', value: 10_000 }, talent: { type: 'treasure', everyMs: 600_000, productionSeconds: 30, bounties: 60 }, move: 'dive' },
+  { id: 'vulture', condition: { type: 'kills', value: 50_000 }, talent: { type: 'shotMult', value: 1.25 }, move: 'drop' },
+  { id: 'skunk', condition: { type: 'bossWins', value: 10 }, talent: { type: 'duelSlow', value: 100 }, move: 'spray' },
+  { id: 'hen', condition: { type: 'wall', value: BOSSES.length + ALLIES.length }, talent: { type: 'critEvery', value: 1 }, move: 'egg', secret: true },
 ]
 
 export const COMPANIONS_BY_ID: Record<string, CompanionDef> = Object.fromEntries(COMPANIONS.map((c) => [c.id, c]))

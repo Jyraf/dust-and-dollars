@@ -42,17 +42,24 @@ export const eventDurationMultiplier = (state: GameState): number => multiplyNod
 /** Le compagnon au travail, s'il y en a un. */
 export const activeCompanion = (state: GameState): CompanionDef | undefined => COMPANIONS_BY_ID[state.permanent.companion.active]
 
-function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult'): number {
+function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult'): number {
   const talent = activeCompanion(state)?.talent
   return talent?.type === type ? talent.value : 1
+}
+/** Gain de tous les tirs, prime et part de production (vautour). */
+export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult')
+/** Temps laissé en plus par tous les adversaires de duel (moufette), en ms. */
+function duelSlow(state: GameState): number {
+  const talent = activeCompanion(state)?.talent
+  return talent?.type === 'duelSlow' ? talent.value : 0
 }
 /** Durée des bonus : Q5 et l'opossum (qui ne change pas le temps à l'écran). */
 export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult')
 /** Gains des duels contre les chefs de gang (P3). */
 export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult')
-/** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), en ms. */
-export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd')
-export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd')
+/** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
+export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state)
+export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state)
 /** Plafond de critique : 75 %, 85 % avec G5. */
 export const critCap = (state: GameState): number => BALANCE.critCap + sumNodes(state, 'critCapAdd')
 
@@ -110,7 +117,7 @@ export function alwaysCrit(state: GameState): boolean {
 
 /** Multiplicateur de prime : Chasseur de primes × avis de recherche × nœuds × mur des primes. */
 export function bountyModifier(state: GameState): number {
-  return multiplyAllies(state, 'bountyMult') * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * wallBountyMultiplier(state)
+  return multiplyAllies(state, 'bountyMult') * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * wallBountyMultiplier(state) * shotMultiplier(state)
 }
 
 /** Renommée : Chapeau × Revolver × Armurier × nœuds. Elle multiplie la prime et attire de plus gros bandits. */

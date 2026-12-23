@@ -35,9 +35,25 @@ function path(move: CompanionMove, dx: number, dy: number, px: number): Keyframe
       return [{ transform: go(0, 0) }, { transform: go(dx * 0.5, dy - 46, 'rotate(-20deg)'), offset: IMPACT * 0.55 }, { transform: go(dx, dy - 16, 'rotate(24deg)'), offset: IMPACT }, { transform: go(dx * 0.6, dy - 50, 'scaleX(-1)'), offset: 0.7 }, { transform: go(0, 0, 'scaleX(-1)') }]
     case 'bonk':
       return [{ transform: go(0, 0, 'rotate(-4deg)') }, { transform: go(dx, 10, 'rotate(9deg)'), offset: IMPACT }, { transform: go(dx, 6, 'rotate(3deg)'), offset: 0.65 }, { transform: go(0, 0) }]
+    case 'drop':
+      return [{ transform: go(0, 0) }, { transform: go(dx, dy - 64), offset: 0.3 }, { transform: go(dx, dy - 72), offset: IMPACT }, { transform: go(dx * 0.6, dy - 66, 'scaleX(-1)'), offset: 0.65 }, { transform: go(0, 0, 'scaleX(-1)') }]
+    case 'spray':
+      return [{ transform: go(0, 0) }, { transform: go(6, 0, 'rotate(5deg)'), offset: 0.15 }, { transform: go(-3, 0, 'rotate(-4deg)'), offset: 0.3 }, { transform: go(0, 0) }]
+    case 'egg':
+      return [{ transform: go(0, 0) }, { transform: go(-4, 1, 'rotate(-10deg)'), offset: 0.1 }, { transform: go(4, -9, 'rotate(8deg)'), offset: 0.25 }, { transform: go(0, 0) }]
     case 'gun':
       return [{ transform: go(0, 0) }, { transform: go(0, 0), offset: IMPACT }, { transform: go(-5, 0, 'rotate(-5deg)'), offset: IMPACT + 0.08 }, { transform: go(0, 0) }]
   }
+}
+
+/** Trajet de ce qu'il lance, depuis le milieu du compagnon : enclume, nuage ou œuf. */
+function shotPath(move: CompanionMove, dx: number, dy: number, px: number): Keyframe[] {
+  const go = (x: number, y: number, more = '') => `translate(-50%, -50%) translate(${x * px}px, ${y * px}px) ${more}`
+  if (move === 'drop')
+    return [{ transform: go(2, 16), opacity: 1 }, { transform: go(dx + 2, dy - 48), opacity: 1, offset: 0.3 }, { transform: go(dx + 2, dy - 26), opacity: 1, offset: IMPACT }, { transform: go(dx - 14, dy + 26, 'rotate(-70deg)'), opacity: 1, offset: 0.7 }, { transform: go(dx - 16, dy + 28, 'rotate(-90deg)'), opacity: 0 }]
+  if (move === 'spray')
+    return [{ transform: go(16, -8, 'scale(0.3)'), opacity: 0 }, { transform: go(20, -8, 'scale(0.5)'), opacity: 1, offset: 0.12 }, { transform: go(dx, dy - 6, 'scale(1.3)'), opacity: 0.95, offset: IMPACT }, { transform: go(dx + 10, dy - 16, 'scale(1.7)'), opacity: 0 }]
+  return [{ transform: go(6, -4), opacity: 0 }, { transform: go(8, -8), opacity: 1, offset: 0.14 }, { transform: go(dx * 0.55, dy - 40, 'rotate(300deg)'), opacity: 1, offset: 0.3 }, { transform: go(dx, dy - 14, 'rotate(620deg)'), opacity: 1, offset: IMPACT }, { transform: go(dx - 10, dy - 40, 'rotate(800deg)'), opacity: 0, offset: 0.62 }, { transform: go(dx - 10, dy - 40), opacity: 0 }]
 }
 
 type Pose = '' | '.attack' | '.after'
@@ -61,6 +77,8 @@ function Working({ def }: { def: CompanionDef }) {
   /** Numéro du tir pour lequel il s'est élancé. */
   const aimedAt = useRef(-1)
   const body = useRef<HTMLDivElement>(null)
+  const thrown = useRef<HTMLDivElement>(null)
+  const missile = `companion.${def.id}.shot`
   const [pose, setPose] = useState<Pose>('')
   const timers = useRef<number[]>([])
 
@@ -86,6 +104,7 @@ function Working({ def }: { def: CompanionDef }) {
     const dx = giant ? 26 : TARGET.x - home.x - (def.move === 'charge' ? 20 : 8)
     const dy = def.move === 'charge' ? -30 : TARGET.y + rest.height / 2 - home.y
     el.animate(path(def.move, dx, dy, px), { duration: total, easing: 'linear' })
+    thrown.current?.animate(shotPath(def.move, dx, dy, px), { duration: total, easing: 'linear' })
   }, [near, shots])
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
 
@@ -102,6 +121,11 @@ function Working({ def }: { def: CompanionDef }) {
           {pose === '.attack' && def.move === 'gun' && <span aria-hidden className="fx-muzzle absolute left-[52%] top-[6%] w-[26%]" style={{ animationDelay: `${total * IMPACT}ms`, animationFillMode: 'both' }} />}
         </div>
       </div>
+      {!isMissing(missile) && (
+        <div ref={thrown} aria-hidden className="absolute left-1/2 top-1/2 opacity-0" style={{ width: u(getSprite(missile).width) }}>
+          <Sprite id={missile} className="w-full" />
+        </div>
+      )}
     </div>
   )
 }

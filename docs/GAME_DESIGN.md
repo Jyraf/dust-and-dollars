@@ -335,6 +335,9 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 | Délicatesse le buffle | charge à travers la rue | renverse 4 bandits d'un coup, mais charge 2 fois moins souvent | 100 Ranchs dans une même ville |
 | Sérénade le coyote | bondit sur le bandit | tire 3 fois plus vite la nuit, et hurle à la lune | atteindre la 5ᵉ ville |
 | Maître Corbac | pique sur le chapeau du bandit | un objet brillant toutes les 10 min (30 s de production + 60 primes) | 10 000 coups critiques |
+| Huissier le vautour | lâche une enclume | tous les tirs, ceux de Billy compris, rapportent +25 % (prime et part de production) | 50 000 bandits abattus par le joueur |
+| Rosée du Matin la moufette | tourne le dos et envoie un nuage | chefs de gang et ravisseurs dégainent 100 ms plus tard | 10 chefs de gang battus |
+| Cocotte-Minute la poule en or (**secrète**) | lance un œuf en or | tous ses tirs sont critiques | mur des primes complet (27 affiches) |
 
 - **Tir** : même gain qu'un tir de Billy (prime + part de production, critiques compris). Toutes les 2 s au niveau 1, jusqu'à 0,5 s au niveau 9 : 2 / 1,7 / 1,4 / 1,2 / 1 / 0,85 / 0,7 / 0,6 / 0,5 s. Quand il tire très vite, son attaque n'est jouée qu'un tir sur deux ou trois (`src/ui/scene/attack.ts`), et ses gains s'affichent groupés.
 - **Expérience** : un point par bandit qu'il abat, **commune à tous les compagnons** et permanente ; rien à acheter. Niveaux 2 à 9 à 300 / 1 500 / 5 000 / 12 000 / 25 000 / 48 000 / 90 000 / 160 000 points : niveau 2 en 10 min, niveau 9 après 35 à 40 h environ. Changer d'animal ou de ville ne fait rien perdre. Le passage de niveau s'annonce dans la rue, avec un son.
@@ -345,7 +348,9 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 - **Nuit du coyote** : elle suit l'horloge du jeu même si le joueur a désactivé le cycle jour et nuit.
 - **Poids mesuré** (ville 6, part de la production) : tireurs entre 2 et 4,5 % au niveau 1, entre 6,5 et 13 % au niveau 9 ; les talents du corbeau (≈ 5 %, compris dans ses ≈ 6 à 11 %) et du raton laveur (jusqu'à ≈ 12 % si tout est manqué) s'y ajoutent.
 
-Deuxième vague prévue : vautour (primes +25 %, 50 000 bandits), moufette (chefs plus lents à dégainer, 10 chefs battus), poule en or secrète (tous ses tirs critiques, mur complet). Puis des tenues, purement décoratives.
+La poule est la plus forte des dix (≈ 6 % au niveau 1, ≈ 21 % au niveau 9) : c'est une récompense de fin de jeu. Tant qu'on ne l'a pas, l'onglet montre un « ? » et un indice, sans silhouette ni compteur.
+
+Idée pour plus tard : des tenues, purement décoratives.
 
 ## 7. Formules de synthèse
 
@@ -1165,3 +1170,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.11.1** : plus de bande de sable au milieu du ciel dans les fenêtres étroites et hautes. |
 | 2026-12-23 | **v1.12** : un tir = un bandit. Plus de barre de vie ; les dégâts deviennent de la prime (3.2) ; critique ×10 ; chaque tir rapporte 1 % de la production par seconde, 10 tirs par seconde au plus. Avis de recherche porté à 50 bandits, seuils de l'Armurier et des succès « bandits » relevés. Sauvegardes v4 : bandits abattus recomptés sur les tirs déjà faits, succès gardés. Simulation : 10 villes en ≈ 46 h pour le joueur type (≈ 45 h avant), ≈ 35 h pour l’actif (≈ 38 h avant) ; nouvel événement « Café du cow-boy », production ×4 pendant 2 min (retour de joueur : ×7 trop court, ×2 trop long) ; en fin de 1ʳᵉ ville, le tir pèse ≈ 5 % (type) et ≈ 14 % (actif) du revenu, contre 1 % avant. |
 | 2026-12-23 | **v1.13** : compagnons (6.7), sur une idée du joueur : sept animaux qui tirent tout seuls, chacun avec son attaque, son talent et sa condition ; expérience commune et permanente (un premier essai en lingots, à un tir toutes les 5 s, a été écarté par le joueur) ; nouvel onglet. Simulation : 10 villes en ≈ 41 h (type), ≈ 34 h (actif), ≈ 56 h (idle), contre 46 h, 35 h et 58 h en v1.12. La part de production d'un tir ne s'affiche plus tant qu'elle vaut moins de 0,1 $. |
+| 2026-12-23 | **v1.14** : trois compagnons de plus (6.7) : vautour, moufette et poule en or secrète. Le talent du vautour porte sur tout le tir et pas seulement sur la prime, devenue négligeable en fin de partie. Accord corrigé sur le mur des primes (« 1 affiche »). |

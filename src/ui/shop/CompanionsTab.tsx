@@ -63,7 +63,7 @@ function conditionText({ condition }: CompanionDef): string {
 
 function talentText({ id, talent }: CompanionDef): string {
   const values: Record<string, string | number> = { ...talent } as never
-  if (talent.type === 'buffDurationMult' || talent.type === 'eventFreqMult') values.percent = Math.round((talent.value - 1) * 100)
+  if (talent.type === 'buffDurationMult' || talent.type === 'eventFreqMult' || talent.type === 'shotMult') values.percent = Math.round((talent.value - 1) * 100)
   if (talent.type === 'treasure') values.minutes = talent.everyMs / 60_000
   return t(`companions.${id}.talent`, values)
 }
@@ -76,9 +76,13 @@ function Row({ def }: { def: CompanionDef }) {
   const { value, goal } = companionProgress(game, def)
   return (
     <article className={`mb-2 flex gap-2 rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
+      {!known && def.secret ? (
+        <div className="flex w-14 shrink-0 items-center justify-center font-western text-4xl text-ink/40">?</div>
+      ) : (
       <div className={`flex w-14 shrink-0 justify-center self-center ${known ? '' : 'opacity-40 brightness-0'}`}>
         <Sprite id={`companion.${def.id}`} className={def.id === 'giraffe' ? 'w-10' : 'w-full'} />
       </div>
+      )}
       <div className="min-w-0 flex-1 text-xs">
         <h4 className="font-western text-base font-bold leading-tight">{t(known ? `companions.${def.id}.name` : 'companions.unknown')}</h4>
         {known ? (
@@ -94,6 +98,8 @@ function Row({ def }: { def: CompanionDef }) {
               {t(active ? 'companions.working' : 'companions.choose')}
             </button>
           </>
+        ) : def.secret ? (
+          <p className="italic text-ink/70">{t(`companions.${def.id}.hint`)}</p>
         ) : (
           <>
             <p className="text-ink/70">{conditionText(def)}</p>

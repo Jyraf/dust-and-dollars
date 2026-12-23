@@ -205,6 +205,8 @@ export const fr = {
       duelsLost: 'Perdre {value} duels',
       events: 'Attraper {value} événements',
       crits: 'Réussir {value} coups critiques',
+      kills: 'Abattre {value} bandits toi-même',
+      bossWins: 'Battre {value} chefs de gang',
       owned: 'Posséder {count} {building}s dans une même ville',
     },
     armadillo: { name: 'Boulet le tatou', description: 'Se roule en boule et part au bowling. Les bandits font les quilles.', talent: 'Un tir sur {value} est critique à coup sûr.' },
@@ -213,6 +215,9 @@ export const fr = {
     giraffe: { name: 'Gisèle la girafe', description: 'Échappée d’un cirque. Personne n’ose lui dire qu’on la voit.', talent: 'Elle voit venir : événements {percent} % plus fréquents.' },
     buffalo: { name: 'Délicatesse le buffle', description: 'Ne contourne rien. N’a jamais compris le concept.', talent: 'Renverse {value} bandits d’un coup, mais charge {slow} fois moins souvent.' },
     coyote: { name: 'Sérénade le coyote', description: 'Bondit sur tout ce qui bouge et chante faux à la lune.', talent: 'La nuit, il tire {value} fois plus vite.' },
+    vulture: { name: 'Huissier le vautour', description: 'Tourne au-dessus des mauvais payeurs. Livre l’enclume à domicile.', talent: 'Tous les tirs, les tiens compris, rapportent {percent} % de plus.' },
+    skunk: { name: 'Rosée du Matin la moufette', description: 'N’a jamais demandé à personne de partir. Tout le monde part.', talent: 'Chefs et ravisseurs ont les yeux qui piquent : ils dégainent {value} ms plus tard.' },
+    hen: { name: 'Cocotte-Minute la poule en or', description: 'Pond de l’or massif, et vise remarquablement bien.', talent: 'Tous ses tirs sont critiques.', hint: 'On raconte qu’elle couve derrière un mur où il ne manque aucune affiche.' },
     raven: { name: 'Maître Corbac', description: 'Petit, noir, et persuadé que ton chapeau lui appartient.', talent: 'Rapporte un objet brillant toutes les {minutes} minutes.' },
   },
   allies: {
@@ -376,7 +381,7 @@ export const fr = {
   },
   wall: {
     title: 'Mur des primes',
-    progress: '{found} affiches sur {total}',
+    progress: { one: '{count} affiche sur {total}', other: '{count} affiches sur {total}' },
     bonus: 'Séries complètes : primes +{value} %',
     full: 'Mur complet : production ×{value}. Le shérif t’a offert un café.',
     fullGoal: 'Mur complet : production ×{value}',

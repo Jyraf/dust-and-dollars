@@ -6,6 +6,7 @@ import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
 import { eventGain } from './events'
+import { wallSeries } from './wall'
 
 /** Compagnons (GDD §6.7) : déblocage, choix, expérience commune et tirs automatiques. */
 
@@ -25,6 +26,9 @@ export function companionProgress(state: GameState, { condition }: CompanionDef)
     duelsLost: () => stats.duelsLost,
     events: () => stats.eventsCaught,
     crits: () => stats.crits,
+    kills: () => stats.kills,
+    bossWins: () => stats.bossDuelsWon,
+    wall: () => wallSeries(state).flatMap((s) => s.posters).filter((p) => p.beaten > 0).length,
     owned: () => (condition.type === 'owned' ? (state.run.buildings[condition.buildingId] ?? 0) : 0),
   }[condition.type]()
   return { value: Math.min(value, condition.value), goal: condition.value }

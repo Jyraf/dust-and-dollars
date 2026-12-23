@@ -22,7 +22,7 @@ export function WallPanel() {
         {t('wanted.open')}
       </button>
       <div className="text-center">
-        <p className="font-western text-lg font-bold">{t('wall.progress', { found, total: posters.length })}</p>
+        <p className="font-western text-lg font-bold">{t('wall.progress', { count: found, total: posters.length })}</p>
         <p>{t('wall.bonus', { value: Math.round(complete * WALL.seriesBounty * 100) })}</p>
         <p className={full ? 'font-bold text-good' : 'text-ink/70'}>{t(full ? 'wall.full' : 'wall.fullGoal', { value: WALL.fullProduction.toLocaleString('fr-FR') })}</p>
         <p className="mt-1 text-xs italic text-ink/70">{t('wall.help')}</p>
