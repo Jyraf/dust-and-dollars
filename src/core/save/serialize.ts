@@ -2,6 +2,7 @@ import { createInitialState } from '../state/initialState'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { GameState } from '../state/types'
+import { cleanSlots } from '../engine/trinkets'
 import { migrate, SAVE_VERSION, type RawSave } from './migrations'
 
 /**
@@ -77,5 +78,7 @@ export function deserializeSave(raw: unknown, now: number, rng: Rng): LoadedSave
     state.permanent.settings.buyMode = rawBuyMode
   }
   if (state.permanent.settings.numberStyle !== 'short') state.permanent.settings.numberStyle = 'long'
+  const { trinkets } = state.permanent
+  trinkets.slots = cleanSlots(trinkets.slots, trinkets.levels)
   return { state, savedAt: typeof migrated.savedAt === 'number' ? migrated.savedAt : now }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { BuyMode } from '../core/state/types'
+import { startGlory } from './scene/GloryButton'
 import { useDuel } from '../store/duelStore'
 import { t } from '../i18n'
 import { isDebugEnabled, useGame } from '../store/gameStore'
@@ -7,7 +8,7 @@ import { useUi, type PanelId, type ShopTab } from '../store/uiStore'
 
 const BUY_KEYS: Record<string, BuyMode> = { '1': 1, '2': 10, '3': 100, '4': 'max' }
 const TAB_KEYS: Record<string, ShopTab> = { b: 'buildings', e: 'equipment', a: 'allies', c: 'companions' }
-const PANEL_KEYS: Record<string, PanelId> = { p: 'prestige', s: 'achievements', w: 'wall', r: 'league', t: 'stats', o: 'options' }
+const PANEL_KEYS: Record<string, PanelId> = { p: 'prestige', s: 'achievements', w: 'wall', r: 'league', l: 'chests', t: 'stats', o: 'options' }
 const SECRET = 'yeehaw'
 /** Tir automatique en mode debug quand Espace est maintenu (20 tirs/s). */
 const AUTOFIRE_MS = 50
@@ -16,8 +17,9 @@ const AUTOFIRE_MS = 50
 export const SHORTCUTS: readonly { keys: string; i18nKey: string }[] = [
   { keys: '1 · 2 · 3 · 4', i18nKey: 'shortcuts.buyMode' },
   { keys: 'B · E · A · C', i18nKey: 'shortcuts.tabs' },
-  { keys: 'P · S · W · R · T · O', i18nKey: 'shortcuts.panels' },
+  { keys: 'P · S · W · R · L · T · O', i18nKey: 'shortcuts.panels' },
   { keys: 'Espace', i18nKey: 'shortcuts.shoot' },
+  { keys: 'G', i18nKey: 'shortcuts.glory' },
   { keys: 'M', i18nKey: 'shortcuts.mute' },
   { keys: 'Échap', i18nKey: 'shortcuts.close' },
 ]
@@ -92,6 +94,10 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
 
       if (useDuel.getState().duel) {
         if (e.key === 'Escape') useDuel.getState().close()
+        return
+      }
+      if (e.key.toLowerCase() === 'g') {
+        startGlory()
         return
       }
       if (e.key === 'Escape') {

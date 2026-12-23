@@ -2,7 +2,7 @@
  * Événements aléatoires et bonus temporaires (GDD §9). Tous positifs.
  * Ajouter un événement = une ligne ici, ses textes (`events.<id>`) et son sprite (`event.<id>`).
  */
-export type BuffId = 'goldRush' | 'coffee' | 'elixir' | 'triggerHappy' | 'wanted'
+export type BuffId = 'goldRush' | 'coffee' | 'elixir' | 'triggerHappy' | 'wanted' | 'glory'
 
 export interface BuffDef {
   id: BuffId
@@ -17,6 +17,8 @@ export const BUFFS: readonly BuffDef[] = [
   { id: 'elixir', unit: 'time', effect: { type: 'prodMult', value: 2 } },
   { id: 'triggerHappy', unit: 'time', effect: { type: 'alwaysCrit' } },
   { id: 'wanted', unit: 'kills', effect: { type: 'bountyMult', value: 25 } },
+  // Lancé par le joueur, avec l'Étoile du shérif (GDD §5.9).
+  { id: 'glory', unit: 'time', effect: { type: 'prodMult', value: 3 } },
 ]
 
 export type EventId = 'goldenCoach' | 'giantNugget' | 'coffee' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss'

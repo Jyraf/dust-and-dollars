@@ -188,6 +188,7 @@ export function DebugPanel() {
         <Button onClick={() => useUi.getState().shiftTime(DAY_MS / 4)}>{t('debug.time')}</Button>
         <Button onClick={() => useDuel.getState().startBossDuel()}>{t('debug.duel')}</Button>
         <Button onClick={() => actions.debugGolden()}>{t('debug.golden')}</Button>
+        <Button onClick={() => actions.debugChests(10)}>{t('debug.chests')}</Button>
       </Row>
       <Row>
         <Button active={details} onClick={() => setDetails(!details)}>

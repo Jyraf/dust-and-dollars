@@ -28,6 +28,7 @@ import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
 import { Counter } from './Counter'
 import { Labels } from './Labels'
+import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
 import { at, COACH_LANE, standing, u } from './stage'
 import { duskTint, StreetView } from './StreetView'
@@ -61,6 +62,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const night = useNight()
   const aimed = useTutorialTarget('bandit')
   const coached = useGame((s) => tutorialStep(s.game) !== null)
+  const glory = useGame((s) => s.game.run.buffs.glory > 0)
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const box = useRef<HTMLDivElement>(null)
   const target = useRef<HTMLButtonElement>(null)
@@ -88,7 +90,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       const y = (clientY ?? (aimed ? aimed.top + aimed.height * 0.25 : 0)) - (area?.top ?? 0)
       setHitKey((k) => k + 1)
       // Les critiques peuvent s'enchaîner : un seul cri à la fois.
-      if (result.crit && !result.golden && performance.now() - lastCry.current > 900) {
+      if (result.crit && !result.golden && !result.blast && performance.now() - lastCry.current > 900) {
         lastCry.current = performance.now()
         const lines = tList('bandit.crit')
         floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, lines[Math.floor(Math.random() * lines.length)], 'crit')
@@ -97,14 +99,22 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         play('coins')
         floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, t('bandit.goldenHit'), 'jackpot')
       }
-      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit || result.golden ? 'jackpot' : 'money')
+      if (result.chest) floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 70, t('bandit.chest'), 'jackpot')
+      if (result.blast) {
+        play('built')
+        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, t('bandit.blast'), 'crit')
+        puff(x, y + 30)
+        puff(x - 24, y + 10)
+        puff(x + 24, y + 10)
+      }
+      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit || result.golden || result.blast ? 'jackpot' : 'money')
       // Un bandit tombe à chaque tir : peu de billets, sauf sur un critique (GDD §14.4).
       const size = Math.floor(result.bounty.max(1).log10())
       dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
       const fall = { key: falls.current++, canvas: bandit }
       setFallen((list) => [...list.slice(-2), fall])
     },
-    [shoot, floatText, dropBills, bandit],
+    [shoot, floatText, dropBills, puff, bandit],
   )
   // Le compagnon a touché : le bandit tombe (et ses voisins avec, sous les sabots du buffle).
   const shot = useGame((s) => s.companionShot)
@@ -251,6 +261,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       {!coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
       <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>
       <MuteButton />
+      {glory && <div aria-hidden className="fx-glory pointer-events-none absolute inset-0 mix-blend-overlay" />}
       {layer}
     </div>
   )
@@ -327,6 +338,7 @@ function Hud() {
       <div className="px-3 pb-1.5 pt-1 max-sm:px-1">
         <Counter />
         <StreakBar />
+        <GloryButton />
         <BuffBar />
       </div>
     </div>

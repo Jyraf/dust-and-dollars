@@ -7,12 +7,15 @@
  * Il va chercher un allié enlevé dès que l'avis apparaît et finit toujours par gagner (une défaite ne coûte qu'une minute).
  * Avec `events`, il attrape cette part des événements et des virevoltants (sim/events.ts) ; avec `session`, il s'absente.
  * Avec `towns`, il fonde une ville dès qu'il double ses lingots (au moins 10), puis les dépense tous (sim/spend.ts).
+ * Il ouvre ses malles aussitôt et porte les trois accessoires qui rapportent le plus (GDD §5.9).
  * Les clics sont comptés en moyenne (cps × revenu moyen d'un clic), sans tirage aléatoire.
  */
 import { ALLIES } from '../src/content/allies'
 import { BUILDINGS } from '../src/content/buildings'
 import { EQUIPMENT } from '../src/content/equipment'
-import { buyBuilding, buyEquipment, goldenGain } from '../src/core/engine/actions'
+import { CHESTS, TRINKET_SLOTS, TRINKETS } from '../src/content/trinkets'
+import { addChests, gloryReady, openChest, startGlory, wearTrinket } from '../src/core/engine/trinkets'
+import { buyBuilding, buyEquipment, dynamiteGain, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
 import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
@@ -22,7 +25,7 @@ import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
 import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
-import { activeCompanion, buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
+import { activeCompanion, buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
@@ -61,6 +64,8 @@ export interface SimOptions {
   session?: { playMs: number; awayMs: number }
   /** S'arrêter après ce nombre de villes fondées. Par défaut : 0, il reste dans la première ville. */
   towns?: number
+  /** Ouvrir les malles et porter des accessoires. Par défaut : oui. */
+  trinkets?: boolean
 }
 
 export interface TownResult {
@@ -103,9 +108,17 @@ export interface SimResult {
 /** Série moyenne : il tire par rafales d'environ 3 tirs par seconde, et la laisse retomber entre deux. */
 export const withStreak = (state: GameState, cps: number): GameState => ({ ...state, run: { ...state.run, streak: BALANCE.streakShots * Math.min(1, cps / 3) } })
 
-/** Revenu moyen des tirs, bandits en or compris. */
+/** Bandits en or par tir : avec les Dés pipés, l'un en amène parfois un autre. */
+const goldenPerShot = (state: GameState): number => {
+  const chance = goldenChance(state)
+  return chance / (1 - Math.max(0, trinketValue(state, 'goldenAgain') - chance))
+}
+/** Ce que chaque tir rapporte en plus en moyenne : bandits en or et dynamite. */
+const extraPerShot = (state: GameState): Decimal => goldenGain(state).mul(goldenPerShot(state)).add(dynamiteGain(state).div(CHESTS.dynamiteShots))
+
+/** Revenu moyen des tirs, bandits en or et dynamite compris. */
 export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
-  return expectedIncomePerClick(state).mul(cps).add(goldenGain(state).mul(cps * goldenChance(state)))
+  return expectedIncomePerClick(state).mul(cps).add(extraPerShot(state).mul(cps))
 }
 
 /**
@@ -119,7 +132,7 @@ function creditClicks(state: GameState, clicks: number, dtMs: number): GameState
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
   const boosted = Math.min(clicks, wanted)
-  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).add(goldenGain(state).mul(clicks * goldenChance(state)))
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).add(extraPerShot(state).mul(clicks))
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -192,7 +205,49 @@ function stepLimit(state: GameState, events: SimEvents | null): number {
     const left = state.run.buffs[buff.id]
     if (buff.unit === 'time' && left > 0) limit = Math.min(limit, Math.ceil(left))
   }
+  if (state.run.gloryWaitMs > 0) limit = Math.min(limit, Math.ceil(state.run.gloryWaitMs))
   return limit
+}
+
+/** Part du temps où il fait nuit, et tirs par seconde à partir desquels il remplit sa série pour l'heure de gloire. */
+const NIGHT_SHARE = 5 / 12
+const GLORY_CPS = 1
+
+/** Les accessoires qui rapportent le plus, un par un. Ceux qu'il ne sait pas mesurer (Oreiller, As) passent en dernier. */
+function dress(state: GameState, cps: number): GameState {
+  const { earned, earnedFromEvents } = state.run.stats
+  const eventShare = earned.gt(0) ? earnedFromEvents.div(earned).toNumber() : 0.2
+  const owned = TRINKETS.filter((def) => state.permanent.trinkets.levels[def.id] > 0)
+  const value = (probe: GameState): number => {
+    const calm = withStreak(withoutBuffs(probe), cps)
+    const glory = trinketValue(probe, 'glory')
+    return (
+      Math.log(income(calm, cps).div(lanternMultiplier(calm)).max(1e-9).toNumber()) +
+      NIGHT_SHARE * trinketValue(probe, 'nightProduction') +
+      sideEffects(probe, eventShare) +
+      (cps >= GLORY_CPS ? (2 * glory) / (glory + CHESTS.gloryWaitMs / 1000) : 0)
+    )
+  }
+  let next: GameState = { ...state, permanent: { ...state.permanent, trinkets: { ...state.permanent.trinkets, slots: ['', '', ''] } } }
+  for (let slot = 0; slot < TRINKET_SLOTS; slot++) {
+    let best = next
+    let bestValue = -Infinity
+    for (const { id } of owned) {
+      if (next.permanent.trinkets.slots.includes(id)) continue
+      const probe = wearTrinket(next, slot, id)
+      const v = value(probe)
+      if (v > bestValue) [best, bestValue] = [probe, v]
+    }
+    next = best
+  }
+  return next
+}
+
+function openAll(state: GameState, cps: number, rng: () => number): GameState {
+  if (state.permanent.trinkets.chests < 1) return state
+  let next = state
+  while (next.permanent.trinkets.chests > 0) next = openChest(next, rng).state
+  return dress(next, cps)
 }
 
 interface Option {
@@ -246,7 +301,7 @@ function options(state: GameState, cps: number): Option[] {
   return result
 }
 
-export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, towns: maxTowns = 0 }: SimOptions): SimResult {
+export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, towns: maxTowns = 0, trinkets = true }: SimOptions): SimResult {
   let state = createInitialState(0, createRng(42))
   let now = 0
   let lastPurchaseMs = 0
@@ -262,6 +317,9 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   let awayMs = 0
   let nextBreakMs = session?.playMs ?? Infinity
   let rescueCount = 0
+  const luck = createRng(seed + 100)
+  /** Bandits en or abattus depuis la dernière malle, en moyenne. */
+  let goldens = 0
   const rescues: SimResult['rescues'] = []
 
   while (now < durationMs) {
@@ -298,6 +356,14 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
         lastPurchaseMs = now
         if (towns.length >= maxTowns) break
       }
+    }
+    if (trinkets) {
+      if (goldens * CHESTS.goldenChance >= 1) {
+        state = addChests(state, Math.floor(goldens * CHESTS.goldenChance))
+        goldens %= 1 / CHESTS.goldenChance
+      }
+      state = openAll(state, cps, luck)
+      if (cps >= GLORY_CPS && gloryReady({ ...state, run: { ...state.run, streak: BALANCE.streakShots } })) state = { ...startGlory({ ...state, run: { ...state.run, streak: BALANCE.streakShots } }) }
     }
     const currentIncome = income(state, cps)
     if (now >= nextSnapshot) {
@@ -340,6 +406,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
 
     // Attendre jusqu'à l'achat (arrondi à la milliseconde supérieure), au plus maxStepMs.
     const step = Math.min(Math.ceil(best.waitS * 1000) + 1, maxStepMs, durationMs - now, nextBreakMs - now, stepLimit(state, events))
+    goldens += (cps * step * goldenPerShot(state)) / 1000
     state = advance(state, step, cps, achievements, events)
     now += step
   }

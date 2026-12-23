@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import { AchievementsPanel } from '../achievements/AchievementsPanel'
 import { BUILDINGS } from '../../content/buildings'
@@ -10,35 +10,89 @@ import { useGame } from '../../store/gameStore'
 import { useUi, type PanelId } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { syncAvailable } from '../../sync/client'
+import { ChestsPanel } from './ChestsPanel'
 import { LeaguePanel } from './LeaguePanel'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WallPanel } from './WallPanel'
 
-/** Sans serveur, pas de classement. */
-const MENU = (['prestige', 'achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
-const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', stats: 'T', options: 'O' }
+/** Rangés dans le menu déroulant. Sans serveur, pas de classement. */
+const MORE = (['achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
+const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', stats: 'T', options: 'O' }
 
-/** Boutons du bas de la colonne droite (GDD §14.3). */
+/** Boutons du bas de la colonne droite (GDD §14.3) : ce qui sert en jouant, puis un menu pour le reste. */
 export function MenuBar() {
   const panel = useUi((s) => s.panel)
   const togglePanel = useUi((s) => s.togglePanel)
   const pointed = useTutorialTarget('prestige')
   const canSpend = useGame((s) => s.game.layer1.ingots.gte(1) && affordableNodes(s.game).length > 0)
+  const chests = useGame((s) => s.game.permanent.trinkets.chests)
+  // Absent tant que le joueur n'a jamais vu de malle.
+  const knowsChests = useGame((s) => s.game.permanent.trinkets.chests + s.game.permanent.trinkets.opened > 0)
+  const look = (active: boolean) => `ui-chip relative min-w-0 flex-1 rounded border border-line py-1 font-western text-sm ${active ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`
   return (
-    <nav className="ui-menu grid auto-cols-fr grid-flow-col gap-1 border-t-2 border-line p-1 max-sm:gap-0.5">
-      {MENU.map((id) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => togglePanel(id)}
-          title={MENU_KEYS[id]}
-          className={`ui-chip rounded border border-line py-1 font-western text-[clamp(9px,0.95vw,14px)] max-sm:text-[11px] ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'} ${id === 'prestige' && canSpend ? 'fx-glow' : ''} ${id === 'prestige' && pointed ? 'fx-target' : ''}`}
-        >
-          {t(`menu.${id}`)}
+    <nav className="ui-menu flex gap-1 border-t-2 border-line p-1">
+      <button type="button" onClick={() => togglePanel('prestige')} title={MENU_KEYS.prestige} className={`${look(panel === 'prestige')} ${canSpend ? 'fx-glow' : ''} ${pointed ? 'fx-target' : ''}`}>
+        {t('menu.prestige')}
+      </button>
+      {knowsChests && (
+        <button type="button" onClick={() => togglePanel('chests')} title={MENU_KEYS.chests} className={`${look(panel === 'chests')} ${chests > 0 ? 'fx-glow' : ''}`}>
+          {t('menu.chests')}
+          {chests > 0 && <span className="absolute -right-1 -top-2 z-10 rounded-full bg-wanted px-1.5 font-sans text-[10px] font-bold leading-4 text-paper">{chests}</span>}
         </button>
-      ))}
+      )}
+      <MoreMenu className={look(MORE.some((id) => id === panel))} />
     </nav>
+  )
+}
+
+/** Menu déroulant, vers le haut. Se ferme au choix, au clic à côté ou avec Échap. */
+function MoreMenu({ className }: { className: string }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const panel = useUi((s) => s.panel)
+  const togglePanel = useUi((s) => s.togglePanel)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation()
+      setOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey, true)
+    }
+  }, [open])
+
+  return (
+    <div ref={box} className="relative flex min-w-0 flex-1">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={className}>
+        {t('menu.more')} <span aria-hidden className="text-[0.7em]">{open ? '▼' : '▲'}</span>
+      </button>
+      {open && (
+        <ul className="paper ui-tip fx-pop-in absolute bottom-full right-0 z-50 mb-2 w-44 space-y-1.5 rounded border-2 border-line p-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)]">
+          {MORE.map((id) => (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => { togglePanel(id); setOpen(false) }}
+                className={`ui-chip flex w-full items-baseline justify-between rounded border-2 border-line px-2.5 py-1 text-left font-western font-bold ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
+              >
+                {t(`menu.${id}`)}
+                <kbd className="font-sans text-xs opacity-60 max-sm:hidden">{MENU_KEYS[id]}</kbd>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -66,6 +120,7 @@ export function PanelOverlay() {
           {panel === 'prestige' && <PrestigePanel />}
           {panel === 'wall' && <WallPanel />}
           {panel === 'league' && <LeaguePanel />}
+          {panel === 'chests' && <ChestsPanel />}
         </div>
       </div>
     </div>
@@ -107,6 +162,7 @@ function StatsPanel() {
         <Stat label={t('stats.maxBanditLevel')} value={String(perm.maxBanditLevel)} />
         <Stat label={t('stats.eventsCaught')} value={formatNumber(perm.eventsCaught)} />
         <Stat label={t('stats.tumbleweedsCaught')} value={formatNumber(perm.tumbleweedsCaught)} />
+        <Stat label={t('stats.chests')} value={formatNumber(game.permanent.trinkets.opened)} />
         <Stat label={t('stats.duelsWon')} value={formatNumber(perm.duelsWon)} />
         <Stat label={t('stats.duelsLost')} value={formatNumber(perm.duelsLost)} />
         <Stat label={t('stats.bestReaction')} value={perm.bestReactionMs > 0 ? `${perm.bestReactionMs} ms` : '—'} />

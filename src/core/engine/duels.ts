@@ -1,9 +1,10 @@
 import { DUEL } from '../../content/events'
 import { Decimal } from '../numbers/decimal'
-import { bossReactionBonus, duelGainMultiplier, equipmentLevel, rescueReactionBonus } from '../formulas/modifiers'
+import { bossReactionBonus, duelGainMultiplier, equipmentLevel, rescueReactionBonus, trinketValue } from '../formulas/modifiers'
 import type { GameState } from '../state/types'
 import { counterBase, rescueReady, rescueRetryMs, withAlly } from './allies'
 import { creditEventGain, eventGain } from './events'
+import { addChests } from './trinkets'
 
 /** Duels contre un chef de gang (GDD §9.4) et duels de sauvetage (§9.5). Le chronomètre est côté interface. */
 export type DuelOutcome = { type: 'win'; reactionMs: number } | { type: 'lose' } | { type: 'falseStart' }
@@ -54,11 +55,15 @@ function countDuel(state: GameState, outcome: DuelOutcome): GameState {
   return { ...state, permanent: { ...state.permanent, stats } }
 }
 
-/** `bossId` : le chef affronté, dont l'affiche rejoint le mur des primes en cas de victoire. */
+/** `bossId` : le chef affronté, dont l'affiche rejoint le mur des primes en cas de victoire, avec une malle. Avec l'As dans la manche, un duel perdu paie quand même en partie. */
 export function resolveBossDuel(state: GameState, outcome: DuelOutcome, bossId?: string): { state: GameState; gain: Decimal } {
   const counted = countDuel(state, outcome)
-  if (outcome.type !== 'win') return { state: counted, gain: new Decimal(0) }
-  const gain = eventGain(state, DUEL.bossGain).mul(duelGainMultiplier(state))
+  const full = eventGain(state, DUEL.bossGain).mul(duelGainMultiplier(state))
+  if (outcome.type !== 'win') {
+    const share = trinketValue(state, 'lostDuel')
+    if (share <= 0) return { state: counted, gain: new Decimal(0) }
+    return { state: creditEventGain(counted, full.mul(share)), gain: full.mul(share) }
+  }
   const { stats } = counted.permanent
   const won: GameState = {
     ...counted,
@@ -68,7 +73,7 @@ export function resolveBossDuel(state: GameState, outcome: DuelOutcome, bossId?:
       bosses: bossId ? { ...counted.permanent.bosses, [bossId]: (counted.permanent.bosses[bossId] ?? 0) + 1 } : counted.permanent.bosses,
     },
   }
-  return { state: creditEventGain(won, gain), gain }
+  return { state: addChests(creditEventGain(won, full), 1), gain: full }
 }
 
 /** Victoire : l'allié gagne un niveau. Défaite : rien n'est perdu, nouvel essai après un délai. */

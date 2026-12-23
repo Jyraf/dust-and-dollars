@@ -3,8 +3,10 @@ import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
-import { goldenSecondsBonus } from '../formulas/modifiers'
+import { goldenSecondsBonus, trinketValue } from '../formulas/modifiers'
+import { CHESTS } from '../../content/trinkets'
 import { eventGain } from './events'
+import { addChests } from './trinkets'
 import { BALANCE } from '../../content/balance'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
@@ -17,22 +19,34 @@ export interface ClickResult {
   bounty: Decimal
   /** C'était un bandit en or : son gros lot, compris dans `bounty`. */
   golden: Decimal | null
+  /** Il a laissé une malle. */
+  chest: boolean
+  /** Explosion du Bâton de dynamite, comprise dans `bounty`. */
+  blast: Decimal | null
 }
 
 /** Gros lot d'un bandit en or, hors bonus temporaires (GDD §3.7). */
 export const goldenGain = (state: GameState): Decimal => eventGain(state, { ...BALANCE.goldenGain, productionSeconds: BALANCE.goldenGain.productionSeconds + goldenSecondsBonus(state) })
+
+/** Explosion du Bâton de dynamite, hors bonus temporaires ; zéro sans lui (GDD §5.9). */
+export const dynamiteGain = (state: GameState): Decimal => {
+  const productionSeconds = trinketValue(state, 'dynamite')
+  return productionSeconds > 0 ? eventGain(state, { productionSeconds, bounties: 0 }) : new Decimal(0)
+}
 
 /** Un tir, un bandit abattu (GDD §3). `withProduction` : ce tir a droit à la part de production (limite par seconde). */
 export function clickBandit(state: GameState, rng: Rng, withProduction = true): ClickResult {
   const crit = rng() < critChance(state)
   const base = withProduction ? bountyFor(state).add(shotProduction(state)) : bountyFor(state)
   const golden = state.run.bandit.golden ? goldenGain(state) : null
-  const bounty = (crit ? base.mul(BALANCE.critMultiplier) : base).add(golden ?? 0)
+  const lit = withProduction && (state.permanent.stats.clicks + 1) % CHESTS.dynamiteShots === 0 && trinketValue(state, 'dynamite') > 0
+  const blast = lit ? dynamiteGain(state) : null
+  const chest = golden !== null && rng() < CHESTS.goldenChance
+  const bounty = (crit ? base.mul(BALANCE.critMultiplier) : base).add(golden ?? 0).add(blast ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
-  return {
-    state: {
+  const next: GameState = {
       ...state,
       run: {
         ...state.run,
@@ -40,7 +54,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         // L'avis de recherche se compte en bandits abattus.
         buffs: { ...state.run.buffs, wanted: Math.max(0, state.run.buffs.wanted - 1) },
         // Comme la part de production, l'or ne suit pas les autoclickers au-delà de la limite.
-        bandit: { ...spawnBandit(level, rng), golden: withProduction && rng() < goldenChance(state) },
+        bandit: { ...spawnBandit(level, rng), golden: withProduction && rng() < Math.max(goldenChance(state), golden ? trinketValue(state, 'goldenAgain') : 0) },
         streak: Math.min(BALANCE.streakShots, state.run.streak + 1),
         stats: {
           ...stats,
@@ -64,11 +78,8 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
           maxBanditLevel: Math.max(perm.maxBanditLevel, level),
         },
       },
-    },
-    crit,
-    bounty,
-    golden,
   }
+  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast }
 }
 
 /** Achat de bâtiments selon le mode ×1 / ×10 / ×100 / Max. Renvoie l'état inchangé si inabordable. */

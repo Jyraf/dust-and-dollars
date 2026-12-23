@@ -3,6 +3,7 @@ import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { banditLevel, spawnBandit } from '../formulas/combat'
 import { ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
+import { addChests } from './trinkets'
 import { createRunState } from '../state/initialState'
 import type { GameState } from '../state/types'
 
@@ -42,7 +43,7 @@ function withFreshBandit(state: GameState, rng: Rng): GameState {
 }
 
 /**
- * Encaisse les lingots et repart de zéro : seule la portée `run` est réinitialisée (GDD §10.2).
+ * Encaisse les lingots et repart de zéro, avec une malle : seule la portée `run` est réinitialisée (GDD §10.2).
  * État inchangé si le gain est inférieur à 1 lingot.
  */
 export function foundTown(state: GameState, now: number, rng: Rng): GameState {
@@ -61,7 +62,7 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
     },
   ]
   return withFreshBandit(
-    {
+    addChests({
       ...state,
       run: createRunState(now, rng),
       layer1: {
@@ -72,7 +73,7 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
         townName: generateTownName(rng, history.map((town) => town.name)),
         history,
       },
-    },
+    }, 1),
     rng,
   )
 }

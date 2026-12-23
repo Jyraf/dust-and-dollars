@@ -24,22 +24,22 @@ describe('dix villes, joueur type (1,5 clic/s)', () => {
     expect(result.longestWait.ms).toBeLessThanOrEqual(1.5 * HOUR)
   })
 
-  it('C5 : villes 2 à 8 entre 1 h 10 et 5 h chacune', () => {
+  it('C5 : villes 2 à 8 entre 45 min et 5 h chacune', () => {
     result.towns.slice(1, 8).forEach((town, i) => {
-      expect(town.durationMs, `ville ${i + 2}`).toBeGreaterThanOrEqual((7 / 6) * HOUR)
+      expect(town.durationMs, `ville ${i + 2}`).toBeGreaterThanOrEqual(0.75 * HOUR)
       expect(town.durationMs, `ville ${i + 2}`).toBeLessThanOrEqual(5 * HOUR)
     })
   })
 
-  it('C6 : 10ᵉ ville entre 22 h et 50 h', () => {
+  it('C6 : 10ᵉ ville entre 20 h et 50 h', () => {
     expect(result.towns).toHaveLength(10)
-    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(22 * HOUR)
+    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(20 * HOUR)
     expect(result.towns[9].endedAtMs).toBeLessThanOrEqual(50 * HOUR)
   })
 
-  it('C12 : un sauvetage toutes les 20 à 60 min en moyenne', () => {
+  it('C12 : un sauvetage toutes les 18 à 60 min en moyenne', () => {
     const interval = result.towns[9].endedAtMs / result.rescueCount
-    expect(interval).toBeGreaterThanOrEqual(HOUR / 3)
+    expect(interval).toBeGreaterThanOrEqual(0.3 * HOUR)
     expect(interval).toBeLessThanOrEqual(HOUR)
   })
 

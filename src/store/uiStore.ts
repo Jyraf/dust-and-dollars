@@ -2,12 +2,12 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -29,6 +29,8 @@ interface UiStore {
   pushCompanions: (ids: readonly string[]) => void
   /** Un bâtiment vient de gagner un niveau de spécialité. */
   pushSpecialty: (buildingId: string) => void
+  /** Une malle de plus à ouvrir. */
+  pushChest: () => void
   dismissToast: (id: number) => void
   /** Décalage de l'heure du jour (debug). */
   timeShiftMs: number
@@ -62,6 +64,7 @@ export const useUi = create<UiStore>((set) => ({
   pushCompanions: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'companion', ids) })),
   // Un seul avis par bâtiment : le dernier remplace le précédent.
   pushSpecialty: (id) => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'specialty' || x.refId !== id), 'specialty', [id]) })),
+  pushChest: () => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'chest'), 'chest', ['']) })),
   timeShiftMs: 0,
   shiftTime: (ms) => set((s) => ({ timeShiftMs: s.timeShiftMs + ms })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

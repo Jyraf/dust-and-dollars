@@ -3,6 +3,7 @@ import { BUILDINGS } from '../../content/buildings'
 import { EQUIPMENT } from '../../content/equipment'
 import { PRESTIGE_NODES } from '../../content/prestigeNodes'
 import { FIRST_TOWN_NAME } from '../../content/towns'
+import { TRINKET_SLOTS, TRINKETS } from '../../content/trinkets'
 import { BACKUP } from '../engine/backup'
 import { banditLevelForFame, spawnBandit } from '../formulas/combat'
 import { Decimal } from '../numbers/decimal'
@@ -14,8 +15,9 @@ export function createRunState(now: number, rng: Rng): RunState {
     dollars: new Decimal(0),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
     equipment: Object.fromEntries(EQUIPMENT.map((e) => [e.id, 0])),
-    buffs: { goldRush: 0, coffee: 0, elixir: 0, triggerHappy: 0, wanted: 0 },
+    buffs: { goldRush: 0, coffee: 0, elixir: 0, triggerHappy: 0, wanted: 0, glory: 0 },
     streak: 0,
+    gloryWaitMs: 0,
     rescued: {},
     bandit: spawnBandit(banditLevelForFame(1), rng),
     stats: {
@@ -77,6 +79,7 @@ export function createPermanentState(now: number): PermanentState {
     },
     allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0 }])),
     companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0 },
+    trinkets: { chests: 0, opened: 0, dry: 0, levels: Object.fromEntries(TRINKETS.map((d) => [d.id, 0])), slots: Array.from({ length: TRINKET_SLOTS }, () => '') },
     bosses: {},
     achievements: {},
     tutorial: {},

@@ -105,7 +105,14 @@ function Result({ duel }: { duel: Duel }) {
       ) : (
         <div className="mt-2 space-y-1 text-sm">
           <p className="italic">{outcome.type === 'falseStart' ? t('duel.falseStartLine') : loseLine}</p>
-          <p>{t(ally ? 'duel.retryLater' : 'duel.noPenalty')}</p>
+          {gain?.gt(0) ? (
+            <>
+              <p>{t('duel.ace')}</p>
+              <p className="font-western text-xl font-bold text-good">+{formatNumber(gain)} $</p>
+            </>
+          ) : (
+            <p>{t(ally ? 'duel.retryLater' : 'duel.noPenalty')}</p>
+          )}
         </div>
       )}
       <button

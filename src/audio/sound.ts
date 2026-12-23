@@ -111,6 +111,17 @@ function gunshot(gain: number) {
 }
 const bell = (f: number, gain: number, dur: number) => [1, 2.02, 2.76, 4.1].forEach((r, i) => note(f * r, { dur: dur / (1 + i * 0.6), gain: gain / (1 + i * 1.4), type: 'sine' }))
 
+/** Une secousse de malle : bois, ferraille, et une note qui monte à chaque cran. */
+function chestShake(step: number) {
+  for (const at of [0, 0.11, 0.23]) {
+    noise(800 + step * 150, { at, dur: 0.06, gain: 0.16 + step * 0.03, to: 180 })
+    note(1300 * vary(0.4), { at: at + 0.02, dur: 0.06, gain: 0.025, type: 'square' })
+  }
+  const f = 220 * 2 ** ((step - 1) / 3)
+  note(f, { dur: 0.5, gain: 0.05 + step * 0.015, to: f * 1.26, attack: 0.12 })
+  note(f * 2, { dur: 0.5, gain: 0.02 + step * 0.008, to: f * 2.52, attack: 0.15, type: 'sine' })
+}
+
 const SOUNDS = {
   shot: () => gunshot(0.15),
   crit: () => { gunshot(0.23); note(2700 * vary(0.2), { at: 0.03, dur: 0.34, gain: 0.07, to: 620, type: 'sine' }) },
@@ -147,6 +158,20 @@ const SOUNDS = {
   coyote: () => { note(420, { dur: 0.5, gain: 0.05, to: 820, attack: 0.1, type: 'sine' }); note(820, { at: 0.48, dur: 1.5, gain: 0.06, to: 500, attack: 0.05, type: 'sine', wobble: 14 }) },
   rooster: () => void sample(crow, 0.2),
   town: () => melody([[392, 0, 0.18], [392, 0.2, 0.1], [523, 0.32, 0.28], [659, 0.62, 0.18], [587, 0.82, 0.18], [784, 1.02, 0.9]], 0.15),
+  /** Malles (GDD §5.9) : elle tombe, gronde de plus en plus haut, puis éclate. */
+  chestLand: () => { note(130, { dur: 0.3, gain: 0.34, to: 40, type: 'sine' }); noise(700, { dur: 0.16, gain: 0.4, to: 110 }); [0.05, 0.1].forEach((at) => note(1900 * vary(0.3), { at, dur: 0.09, gain: 0.03, type: 'square' })) },
+  chestShake1: () => chestShake(1),
+  chestShake2: () => chestShake(2),
+  chestShake3: () => chestShake(3),
+  chestShake4: () => chestShake(4),
+  chestBurst: () => { note(170, { dur: 0.5, gain: 0.34, to: 36, type: 'sine' }); noise(5200, { dur: 0.5, gain: 0.3, to: 260 }); for (let i = 0; i < 9; i++) note(1700 + Math.random() * 1500, { at: 0.12 + i * 0.06 * vary(0.6), dur: 0.12, gain: 0.03, type: 'square' }) },
+  chestFound: () => melody([[523, 0.12, 0.12], [659, 0.24, 0.12], [784, 0.36, 0.5]], 0.12),
+  chestEpic: () => { melody([[440, 0.12, 0.12], [554, 0.24, 0.12], [659, 0.36, 0.12], [880, 0.48, 0.9]], 0.13); [554, 659].forEach((f) => note(f, { at: 0.48, dur: 0.9, gain: 0.06, attack: 0.02 })) },
+  chestLegendary: () => {
+    melody([[392, 0.1, 0.14], [392, 0.26, 0.08], [523, 0.36, 0.2], [659, 0.58, 0.14], [784, 0.74, 0.14], [1047, 0.9, 1.5]], 0.15)
+    for (const f of [523, 659, 784]) note(f, { at: 0.9, dur: 1.5, gain: 0.06, attack: 0.03, wobble: 3 })
+    for (let i = 0; i < 12; i++) note(2093 * 2 ** ([0, 4, 7, 12][i % 4]! / 12), { at: 1 + i * 0.07, dur: 0.22, gain: 0.022, type: 'sine' })
+  },
 } as const satisfies Record<string, () => void>
 export type SoundId = keyof typeof SOUNDS
 

@@ -56,10 +56,11 @@ function ToastItem({ toast }: { toast: Toast }) {
   const town = toast.kind === 'town'
   const poster = toast.kind === 'poster'
   const synced = toast.kind === 'synced'
+  const chest = toast.kind === 'chest'
   const companion = toast.kind === 'companion'
   const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
   const specialty = toast.kind === 'specialty' && toast.refId ? specialtyInfo(toast.refId) : undefined
-  const label = specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const label = chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
@@ -67,7 +68,9 @@ function ToastItem({ toast }: { toast: Toast }) {
         dismiss(toast.id)
         const ui = useUi.getState()
         if (town || synced) return
-        if (poster) {
+        if (chest) {
+          if (ui.panel !== 'chests') ui.togglePanel('chests')
+        } else if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
         } else if (specialty) ui.setTab('buildings')
         else if (companion) ui.setTab('companions')
@@ -82,6 +85,8 @@ function ToastItem({ toast }: { toast: Toast }) {
         <Sprite id={`ally.${toast.refId}.tied`} className="w-8" />
       ) : companion && toast.refId ? (
         <Sprite id={`companion.${toast.refId}`} className={toast.refId === 'giraffe' ? 'w-5' : 'w-9'} />
+      ) : chest ? (
+        <Sprite id="ui.chest" className="w-9" />
       ) : achievement ? (
         <LogoArt logo={achievementLogo(achievement)} />
       ) : (
@@ -89,7 +94,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

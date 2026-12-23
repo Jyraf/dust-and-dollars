@@ -39,7 +39,7 @@ Piliers :
 4. **Humour** : chaque nom et chaque description est une occasion de faire sourire.
 5. **Contenu piloté par les données** : ajouter un bandit, un succès ou un nœud de prestige ne touche pas la logique.
 
-Hors périmètre (rappel) : pub, microtransactions, mobile, événements négatifs, synergies, améliorations ponctuelles, narration, PNJ qui commentent, fil d'actus, objets à collectionner, autres mini-jeux, comptes ou cloud. Le son (14.6) et le mur des primes (9.6), exclus au départ, ont été ajoutés en v1.5 à la demande du joueur.
+Hors périmètre (rappel) : pub, microtransactions, mobile, événements négatifs, synergies, améliorations ponctuelles, narration, PNJ qui commentent, fil d'actus, autres mini-jeux, comptes ou cloud. Le son (14.6) et le mur des primes (9.6), exclus au départ, ont été ajoutés en v1.5 à la demande du joueur.
 
 ---
 
@@ -282,6 +282,44 @@ Billy est armé dès le départ, d'un pistolet rouillé (niveau 0, prime ×1). D
 
 > Le **taux de base de 50 %** est une proposition (le brief ne fixe que le plafond). Voir section 17.
 
+### 5.9 Malles et accessoires
+
+Idée des testeurs : un butin à ouvrir, permanent, sans aucun achat possible.
+
+**Où trouver une malle**
+
+| Source | Malles |
+|---|---|
+| Chef de gang battu en duel | 1 à chaque victoire |
+| Nouvelle ville | 1 à chaque fondation |
+| Bandit en or abattu | 4 % de chance (1 sur 25) |
+
+Mise à jour v1.22 : les joueurs existants reçoivent une malle par ville déjà fondée, dix au plus.
+
+**Contenu** : un accessoire. Commun 60 %, rare 28 %, épique 10 %, légendaire 2 % (affichés dans le jeu). Un légendaire est garanti au plus tard à la 50ᵉ malle sans en avoir eu. Le premier exemplaire est au niveau 1, chaque doublon donne un niveau, jusqu'à 5. Un accessoire au maximum ne sort plus ; si toute sa rareté est au maximum, on passe à la suivante. Collection complète (60 malles) : la malle donne max(5 min de production, 500 primes).
+
+**Porter** : trois accessoires à la fois, changés librement (sauf en duel), gardés d'une ville à l'autre.
+
+| Rareté | Accessoire | Effet, niveau 1 → 5 |
+|---|---|---|
+| Commun | Cure-dents mâchouillé | chaque tir : +0,1 → +0,3 % de la production |
+| Commun | Fer à cheval tordu | critique +1 → +3 % |
+| Commun | Gourde percée | production +1 → +4 % |
+| Commun | Harmonica désaccordé | compagnon 4 → 12 % plus rapide |
+| Rare | Montre à gousset (arrêtée) | bonus temporaires 5 → 15 % plus longs |
+| Rare | Lanterne de mineur | la nuit, jeu ouvert : production +5 → +12 % |
+| Rare | Oreiller de selle | plafond hors-ligne +1 → +3 h |
+| Épique | Dent en or d'un inconnu | bandits en or 20 → 60 % plus fréquents |
+| Épique | Dés pipés | bandit en or abattu : 10 → 30 % de chance qu'un autre suive |
+| Épique | As dans la manche | duel perdu contre un chef : 30 → 70 % des gains |
+| Légendaire | Étoile du shérif (volée) | heure de gloire : 15 → 30 s |
+| Légendaire | Bâton de dynamite | tous les 100 tirs : explosion à 2 → 4 s de production |
+
+- **Heure de gloire** : série pleine, le joueur lance quand il veut (bouton sous la série, touche G) une production ×3. Elle multiplie les autres bonus temporaires. Repos de 5 min ensuite. Retirer l'Étoile l'arrête.
+- L'explosion se calcule hors bonus temporaires ; les tirs au-delà de 10 par seconde ne la déclenchent pas.
+- **Écran** : bouton « Malles » dans la barre du bas (touche L), avec le nombre de malles à ouvrir, visible dès la première malle : ouverture, trois places, collection avec les accessoires inconnus en ombre.
+- **Ouverture** (plein écran) : la malle tombe, puis tremble une fois par cran de rareté (1 pour un commun, 4 pour un légendaire). À chaque secousse la lumière monte d'un cran : beige, bleu, violet, or. Elle se tasse, éclate en pièces, et l'accessoire sort en silhouette avant de prendre ses couleurs. L'écran tremble pour un épique ou un légendaire, et il pleut des pièces pour un légendaire. 1,5 s pour un commun, 3,2 s pour un légendaire. Un clic, Espace ou Entrée passe l'animation, puis ouvre la suivante ; Échap ferme. L'accessoire est acquis dès le début. En mouvement réduit, on voit directement le résultat.
+
 ---
 
 ## 6. Alliés : les otages de l'Ouest
@@ -402,7 +440,7 @@ Les lingots d'or n'apparaissent dans aucune formule : seuls comptent les nœuds 
 **Production globale ($/s)**
 ```
 P = Σ_i [ baseProd_i × n_i × multPaliers(n_i) × multAllié_i ]
-    × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × Série × MurComplet
+    × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × Série × MurComplet × Gourde × Lanterne
 ```
 
 **Renommée**
@@ -751,6 +789,7 @@ L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au mot
 - Achète aussi la Ceinture, selon ce que les événements lui ont rapporté dans la ville (depuis la v1.20 ; oubliée avant, elle rallongeait les mesures d'environ 20 %).
 - Attrape une partie des événements et des virevoltants (30 % idle, 60 % type, 90 % actif), avec des tirages à graine fixe ; réagit en 250 à 400 ms face aux chefs de gang (`sim/events.ts`).
 - À 5 exemplaires ou moins du prochain niveau d'une spécialité (4.6), il évalue aussi le lot qui l'atteint, puis l'achète un par un.
+- Ouvre ses malles aussitôt, porte les trois accessoires qui rapportent le plus (5.9) et lance l'heure de gloire dès que possible (sauf idle).
 - Variante « occasionnel » : deux sessions de 30 min par jour, le reste hors-ligne.
 
 ### 12.2 Résultats de la simulation de calibrage (prototype)
@@ -799,14 +838,14 @@ Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) pe
 | C2 | Bâtiments 2 à 5 | chacun ≤ 12 min après le précédent |
 | C3 | Chemin de fer | entre 1 h 45 et 4 h |
 | C4 | Première ville « rentable » (≥ 10 lingots) | entre 3 h 30 et 6 h |
-| C5 | Villes 2 à 8 | chacune entre 1 h 10 et 5 h |
-| C6 | 10ᵉ ville | entre 22 h et 50 h de jeu actif |
+| C5 | Villes 2 à 8 | chacune entre 45 min et 5 h |
+| C6 | 10ᵉ ville | entre 20 h et 50 h de jeu actif |
 | C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
 | C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
 | C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
 | C10 | Alliés = récompense | pas d'enlèvement avant 20 min en simulation (sans limite dans le code), quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
 | C11 | Premier enlèvement (joueur type) | entre 40 min et 3 h |
-| C12 | Rythme des sauvetages | entre 1 sauvetage / 20 min et 1 / 60 min de jeu actif sur la couche 1 |
+| C12 | Rythme des sauvetages | entre 1 sauvetage / 18 min et 1 / 60 min de jeu actif sur la couche 1 |
 | C13 | Pas de vague à l'arrivée | au plus 1 sauvetage sur 10 pendant les 10 premiers % d'une ville (villes 2 à 10) |
 | C14 | Chasseur de primes | au moins niveau 3 après 10 villes |
 | C15 | Pas de longue économie forcée | jamais plus de 1 h 30 entre deux achats sur 10 villes |
@@ -986,7 +1025,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
 - **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
-- **Droite** : onglets boutique ; en bas, boutons Prestige, Succès, Stats, Options qui ouvrent des panneaux en surimpression sur la rue.
+- **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
 - Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
 
@@ -1116,7 +1155,8 @@ sim/
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
 | B / E / A / C | onglets Bâtiments / Équipement / Alliés / Compagnons |
-| P / S / W / R / T / O | Prestige / Succès / Primes / Rivaux / Stats / Options |
+| P / S / W / R / L / T / O | Prestige / Succès / Primes / Rivaux / Malles / Stats / Options |
+| G | Lancer l'heure de gloire |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
 | Échap | fermer le panneau ouvert |
@@ -1255,3 +1295,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.19** : nouvelle progression d'armes. Billy commence avec un pistolet rouillé au lieu de tirer à mains nues, puis colt, colt en or, fusil à canon scié (tenu à la hanche), Winchester et Winchester en or, tenues à deux mains (5.5). Billy est tourné vers la droite, de trois quarts dos, redessiné en plus réaliste, avec une nouvelle coiffure (14.2). Prix et bonus inchangés. L'emplacement s'appelle « Arme ». |
 | 2026-12-23 | **v1.20** : le tir reste utile en fin de partie (retour du joueur). Série de tirs qui augmente la production (3.6), part de production qui grandit avec la renommée (3.2), bandits en or (3.7) ; les branches Gâchette et Primes les renforcent (10.5). Seuil des lingots 2 × 10^13 → 2,5 × 10^13, sauvegardes v5. Le joueur simulé achète la Ceinture ; cibles C3 à C6 et C11 recalées (12.3). |
 | 2026-12-23 | **v1.21** : une spécialité par bâtiment (4.6), sur une idée du joueur (les donner aux dix, et le prix des bâtiments pour le Chemin de fer). But : garder une raison d'acheter les petits bâtiments en fin de partie. Simulation : première ville inchangée, 10 villes environ 13 % plus vite (type 30 → 26 h, actif 19 → 17 h, idle 48 → 42 h), surtout les villes 8 à 10, jugées trop lentes. Planchers abaissés : C5 à 1 h 10, C6 à 22 h. |
+| 2026-12-23 | **v1.22** : malles et douze accessoires (5.9), sur une idée des testeurs. Premier essai trop généreux (une malle pour 10 bandits en or : 17 % plus rapide) ; réglé à 1 sur 25, Gourde et Lanterne réduites. Simulation : 10 villes 4 à 9 % plus vite (type 26 → 24 h, actif 16,6 → 15,1 h, idle 42 → 41 h), collection presque complète à la 10ᵉ ville pour un joueur type. Première idée de l'Étoile (série qui ne redescend plus) écartée par le joueur. Planchers de C5, C6 et C12 abaissés : le tirage des malles fait varier la durée (21,6 à 25,4 h sur 8 parties, joueur type). Ouverture des malles mise en scène en plein écran, à la demande du joueur. Barre du bas réduite à Prestige, Malles et un menu déroulant. Sauvegardes v6. |

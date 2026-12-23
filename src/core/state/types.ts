@@ -52,6 +52,8 @@ export interface RunState {
   buffs: Record<BuffId, number>
   /** Crans de la série de tirs, de 0 à 100. */
   streak: number
+  /** Temps restant avant de pouvoir relancer l'heure de gloire (ms). */
+  gloryWaitMs: number
   /** Alliés déjà sauvés dans cette ville (1 = oui) : un seul sauvetage par allié et par ville. */
   rescued: Record<string, number>
   stats: RunStats
@@ -136,6 +138,19 @@ export interface CompanionState {
   shots: number
 }
 
+/** Malles et accessoires (GDD §5.9). */
+export interface TrinketsState {
+  /** Malles à ouvrir, et malles déjà ouvertes. */
+  chests: number
+  opened: number
+  /** Malles ouvertes depuis le dernier légendaire. */
+  dry: number
+  /** Niveau de chaque accessoire ; 0 = pas encore trouvé. */
+  levels: Record<string, number>
+  /** Accessoires portés ; vide = place libre. */
+  slots: string[]
+}
+
 export interface PermanentState {
   stats: {
     totalEarned: Decimal
@@ -169,6 +184,7 @@ export interface PermanentState {
   }
   allies: Record<string, AllyState>
   companion: CompanionState
+  trinkets: TrinketsState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
   bosses: Record<string, number>
   /** Succès obtenus : identifiant → date d'obtention (ms). */

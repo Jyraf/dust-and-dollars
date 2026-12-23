@@ -1,6 +1,6 @@
 import { BALANCE } from '../../content/balance'
 import { totalProduction } from '../formulas/buildings'
-import { offlineSettings } from '../formulas/modifiers'
+import { lanternMultiplier, offlineSettings } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
 import { withoutBuffs } from './events'
@@ -30,7 +30,7 @@ export function applyOffline(state: GameState, absenceMs: number): OfflineResult
   if (!(absenceMs > BALANCE.offlineMinMs)) return { state, report: null }
   const { capHours, rate } = offlineSettings(state)
   const creditedMs = Math.min(absenceMs, capHours * 3_600_000)
-  const gain = totalProduction(withoutBuffs(state)).mul((creditedMs / 1000) * rate)
+  const gain = totalProduction(withoutBuffs(state)).mul(((creditedMs / 1000) * rate) / lanternMultiplier(state))
   if (gain.lte(0)) return { state, report: null }
   const run = state.run.stats
   const perm = state.permanent.stats

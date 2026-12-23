@@ -16,7 +16,7 @@ import {
 } from '../core/engine/actions'
 import { advanceCompanion, checkCompanions, companionLevel, selectCompanion } from '../core/engine/companions'
 import { COMPANION, COMPANIONS } from '../content/companions'
-import { nightAt } from '../content/daylight'
+import { isNightAt } from '../content/daylight'
 import { createShotLimiter } from '../core/formulas/combat'
 import { checkKidnappings, kidnap, newlyReady, readyAllies } from '../core/engine/allies'
 import { BACKUP, postponeBackup } from '../core/engine/backup'
@@ -34,6 +34,7 @@ import {
 } from '../core/engine/events'
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { buyNode, foundTown } from '../core/engine/prestige'
+import { addChests, openChest, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { tick } from '../core/engine/tick'
 import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
@@ -54,10 +55,14 @@ export interface ShotFeedback {
   bounty: Decimal
   /** Gros lot, si c'était un bandit en or. */
   golden: Decimal | null
+  /** Il a laissé une malle. */
+  chest: boolean
+  /** Explosion du Bâton de dynamite. */
+  blast: Decimal | null
 }
 
 /** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
-export const isNight = (game: GameState): boolean => nightAt(game.permanent.stats.playTimeMs + useUi.getState().timeShiftMs) > 0.5
+export const isNight = (game: GameState): boolean => isNightAt(game.permanent.stats.playTimeMs + useUi.getState().timeShiftMs)
 
 /** Dernière action du compagnon, pour l'animer ; `key` change à chaque fois. */
 export interface CompanionNews {
@@ -96,6 +101,11 @@ interface GameStore {
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
   debugSpawnEvent: (id: EventId) => void
   debugGolden: () => void
+  debugChests: (count: number) => void
+  openChest: () => ChestContent | null
+  /** Porte un accessoire (vide = libérer la place). Refusé pendant un duel. */
+  wearTrinket: (slot: number, id: string) => void
+  startGlory: () => void
   debugSpawnTumbleweed: () => void
   debugKidnap: (allyId: string) => void
   shoot: () => ShotFeedback
@@ -294,6 +304,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const result = resolveBossDuel(before, outcome, bossId)
     set({ game: commit(result.state) })
     if (outcome.type === 'win' && !before.permanent.bosses[bossId]) useUi.getState().pushPoster(bossId)
+    if (outcome.type === 'win') useUi.getState().pushChest()
     return result.gain
   },
 
@@ -301,6 +312,20 @@ export const useGame = create<GameStore>((set, get) => ({
 
   debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),
   debugGolden: () => set((s) => ({ game: { ...s.game, run: { ...s.game.run, bandit: { ...s.game.run.bandit, golden: true } } } })),
+  debugChests: (count) => set((s) => ({ game: addChests(s.game, count) })),
+
+  openChest: () => {
+    const { state, content } = openChest(get().game, rng)
+    set({ game: commit(state) })
+    get().save()
+    return content
+  },
+  wearTrinket: (slot, id) => {
+    if (get().eventsPaused) return
+    set((s) => ({ game: commit(wearTrinket(s.game, slot, id)) }))
+    get().save()
+  },
+  startGlory: () => set((s) => ({ game: startGlory(s.game) })),
   debugSpawnTumbleweed: () => set((s) => ({ events: spawnTumbleweed(s.events, rng) })),
   // Le debug lève aussi la limite d'un sauvetage par ville, pour pouvoir enchaîner les niveaux.
   debugKidnap: (allyId) =>
@@ -314,7 +339,8 @@ export const useGame = create<GameStore>((set, get) => ({
   shoot: () => {
     const result = clickBandit(get().game, rng, countsForProduction(performance.now()))
     set({ game: commit(result.state) })
-    return { crit: result.crit, bounty: result.bounty, golden: result.golden }
+    if (result.chest) useUi.getState().pushChest()
+    return { crit: result.crit, bounty: result.bounty, golden: result.golden, chest: result.chest, blast: result.blast }
   },
 
   buy: (buildingId) =>
@@ -335,6 +361,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (next === before) return
     set({ game: commit(next), events: createEvents(rng) })
     useUi.getState().pushTown(next.layer1.townName)
+    useUi.getState().pushChest()
     get().save()
   },
 

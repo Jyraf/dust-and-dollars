@@ -76,7 +76,8 @@ describe('fondation', () => {
     expect(next.run.buffs.goldRush).toBe(0)
     expect(next.run.rescued).toEqual({})
     expect(next.run.startedAt).toBe(777)
-    expect(next.permanent).toBe(state.permanent)
+    // Seul changement permanent : la malle de la nouvelle ville.
+    expect(next.permanent).toEqual({ ...state.permanent, trinkets: { ...state.permanent.trinkets, chests: state.permanent.trinkets.chests + 1 } })
     expect(next.layer1.nodes.R0).toBe(1)
     expect(next.layer1.ingots.toNumber()).toBe(12)
     expect(next.layer1.ingotsEarned.toNumber()).toBe(10)

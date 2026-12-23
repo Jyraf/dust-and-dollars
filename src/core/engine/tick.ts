@@ -2,7 +2,8 @@ import { BUILDINGS } from '../../content/buildings'
 import { BUFFS } from '../../content/events'
 import { BALANCE } from '../../content/balance'
 import { totalProduction } from '../formulas/buildings'
-import { streakGrace } from '../formulas/modifiers'
+import { untilNightChange } from '../../content/daylight'
+import { streakGrace, trinketValue } from '../formulas/modifiers'
 import type { GameState } from '../state/types'
 
 /**
@@ -19,6 +20,8 @@ export function tick(state: GameState, dtMs: number): GameState {
       const remaining = current.run.buffs[buff.id]
       if (buff.unit === 'time' && remaining > 0) segment = Math.min(segment, remaining)
     }
+    if (current.run.gloryWaitMs > 0) segment = Math.min(segment, current.run.gloryWaitMs)
+    if (trinketValue(current, 'nightProduction') > 0) segment = Math.min(segment, untilNightChange(current.permanent.stats.playTimeMs))
     // La série tient un moment sans tir, puis perd ses crans un à un.
     const { streak, stats } = current.run
     const calm = streakGrace(current) - stats.msSinceLastClick
@@ -54,6 +57,7 @@ function advanceSegment(state: GameState, dtMs: number): GameState {
       ...state.run,
       dollars: state.run.dollars.add(gained),
       buffs: decayBuffs(state.run.buffs, dtMs),
+      gloryWaitMs: Math.max(0, state.run.gloryWaitMs - dtMs),
       stats: {
         ...state.run.stats,
         earned,
