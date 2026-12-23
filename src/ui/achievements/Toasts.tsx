@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
+import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { ACHIEVEMENTS_BY_ID } from '../../content/achievements'
 import { Sprite } from '../../assets/sprites'
-import { allyLevel } from '../../core/formulas/modifiers'
+import { allyLevel, specialtyLevel } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi, type Toast } from '../../store/uiStore'
 import { LogoArt } from './LogoArt'
 import { achievementLogo } from './logo'
 import { achievementName } from './text'
+import { specialtyText } from '../shop/specialty'
 
 /** Durée d'affichage d'une notification de succès (GDD §8.1). */
 const TOAST_MS = 4000
@@ -36,6 +38,12 @@ function kidnappingLabel(toast: Toast): string {
   return t(again ? 'allies.kidnappedLabel' : 'allies.kidnappedFirst', { name: t(`allies.${toast.refId}.name`) })
 }
 
+function specialtyInfo(id: string) {
+  const def = BUILDINGS_BY_ID[id]
+  const level = Math.max(1, specialtyLevel(def, useGame.getState().game.run.buildings[id] ?? 0))
+  return { level, name: t(`${def.i18nKey}.name`), text: specialtyText(def, level) }
+}
+
 function ToastItem({ toast }: { toast: Toast }) {
   const dismiss = useUi((s) => s.dismissToast)
   useEffect(() => {
@@ -50,7 +58,8 @@ function ToastItem({ toast }: { toast: Toast }) {
   const synced = toast.kind === 'synced'
   const companion = toast.kind === 'companion'
   const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
-  const label = companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const specialty = toast.kind === 'specialty' && toast.refId ? specialtyInfo(toast.refId) : undefined
+  const label = specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
@@ -60,7 +69,8 @@ function ToastItem({ toast }: { toast: Toast }) {
         if (town || synced) return
         if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
-        } else if (companion) ui.setTab('companions')
+        } else if (specialty) ui.setTab('buildings')
+        else if (companion) ui.setTab('companions')
         else if (kidnapping) ui.setTab('allies')
         else if (ui.panel !== 'achievements') ui.togglePanel('achievements')
       }}
@@ -79,7 +89,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

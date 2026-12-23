@@ -2,7 +2,7 @@ import { BALANCE } from '../../content/balance'
 import { EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
-import { equipmentLevel } from './modifiers'
+import { equipmentCostModifier, equipmentLevel } from './modifiers'
 
 export interface EquipmentQuote {
   /** Niveau actuel (0 à 5). */
@@ -16,7 +16,7 @@ export interface EquipmentQuote {
 export function quoteEquipment(state: GameState, def: EquipmentSlotDef): EquipmentQuote {
   const level = equipmentLevel(state, def.id)
   if (level >= EQUIPMENT_MAX_LEVEL) return { level, nextLevel: null, cost: null, affordable: false }
-  const cost = new Decimal(def.costs[level])
+  const cost = new Decimal(def.costs[level]).mul(equipmentCostModifier(state))
   return { level, nextLevel: level + 1, cost, affordable: state.run.dollars.gte(cost) }
 }
 

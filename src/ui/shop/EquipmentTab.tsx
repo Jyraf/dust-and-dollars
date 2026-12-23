@@ -70,7 +70,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
           <div className="font-western font-bold text-ink/60">{t('shop.unknown')}</div>
           <div className="text-xs italic text-ink/60">{t('shop.unknownDescription')}</div>
         </div>
-        <div className="text-sm font-bold text-ink/60">{formatNumber(def.costs[0])} $</div>
+        <div className="text-sm font-bold text-ink/60">{formatNumber(quote.cost ?? def.costs[0])} $</div>
       </div>
     )
   }

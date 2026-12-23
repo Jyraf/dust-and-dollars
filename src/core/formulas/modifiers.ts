@@ -1,5 +1,6 @@
 import { ALLIES, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { BALANCE } from '../../content/balance'
+import { BUILDINGS, type BuildingDef, type SpecialtyType } from '../../content/buildings'
 import { COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
@@ -35,8 +36,22 @@ function sumNodes(state: GameState, type: NodeEffectType): number {
   return result
 }
 
-/** Coût des bâtiments (E2). */
-export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult')
+const SPECIALISTS = Object.fromEntries(BUILDINGS.map((def) => [def.specialty.type, def])) as Record<SpecialtyType, BuildingDef>
+/** Niveau de la spécialité d'un bâtiment avec `count` exemplaires (GDD §4.6). */
+export const specialtyLevel = ({ specialty }: BuildingDef, count: number): number => Math.floor(count / specialty.every)
+/** Effet cumulé d'une spécialité au niveau `level` : remise totale, ou somme. */
+export const specialtyValue = ({ specialty: { type, value } }: BuildingDef, level: number): number =>
+  type === 'buildingCost' || type === 'equipmentCost' ? 1 - (1 - value) ** level : value * level
+function specialty(state: GameState, type: SpecialtyType): number {
+  const def = SPECIALISTS[type]
+  return specialtyValue(def, specialtyLevel(def, state.run.buildings[def.id] ?? 0))
+}
+
+/** Coût des bâtiments (E2, Chemin de fer) et de l'équipement (Magasin général). */
+export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost'))
+export const equipmentCostModifier = (state: GameState): number => 1 - specialty(state, 'equipmentCost')
+/** Vitesse du compagnon (Ranch). */
+export const companionSpeed = (state: GameState): number => 1 + specialty(state, 'companionSpeed')
 /** Durée à l'écran des événements et durée des bonus (Q5). */
 export const eventDurationMultiplier = (state: GameState): number => multiplyNodes(state, 'eventDurationMult')
 /** Le compagnon au travail, s'il y en a un. */
@@ -53,20 +68,20 @@ function duelSlow(state: GameState): number {
   const talent = activeCompanion(state)?.talent
   return talent?.type === 'duelSlow' ? talent.value : 0
 }
-/** Durée des bonus : Q5 et l'opossum (qui ne change pas le temps à l'écran). */
-export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult')
-/** Gains des duels contre les chefs de gang (P3). */
-export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult')
+/** Durée des bonus : Q5, le Saloon et l'opossum (qui ne change pas le temps à l'écran). */
+export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult') * (1 + specialty(state, 'buffDuration'))
+/** Gains des duels contre les chefs de gang (P3, Bureau du shérif). */
+export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain'))
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
 export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state)
 export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state)
-/** Bandits en or : chance (P2) et secondes de production en plus (P1, P4). */
-export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult')
+/** Bandits en or : chance (P2, Orpailleur) et secondes de production en plus (P1, P4). */
+export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult') * (1 + specialty(state, 'goldenChance'))
 export const goldenSecondsBonus = (state: GameState): number => sumNodes(state, 'goldenSecondsAdd')
-/** Part de la production en plus à chaque tir (G3). */
-export const shotShareBonus = (state: GameState): number => sumNodes(state, 'shotShareAdd')
-/** Production en plus quand la série est pleine (G2, G4), et répit avant qu'elle redescende (G5). */
-export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd')
+/** Part de la production en plus à chaque tir (G3, Pompes funèbres). */
+export const shotShareBonus = (state: GameState): number => sumNodes(state, 'shotShareAdd') + specialty(state, 'shotShare')
+/** Production en plus quand la série est pleine (G2, G4, Mine d'or), et répit avant qu'elle redescende (G5). */
+export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd') + specialty(state, 'streak')
 export const streakGrace = (state: GameState): number => BALANCE.streakGraceMs + sumNodes(state, 'streakGraceAdd')
 export const streakMultiplier = (state: GameState): number => 1 + (streakMax(state) * Math.min(state.run.streak, BALANCE.streakShots)) / BALANCE.streakShots
 /** Plafond de critique : 75 %, 85 % avec G5. */
@@ -152,9 +167,9 @@ export function productionMultiplier(state: GameState): number {
   )
 }
 
-/** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe. */
+/** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais. */
 export function eventFrequencyMultiplier(state: GameState): number {
-  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult') * companionMult(state, 'eventFreqMult')
+  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult') * companionMult(state, 'eventFreqMult') * (1 + specialty(state, 'eventFreq'))
 }
 
 /** Bonus de critique additif : Foulard + Santiags + Tireuse d'élite + nœuds. */
@@ -169,13 +184,14 @@ export function critBonus(state: GameState): number {
   return result
 }
 
-/** Plafond et taux des gains hors-ligne : Cheval + nœuds (taux limité à 100 %). */
+/** Plafond et taux des gains hors-ligne : Cheval + nœuds + Banque (taux limité à 100 %). */
 export function offlineSettings(state: GameState): { capHours: number; rate: number } {
   const horse = EQUIPMENT.find((d) => d.effect.type === 'offline')
+  const vault = specialty(state, 'offlineCap')
   if (!horse || horse.effect.type !== 'offline') return { capHours: 8, rate: 0.5 }
   const level = equipmentLevel(state, horse.id)
   return {
-    capHours: horse.effect.capHours[level] + sumNodes(state, 'offlineCapAdd'),
+    capHours: horse.effect.capHours[level] + sumNodes(state, 'offlineCapAdd') + vault,
     rate: Math.min(1, horse.effect.rate[level] + sumNodes(state, 'offlineRateAdd')),
   }
 }

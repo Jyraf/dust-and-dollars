@@ -35,7 +35,7 @@ import {
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { buyNode, foundTown } from '../core/engine/prestige'
 import { tick } from '../core/engine/tick'
-import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier } from '../core/formulas/modifiers'
+import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -43,6 +43,7 @@ import { exportSave } from '../core/save/codec'
 import type { LoadedSave } from '../core/save/serialize'
 import { claimSave, clearSave, ownsSave, readSave, stashSave, STASH_KEY, takeStash, writeSave, type KeyValueStore } from '../core/save/storage'
 import { createInitialState } from '../core/state/initialState'
+import { BUILDINGS_BY_ID } from '../content/buildings'
 import type { BuyMode, GameState, Settings } from '../core/state/types'
 import { readTutorialStep, replayTutorial, skipTutorial } from '../core/engine/tutorial'
 import { useUi } from './uiStore'
@@ -316,7 +317,13 @@ export const useGame = create<GameStore>((set, get) => ({
     return { crit: result.crit, bounty: result.bounty, golden: result.golden }
   },
 
-  buy: (buildingId) => set((s) => ({ game: commit(buyBuilding(s.game, buildingId, s.game.permanent.settings.buyMode)) })),
+  buy: (buildingId) =>
+    set((s) => {
+      const game = commit(buyBuilding(s.game, buildingId, s.game.permanent.settings.buyMode))
+      const level = (g: GameState) => specialtyLevel(BUILDINGS_BY_ID[buildingId], g.run.buildings[buildingId] ?? 0)
+      if (level(game) > level(s.game)) queueMicrotask(() => useUi.getState().pushSpecialty(buildingId))
+      return { game }
+    }),
 
   buyEquipment: (slotId) => set((s) => ({ game: commit(buyEquipment(s.game, slotId)) })),
 

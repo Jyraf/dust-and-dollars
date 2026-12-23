@@ -1,7 +1,7 @@
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { BALANCE } from '../../content/balance'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { activeCompanion } from '../formulas/modifiers'
+import { activeCompanion, companionSpeed } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
@@ -66,9 +66,9 @@ export function companionXp(state: GameState): { value: number; goal: number } |
   return { value: state.permanent.companion.xp - from, goal: COMPANION.xp[level - 1] - from }
 }
 
-/** Temps entre deux tirs du compagnon `def` (ms). */
-export function companionInterval(def: CompanionDef, level: number, night: boolean): number {
-  const base = COMPANION.intervalMs[level - 1]
+/** Temps entre deux tirs du compagnon `def` (ms). `speed` : le Ranch (companionSpeed). */
+export function companionInterval(def: CompanionDef, level: number, night: boolean, speed = 1): number {
+  const base = COMPANION.intervalMs[level - 1] / speed
   if (def.talent.type === 'stampede') return base * def.talent.slow
   return def.talent.type === 'nightSpeed' && night ? base / def.talent.value : base
 }
@@ -76,7 +76,7 @@ export function companionInterval(def: CompanionDef, level: number, night: boole
 /** Temps restant avant le prochain tir (ms) ; infini sans compagnon. */
 export function companionWait(state: GameState, night: boolean): number {
   const def = activeCompanion(state)
-  return def ? companionInterval(def, companionLevel(state), night) - state.permanent.companion.chargeMs : Infinity
+  return def ? companionInterval(def, companionLevel(state), night, companionSpeed(state)) - state.permanent.companion.chargeMs : Infinity
 }
 
 /** Ce que l'interface montre après un pas : le dernier tir (gains cumulés), et l'objet rapporté. */
@@ -111,7 +111,7 @@ export function advanceCompanion(state: GameState, dtMs: number, night: boolean,
   if (!def) return { state, report }
   const { talent } = def
   const { companion } = state.permanent
-  const interval = companionInterval(def, companionLevel(state), night)
+  const interval = companionInterval(def, companionLevel(state), night, companionSpeed(state))
   const charge = companion.chargeMs + dtMs
   const count = Math.floor(charge / interval)
   let next = state

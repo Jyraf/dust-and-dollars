@@ -9,6 +9,7 @@ import {
   visualTier,
 } from '../../core/formulas/buildings'
 import { formatNumber } from '../../core/numbers/format'
+import { specialtyLevel } from '../../core/formulas/modifiers'
 import { rescueReady } from '../../core/engine/allies'
 import { tutorialStep } from '../../core/engine/tutorial'
 import type { BuyMode } from '../../core/state/types'
@@ -21,6 +22,7 @@ import { AlliesTab } from './AlliesTab'
 import { BuildingModel } from './BuildingModel'
 import { CompanionsTab } from './CompanionsTab'
 import { EquipmentTab } from './EquipmentTab'
+import { specialtyText } from './specialty'
 
 const MODES: BuyMode[] = [1, 10, 100, 'max']
 
@@ -124,6 +126,7 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
   const all = totalProduction(game)
   const share = all.gt(0) ? total.div(all).mul(100).toNumber() : 0
 
+  const level = specialtyLevel(def, count)
   const tip = (
     <>
       <div className="font-western font-bold">{t(`${def.i18nKey}.name`)}</div>
@@ -131,6 +134,11 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
       <div>{t('shop.eachProduces', { value: formatNumber(perUnit) })}</div>
       {count > 0 && <div>{t('shop.totalProduces', { value: formatNumber(total), share: share.toFixed(1).replace('.', ',') })}</div>}
       <div className="text-xs text-ink/70">{t('shop.nextMilestone', { next: nextMilestone(count) })}</div>
+      <div className="mt-1 border-t border-line/30 pt-1">
+        <div className="text-xs font-bold text-accent">{t('shop.specialty', { level })}</div>
+        {level > 0 && <div>{specialtyText(def, level)}</div>}
+        <div className="text-xs text-ink/70">{t('shop.specialtyNext', { count: (level + 1) * def.specialty.every, value: specialtyText(def, level + 1) })}</div>
+      </div>
     </>
   )
 

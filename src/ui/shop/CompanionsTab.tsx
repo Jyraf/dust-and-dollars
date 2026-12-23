@@ -2,7 +2,7 @@ import { Sprite } from '../../assets/sprites'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
-import { activeCompanion } from '../../core/formulas/modifiers'
+import { activeCompanion, companionSpeed } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
@@ -30,7 +30,7 @@ function Experience({ def }: { def: CompanionDef }) {
   const game = useGame((s) => s.game)
   const level = companionLevel(game)
   const xp = companionXp(game)
-  const pace = (at: number) => t('companions.pace', { seconds: seconds(companionInterval(def, at, false)) })
+  const pace = (at: number) => t('companions.pace', { seconds: seconds(companionInterval(def, at, false, companionSpeed(game))) })
   return (
     <section className="mb-3 ui-card rounded border-2 border-line bg-surface p-2 text-xs shadow-[2px_2px_0_rgba(59,36,22,0.4)]">
       <div className="flex items-baseline justify-between gap-2">

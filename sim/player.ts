@@ -3,6 +3,7 @@
  * Il avance par sauts (« temps jusqu'au prochain achat ») pour simuler des heures en quelques millisecondes.
  *
  * Stratégie : acheter l'option au meilleur retour, score = temps d'attente + coût / gain de revenu.
+ * À 5 exemplaires ou moins du prochain niveau d'une spécialité, il évalue aussi le lot qui l'atteint, puis l'achète un par un.
  * Il va chercher un allié enlevé dès que l'avis apparaît et finit toujours par gagner (une défaite ne coûte qu'une minute).
  * Avec `events`, il attrape cette part des événements et des virevoltants (sim/events.ts) ; avec `session`, il s'absente.
  * Avec `towns`, il fonde une ville dès qu'il double ses lingots (au moins 10), puis les dépense tous (sim/spend.ts).
@@ -14,18 +15,18 @@ import { EQUIPMENT } from '../src/content/equipment'
 import { buyBuilding, buyEquipment, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
-import { buildingVisibility, quotePurchase, totalProduction } from '../src/core/formulas/buildings'
+import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
 import { checkKidnappings } from '../src/core/engine/allies'
 import { foundTown } from '../src/core/engine/prestige'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
 import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
-import { activeCompanion } from '../src/core/formulas/modifiers'
+import { activeCompanion, buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
-import { spendIngots } from './spend'
+import { DUEL_SHARE, spendIngots } from './spend'
 import { canRescue, resolveRescue } from '../src/core/engine/duels'
 import { checkAchievements } from '../src/core/engine/achievements'
 import { banditLevel, critChance, expectedIncomePerClick, goldenChance } from '../src/core/formulas/combat'
@@ -161,7 +162,7 @@ export function companionIncome(state: GameState): Decimal {
   const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
   const boost = (1 + sure * (BALANCE.critMultiplier - 1)) / (1 + chance * (BALANCE.critMultiplier - 1))
   const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
-  return expectedIncomePerClick(calm).mul((boost * 1000) / companionInterval(def, companionLevel(state), false))
+  return expectedIncomePerClick(calm).mul((boost * 1000) / companionInterval(def, companionLevel(state), false, companionSpeed(state)))
 }
 
 function creditCompanion(state: GameState, dtMs: number): GameState {
@@ -169,7 +170,7 @@ function creditCompanion(state: GameState, dtMs: number): GameState {
   if (amount.lte(0)) return state
   const { run, permanent } = state
   const { companion } = permanent
-  const xp = companion.xp + dtMs / companionInterval(activeCompanion(state)!, companionLevel(state), false)
+  const xp = companion.xp + dtMs / companionInterval(activeCompanion(state)!, companionLevel(state), false, companionSpeed(state))
   return {
     ...state,
     run: { ...run, dollars: run.dollars.add(amount), stats: { ...run.stats, earned: run.stats.earned.add(amount), earnedFromCompanion: run.stats.earnedFromCompanion.add(amount) } },
@@ -197,7 +198,9 @@ function stepLimit(state: GameState, events: SimEvents | null): number {
 interface Option {
   kind: 'building' | 'equipment'
   id: string
+  /** Coût qui sert à comparer les options (le lot entier), et coût du premier achat. */
   cost: Decimal
+  first: Decimal
   /** Gain de revenu ($/s), production et clics compris. */
   gain: Decimal
 }
@@ -206,26 +209,39 @@ function income(state: GameState, cps: number): Decimal {
   return totalProduction(state).add(clickIncomePerSecond(state, cps)).add(companionIncome(state))
 }
 
+/** Part de l'équipement dans les dépenses d'une ville. */
+const EQUIPMENT_SHARE = 0.2
+
+/** Effets d'une spécialité que `income` ne voit pas, en logarithme de revenu : événements, duels et remises. */
+const sideEffects = (state: GameState, eventShare: number): number =>
+  eventShare * (Math.log(eventFrequencyMultiplier(state) * buffDurationMultiplier(state)) + DUEL_SHARE * Math.log(duelGainMultiplier(state))) -
+  Math.log(costModifier(state)) -
+  EQUIPMENT_SHARE * Math.log(equipmentCostModifier(state))
+
 function options(state: GameState, cps: number): Option[] {
   const result: Option[] = []
   const before = income(state, cps)
-  BUILDINGS.forEach((def, index) => {
-    if (buildingVisibility(state, def, index) !== 'revealed') return
-    const quote = quotePurchase(state, def, 1)
-    const owned = state.run.buildings[def.id] ?? 0
-    const after = income({ ...state, run: { ...state.run, buildings: { ...state.run.buildings, [def.id]: owned + 1 } } }, cps)
-    result.push({ kind: 'building', id: def.id, cost: quote.cost, gain: after.sub(before) })
-  })
-  // Équipement : la Ceinture vaut ce que les événements ont rapporté dans cette ville ; le Cheval ne sert qu'hors-ligne.
   const { earned, earnedFromEvents } = state.run.stats
   const eventShare = earned.gt(0) ? earnedFromEvents.div(earned).toNumber() : 0
+  const modifier = costModifier(state)
+  BUILDINGS.forEach((def, index) => {
+    if (buildingVisibility(state, def, index) !== 'revealed') return
+    const owned = state.run.buildings[def.id] ?? 0
+    const missing = def.specialty.every - (owned % def.specialty.every)
+    for (const amount of missing > 1 && missing <= 5 ? [1, missing] : [1]) {
+      const next = { ...state, run: { ...state.run, buildings: { ...state.run.buildings, [def.id]: owned + amount } } }
+      const side = amount === missing ? sideEffects(next, eventShare) - sideEffects(state, eventShare) : 0
+      result.push({ kind: 'building', id: def.id, cost: buildingCost(def, owned, amount, modifier), first: buildingCost(def, owned, 1, modifier), gain: income(next, cps).sub(before).add(before.mul(side)) })
+    }
+  })
+  // Équipement : la Ceinture vaut ce que les événements ont rapporté dans cette ville ; le Cheval ne sert qu'hors-ligne.
   for (const def of EQUIPMENT) {
     if (equipmentVisibility(state, def) !== 'revealed') continue
     const quote = quoteEquipment(state, def)
     if (quote.nextLevel === null || quote.cost === null) continue
     const after = income({ ...state, run: { ...state.run, equipment: { ...state.run.equipment, [def.id]: quote.nextLevel } } }, cps)
     const more = def.effect.type === 'eventFreqMult' ? before.mul(eventShare * (def.effect.values[quote.nextLevel] / def.effect.values[quote.nextLevel - 1] - 1)) : after.sub(before)
-    result.push({ kind: 'equipment', id: def.id, cost: quote.cost, gain: more })
+    result.push({ kind: 'equipment', id: def.id, cost: quote.cost, first: quote.cost, gain: more })
   }
   return result
 }
@@ -299,9 +315,9 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     let bestScore = Infinity
     for (const option of options(withStreak(withoutBuffs(state), cps), cps)) {
       if (option.gain.lte(0)) continue
-      const missing = option.cost.sub(state.run.dollars)
-      const waitS = missing.lte(0) ? 0 : missing.div(currentIncome).toNumber()
-      const score = waitS + option.cost.div(option.gain).toNumber()
+      const waitFor = (cost: Decimal) => Math.max(0, cost.sub(state.run.dollars).div(currentIncome).toNumber())
+      const waitS = waitFor(option.first)
+      const score = waitFor(option.cost) + option.cost.div(option.gain).toNumber()
       if (score < bestScore) {
         bestScore = score
         best = { option, waitS }

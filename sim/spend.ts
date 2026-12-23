@@ -13,7 +13,7 @@ import { withoutBuffs } from '../src/core/engine/events'
 import type { GameState } from '../src/core/state/types'
 
 /** Part des chefs de gang dans les gains d'événements : 5 % × 30 min contre 35 % × 10 min, virevoltants compris. */
-const DUEL_SHARE = 0.2
+export const DUEL_SHARE = 0.2
 
 export function spendIngots(state: GameState, lastTown: GameState, cps: number): GameState {
   const { stats } = lastTown.run

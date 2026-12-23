@@ -3,7 +3,7 @@ import { getSprite, isMissing, Sprite } from '../../assets/sprites'
 import { H } from '../../assets/street/scene'
 import type { CompanionDef, CompanionMove } from '../../content/companions'
 import { companionInterval, companionLevel, companionWait } from '../../core/engine/companions'
-import { activeCompanion } from '../../core/formulas/modifiers'
+import { activeCompanion, companionSpeed } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { isNight, useGame } from '../../store/gameStore'
 import { reducedMotion } from '../effects/motion'
@@ -69,7 +69,7 @@ export function Companion({ layer }: { /** `back` : derrière le cheval (la gira
 function Working({ def }: { def: CompanionDef }) {
   const night = useGame((s) => isNight(s.game))
   // En temps réel : le debug accélère le jeu, pas les gestes.
-  const interval = useGame((s) => companionInterval(def, companionLevel(s.game), isNight(s.game)) / s.speed)
+  const interval = useGame((s) => companionInterval(def, companionLevel(s.game), isNight(s.game), companionSpeed(s.game)) / s.speed)
   const total = attackMs(interval)
   const near = useGame((s) => !s.eventsPaused && companionWait(s.game, isNight(s.game)) / s.speed <= total * IMPACT)
   const shots = useGame((s) => s.game.permanent.companion.shots)

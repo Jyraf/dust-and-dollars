@@ -143,7 +143,7 @@ Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! »
 - Coût de la n+1ᵉ unité (n déjà possédées) : `coût(n) = base × 1,15^n × modCoût`
 - Coût de k unités : `coût(n, k) = base × 1,15^n × (1,15^k − 1) / 0,15 × modCoût`
 - Maximum achetable avec un argent A : `k = floor( log_1,15( A × 0,15 / (base × 1,15^n × modCoût) + 1 ) )`
-- `modCoût = 0,95^niveau(E2)` (nœud de prestige E2, jusqu'à −23 %).
+- `modCoût = 0,95^niveau(E2)` (nœud de prestige E2, jusqu'à −23 %), × `0,985^niveau` de la spécialité du Chemin de fer (4.6).
 - Modes d'achat : ×1 / ×10 / ×100 / Max. En mode ×10 ou ×100, le bouton affiche le coût total et est grisé si inabordable. En mode Max, il affiche la quantité et le coût.
 - **Pas de revente** (proposition : simplifie l'équilibrage et l'interface).
 
@@ -165,6 +165,27 @@ Paliers visuels dans la ville (section 14) : 1, 25, 50, 100, 200, 300, 400, 500.
 
 `prod_i = baseProd_i × n_i × multPaliers(n_i) × multAllié_i`
 Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
+
+### 4.6 Spécialités
+
+Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité gagne un niveau par tranche complète : 50 exemplaires, ou 20 pour les trois plus chers, dont on possède moins.
+
+| Bâtiment | Spécialité, par niveau | Tranche |
+|---|---|---|
+| Orpailleur | bandits en or 10 % plus fréquents | 50 |
+| Ranch | compagnon 5 % plus rapide | 50 |
+| Saloon | bonus temporaires 3 % plus longs | 50 |
+| Pompes funèbres | chaque tir : +0,1 % de la production | 50 |
+| Mine d'or | série pleine : +2 % de production | 50 |
+| Magasin général | équipement 3 % moins cher | 50 |
+| Relais de diligence | événements 2 % plus fréquents | 50 |
+| Banque | +30 min de plafond hors-ligne | 20 |
+| Bureau du shérif | gains des duels de chefs +10 % | 20 |
+| Chemin de fer | bâtiments 1,5 % moins chers | 20 |
+
+- Les niveaux s'ajoutent entre eux ; les deux remises se composent (`(1 − r)^niveau`). Pas de niveau maximum.
+- Tout repart de zéro dans une nouvelle ville, avec les bâtiments.
+- Le niveau, l'effet et le prochain seuil sont dans l'info-bulle du bâtiment ; un avis apparaît à chaque niveau gagné.
 
 ---
 
@@ -729,6 +750,7 @@ L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au mot
 - Tire par rafales d'environ 3 tirs par seconde : sa série est pleine à 10 % (idle), 50 % (type) ou 100 % (actif) en moyenne.
 - Achète aussi la Ceinture, selon ce que les événements lui ont rapporté dans la ville (depuis la v1.20 ; oubliée avant, elle rallongeait les mesures d'environ 20 %).
 - Attrape une partie des événements et des virevoltants (30 % idle, 60 % type, 90 % actif), avec des tirages à graine fixe ; réagit en 250 à 400 ms face aux chefs de gang (`sim/events.ts`).
+- À 5 exemplaires ou moins du prochain niveau d'une spécialité (4.6), il évalue aussi le lot qui l'atteint, puis l'achète un par un.
 - Variante « occasionnel » : deux sessions de 30 min par jour, le reste hors-ligne.
 
 ### 12.2 Résultats de la simulation de calibrage (prototype)
@@ -777,8 +799,8 @@ Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) pe
 | C2 | Bâtiments 2 à 5 | chacun ≤ 12 min après le précédent |
 | C3 | Chemin de fer | entre 1 h 45 et 4 h |
 | C4 | Première ville « rentable » (≥ 10 lingots) | entre 3 h 30 et 6 h |
-| C5 | Villes 2 à 8 | chacune entre 1 h 15 et 5 h |
-| C6 | 10ᵉ ville | entre 27 h et 50 h de jeu actif |
+| C5 | Villes 2 à 8 | chacune entre 1 h 10 et 5 h |
+| C6 | 10ᵉ ville | entre 22 h et 50 h de jeu actif |
 | C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
 | C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
 | C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
@@ -1232,3 +1254,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.18** : les cinq montures redessinées en plus réaliste (vraies proportions, muscles, six teintes par robe) avec `sprites/anatomy.ts`, qui sculpte des volumes puis les rend en pixels nets (14.1) ; la monture est attachée à une barre, boit à l'abreuvoir, chasse les mouches et bouge les oreilles (14.3) ; sur téléphone, la ville est dézoomée pour montrer presque toute la rue, avec des compteurs plus petits (14.3) ; les dix compagnons passent au même style réaliste, dans toutes leurs poses (attaque, opossum qui fait le mort, coyote qui hurle, œuf, nuage) (6.7, 14.1). |
 | 2026-12-23 | **v1.19** : nouvelle progression d'armes. Billy commence avec un pistolet rouillé au lieu de tirer à mains nues, puis colt, colt en or, fusil à canon scié (tenu à la hanche), Winchester et Winchester en or, tenues à deux mains (5.5). Billy est tourné vers la droite, de trois quarts dos, redessiné en plus réaliste, avec une nouvelle coiffure (14.2). Prix et bonus inchangés. L'emplacement s'appelle « Arme ». |
 | 2026-12-23 | **v1.20** : le tir reste utile en fin de partie (retour du joueur). Série de tirs qui augmente la production (3.6), part de production qui grandit avec la renommée (3.2), bandits en or (3.7) ; les branches Gâchette et Primes les renforcent (10.5). Seuil des lingots 2 × 10^13 → 2,5 × 10^13, sauvegardes v5. Le joueur simulé achète la Ceinture ; cibles C3 à C6 et C11 recalées (12.3). |
+| 2026-12-23 | **v1.21** : une spécialité par bâtiment (4.6), sur une idée du joueur (les donner aux dix, et le prix des bâtiments pour le Chemin de fer). But : garder une raison d'acheter les petits bâtiments en fin de partie. Simulation : première ville inchangée, 10 villes environ 13 % plus vite (type 30 → 26 h, actif 19 → 17 h, idle 48 → 42 h), surtout les villes 8 à 10, jugées trop lentes. Planchers abaissés : C5 à 1 h 10, C6 à 22 h. |
