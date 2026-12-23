@@ -45,11 +45,12 @@ const frame = (cut: number, ring: readonly (string | null)[], corner?: (x: numbe
 }
 
 const rivet = (l: string, d: string) => (x: number, y: number) => { const k = Math.hypot(x - 4, y - 4); return k < 1.3 ? l : k < 2.4 ? d : undefined }
-const brass = (x: number, y: number) => {
+/** Coin de métal vissé : contour, clair, moyen, ombre, vis. */
+const plate = ([line, light, mid, shade, screw]: readonly [string, string, string, string, string]) => (x: number, y: number) => {
   if (x + y > 11 || x > 9 || y > 9) return undefined
-  if (x === 0 || y === 0 || x + y === 11) return '#2a1614'
-  if (Math.hypot(x - 3.5, y - 3.5) < 1.3) return '#6a4410'
-  return x === 1 || y === 1 ? '#ffe28a' : x + y > 9 ? '#a8741c' : '#d9a22e'
+  if (x === 0 || y === 0 || x + y === 11) return line
+  if (Math.hypot(x - 3.5, y - 3.5) < 1.3) return screw
+  return x === 1 || y === 1 ? light : x + y > 9 ? shade : mid
 }
 const scroll = (x: number, y: number) => {
   const d = Math.hypot(x - 6, y - 6)
@@ -79,12 +80,11 @@ const PAINT: Partial<Record<PanelStyle, () => Record<string, string>>> = {
     '--tx-leather': grain('#5b2f1a', '#542a17', '#6d3b22'),
     '--tx-hide': grain('#b5743f', '#ad6d3a', '#c48450'),
     '--fr-stitch': texture(28, 28, (x, y) => { const m = Math.min(x, y, 27 - x, 27 - y), along = m === Math.min(y, 27 - y) ? x : y; return m === 0 ? '#2a130a' : m === 1 ? '#d29058' : m === 4 && along % 5 < 3 ? '#f4dcae' : m === 5 && along % 5 < 3 ? '#7c4a24' : null }),
-    '--fr-strap': frame(12, ['#1f0d06', '#8a4c2a', '#6a3a20', null, '#e8c890', null], brass),
+    '--fr-strap': frame(12, ['#1f0d06', '#8a4c2a', '#6a3a20', null, '#e8c890', null], plate(['#2a1614', '#ffe28a', '#d9a22e', '#a8741c', '#6a4410'])),
     '--fr-brass': frame(4, ['#2a1614', '#ffe28a', '#a8741c', null]),
   }),
   gazette: () => ({
     '--tx-news': grain('#e9dfc6', '#e6dbc0', '#d3c6a6'),
-    '--tx-news-night': grain('#2b2620', '#28231d', '#3a332a'),
   }),
   velours: () => ({
     '--tx-velvet': damask('#5a1420', '#6e1c2a', '#54111c'),
@@ -104,13 +104,51 @@ const PAINT: Partial<Record<PanelStyle, () => Record<string, string>>> = {
     '--fr-bolt': frame(6, ['#141920', '#8a98a8', null, null], (x, y) => { const k = Math.hypot(x - 4, y - 4); return x + y < 2 ? null : k < 1 ? '#ffd0a0' : k < 1.9 ? '#a05a30' : undefined }),
   }),
 }
-const ready = new Set<PanelStyle>()
+/** Les mêmes textures en version sombre : d'autres matières, pas les mêmes assombries. */
+const NIGHT: typeof PAINT = {
+  // Bois brûlé, noyer et lanterne
+  planches: () => ({
+    '--tx-wall': planks(128, 24, 6, ['#43301f', '#35251a', '#2e2017', '#281b13', '#100a07'], true),
+    '--tx-plank': planks(96, 20, 5, ['#7a5636', '#5f4129', '#553924', '#4b321f', '#2a1b11'], false),
+    '--tx-dark': planks(96, 16, 4, ['#241b16', '#1d1511', '#18110e', '#140e0b', '#080504'], false),
+    '--fr-beam': frame(10, ['#070404', '#6a5140', '#4c392c', '#3f2e23', '#35261d', '#2a1d16', '#070404'], (x, y) => { const k = Math.hypot(x - 3.5, y - 3.5); return x > 6 && y > 6 ? undefined : x === 0 || y === 0 ? '#070404' : k < 1 ? '#ffe9a8' : k < 2.1 ? '#e89a2c' : x > 6 || y > 6 ? undefined : '#54402f' }),
+    '--fr-plank': frame(5, ['#0b0705', '#a87a4a', null, null, null], (x, y) => (x + y < 2 ? null : x + y === 2 ? '#0b0705' : x === 3 && y === 3 ? '#e89a2c' : undefined)),
+  }),
+  // Cuir noir, argent et turquoise
+  cuir: () => ({
+    '--tx-leather': grain('#1c1a1e', '#18161a', '#2b282e'),
+    '--tx-hide': grain('#34303a', '#2f2b34', '#433e4a'),
+    '--fr-stitch': texture(28, 28, (x, y) => { const m = Math.min(x, y, 27 - x, 27 - y), along = m === Math.min(y, 27 - y) ? x : y; return m === 0 ? '#09080a' : m === 1 ? '#5a5464' : m === 4 && along % 5 < 3 ? '#c9d0dc' : m === 5 && along % 5 < 3 ? '#151318' : null }),
+    '--fr-strap': frame(12, ['#070608', '#4a4552', '#2c2832', null, '#aeb6c4', null], plate(['#0c0b0e', '#f6f8fc', '#b0b8c6', '#6c7484', '#2fb3a8'])),
+    '--fr-brass': frame(4, ['#0c0b0e', '#7be8dc', '#1f857d', null]),
+  }),
+  gazette: () => ({ '--tx-news': grain('#1f1d1c', '#1c1a19', '#2b2826') }),
+  // Velours bleu nuit, ébène et or
+  velours: () => ({
+    '--tx-velvet': damask('#111a3a', '#1c2a58', '#0e1530'),
+    '--tx-mahogany': planks(96, 40, 3, ['#30355a', '#232745', '#1e223d', '#1a1d35', '#0e1022'], false),
+    '--fr-gilt': frame(13, ['#070a1a', '#ffe28a', '#e0a92e', '#a8741c', '#4a3410', '#d9a22e', '#0a1028'], scroll),
+    '--fr-thin': frame(6, ['#060814', '#b8882c', null, null], (x, y) => (x + y < 2 ? null : x === 3 && y === 3 ? '#ffe28a' : undefined)),
+  }),
+  // Fonte noire de suie, braises du foyer
+  vapeur: () => ({
+    '--tx-iron': plates(['#343034', '#201e21', '#1b191c', '#0b0a0c']),
+    '--tx-steel': texture(64, 40, (x, y) => (hash(x >> 3, y, 9) > 0.8 ? '#3b373c' : hash(x >> 2, y, 3) < 0.15 ? '#2d2a2e' : '#332f34')),
+    '--fr-pipe': frame(13, ['#070607', '#2a2629', '#4a4448', '#8c8286', '#5a5357', '#3c373a', '#242023', '#070607'], (x, y) => {
+      if (x > 11 || y > 11) return x > 7 && y > 7 ? undefined : x === 12 || y === 12 ? '#070607' : undefined
+      const k = Math.hypot(x - 5.5, y - 5.5)
+      return x === 0 || y === 0 || x === 11 || y === 11 ? '#070607' : k < 1.5 ? '#fff0b0' : k < 2.8 ? '#ff9a3a' : k < 3.8 ? '#b03c0c' : x === 1 || y === 1 ? '#7a7074' : '#3c373a'
+    }),
+    '--fr-bolt': frame(6, ['#070607', '#6a6266', null, null], (x, y) => { const k = Math.hypot(x - 4, y - 4); return x + y < 2 ? null : k < 1 ? '#ffd27a' : k < 1.9 ? '#c8500f' : undefined }),
+  }),
+}
+const drawn = new Map<string, Record<string, string>>()
 
-/** Pose le style choisi sur <html>, et dessine ses textures à la première utilisation. */
-export function dress(style: PanelStyle) {
-  const root = document.documentElement
+/** Pose le style choisi sur <html>, clair ou sombre, et dessine ses textures à la première utilisation. */
+export function dress(style: PanelStyle, dark: boolean) {
+  const root = document.documentElement, key = `${style} ${dark}`
+  if (!drawn.has(key)) drawn.set(key, (dark ? NIGHT : PAINT)[style]?.() ?? {})
+  for (const [name, url] of Object.entries(drawn.get(key)!)) root.style.setProperty(name, url)
   root.dataset.look = style
-  if (ready.has(style)) return
-  ready.add(style)
-  for (const [name, url] of Object.entries(PAINT[style]?.() ?? {})) root.style.setProperty(name, url)
+  root.classList.toggle('theme-dark', dark)
 }

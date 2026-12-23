@@ -49,12 +49,12 @@
 
 /* ------------------------------------------------ 3. Gazette de l'Ouest */
 :root[data-look='gazette'] {
-  --g-ink: #241c16; --g-paper: #f4ecd6; --g-mark: #f0dc9c; --g-shade: #cfc3a4; --g-soft: #5a4e42; --g-good: #2d5a24; --g-bad: #a3231a; --g-coin: #6a4c0c; --g-page: var(--tx-news);
+  --g-edition: 'Édition du matin'; --g-ink: #241c16; --g-paper: #f4ecd6; --g-mark: #f0dc9c; --g-shade: #cfc3a4; --g-soft: #5a4e42; --g-good: #2d5a24; --g-bad: #a3231a; --g-coin: #6a4c0c; --g-page: var(--tx-news);
   --look-thumb: var(--g-ink);
   .ui-side, .ui-frame { background: var(--g-page); --color-ink: var(--g-ink); --color-accent: var(--g-ink); --color-line: var(--g-ink); --color-surface: var(--g-paper); --color-shade: var(--g-shade); --color-good: var(--g-good); --color-alert: var(--g-bad); --color-coin: var(--g-coin); --color-highlight: var(--g-mark); --font-western: Georgia, 'Times New Roman', serif; color: var(--color-ink); }
   .ui-frame { border: 3px solid var(--g-ink); outline: 1px solid var(--g-ink); outline-offset: -9px; padding: 9px; box-shadow: 6px 6px 0 var(--g-shade), 6px 6px 0 1px var(--g-ink); }
   .ui-title { flex-wrap: wrap; border: 0; border-bottom: 6px double var(--g-ink); background: none; padding: 0 12px 2px; }
-  .ui-title::before { content: 'Édition du matin  ✦  LA GAZETTE DE L’OUEST  ✦  Prix : 2 cents'; width: 100%; border-bottom: 1px solid var(--g-ink); padding: 2px 0; text-align: center; font: italic 11px Georgia, serif; color: var(--g-ink); }
+  .ui-title::before { content: var(--g-edition) '  ✦  LA GAZETTE DE L’OUEST  ✦  Prix : 2 cents'; width: 100%; border-bottom: 1px solid var(--g-ink); padding: 2px 0; text-align: center; font: italic 11px Georgia, serif; color: var(--g-ink); }
   .ui-title h2 { font: 700 2rem/1.15 Rockwell, Georgia, serif; text-transform: uppercase; letter-spacing: 0.08em; color: var(--g-ink); }
   .ui-title button { color: var(--g-ink); }
   .ui-tabs { border-bottom: 6px double var(--g-ink); }
@@ -75,7 +75,7 @@
   .ui-heading { border-bottom: 3px double var(--g-ink); text-transform: uppercase; letter-spacing: 0.08em; }
   .ui-danger { background: var(--g-ink); color: var(--g-paper); letter-spacing: 0.06em; }
 }
-:root.theme-dark[data-look='gazette'] { --g-ink: #e6dcc4; --g-paper: #1d1914; --g-mark: #5a4a20; --g-shade: #4a4234; --g-soft: #b3a88e; --g-good: #a8d48a; --g-bad: #ff9c88; --g-coin: #f0c84a; --g-page: var(--tx-news-night); }
+:root.theme-dark[data-look='gazette'] { --g-edition: 'Édition du soir'; --g-ink: #e9e4d8; --g-paper: #2b2826; --g-mark: #574a24; --g-shade: #4a4642; --g-soft: #b4aea2; --g-good: #a8d48a; --g-bad: #ff9c88; --g-coin: #f0c84a; }
 
 /* ------------------------------------------------ 4. Velours et dorures */
 :root[data-look='velours'] {
@@ -134,7 +134,46 @@
 :root[data-look='velours'] .ui-plate { background: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); color: #45101a; }
 :root[data-look='vapeur'] .ui-plate { background: linear-gradient(#d8483a 0 10%, #a8241e 10% 80%, #74140f 80%); color: #ffe9b0; box-shadow: 0 0 0 2px #d9a22e; }
 
-/* Sombre : les mêmes matières, la lampe baissée (la gazette, elle, s'imprime en négatif) */
-:root.theme-dark:is([data-look='cuir'], [data-look='velours'], [data-look='vapeur']) :is(.ui-side, .ui-frame, .ui-tip) { filter: brightness(0.8) saturate(0.92); }
-:root.theme-dark[data-look='planches'] :is(.ui-side, .ui-frame, .ui-tip) { filter: brightness(0.68) saturate(0.9); }
-:root.theme-dark[data-look]:not([data-look='papier'], [data-look='gazette']) .ui-card:disabled { filter: saturate(0.6); }
+/* ================================================ Versions sombres : d'autres matières (textures NIGHT de looks.ts) */
+:root:is(.theme-dark, [data-look='velours'], [data-look='vapeur']) .ui-card .brightness-0 { filter: brightness(0) invert(0.8); opacity: 0.6; }
+:root:is(.theme-dark, [data-look='velours'], [data-look='vapeur']) .ui-card .grayscale { filter: grayscale(1) brightness(1.7); opacity: 0.75; }
+:root.theme-dark:is([data-look='planches'], [data-look='cuir'], [data-look='velours'], [data-look='vapeur']) {
+  .ui-side, .ui-frame, .ui-card, .ui-tip { --color-ink: var(--n-ink); --color-accent: var(--n-accent); --color-line: var(--n-line); --color-surface: var(--n-surface); --color-shade: var(--n-shade); --color-highlight: var(--n-mark); --color-good: #a9dc86; --color-alert: #ff9a88; --color-coin: #ffd75e; color: var(--n-ink); }
+  .ui-title h2, .ui-title button { color: var(--n-title); }
+  .ui-tab { background: rgb(0 0 0 / 0.3); color: var(--n-soft); box-shadow: inset -2px 0 0 rgb(0 0 0 / 0.6); }
+  .ui-card:enabled:hover { filter: brightness(1.18); }
+  .ui-card:disabled { filter: none; color: var(--n-soft); background-blend-mode: multiply; background-color: #9a9a9a; }
+  .ui-card.border-dashed { background: rgb(0 0 0 / 0.3); border-image: none; border: 2px dashed var(--n-line); box-shadow: none; }
+  .ui-chip { background: var(--n-surface); border: 0; color: var(--n-ink); box-shadow: inset 0 0 0 1px var(--n-line); }
+  .ui-chip:hover { background: var(--n-shade); }
+  .ui-tab.bg-bar, .ui-chip.bg-bar { background: var(--n-lit); color: var(--n-on-lit); box-shadow: none; }
+  .ui-card.border-gold { box-shadow: 0 0 0 2px var(--n-accent), 0 0 14px var(--n-glow); }
+}
+:root.theme-dark[data-look='planches'] {
+  --look-thumb: #e89a2c; --n-ink: #f4e3c4; --n-soft: #d2b896; --n-accent: #ffb95e; --n-line: #a87a4a; --n-surface: #23170f; --n-shade: #6a4e38; --n-mark: #7a5218; --n-title: #ffcf6a; --n-glow: #e89a2c;
+  --n-lit: linear-gradient(#ffe9a8 0 8%, #f2b548 8% 60%, #cf8c2c 60%); --n-on-lit: #2a1608;
+  .ui-title, .ui-plate { background: var(--tx-dark); box-shadow: inset 0 0 0 2px #c8842a, 0 0 16px rgb(255 176 64 / 0.35); }
+  .ui-title h2, .ui-title button { text-shadow: 0 0 10px rgb(255 176 64 / 0.7); }
+  .ui-plate { color: #ffcf6a; }
+}
+:root.theme-dark[data-look='cuir'] {
+  --look-thumb: #2fb3a8; --n-ink: #ece8f0; --n-soft: #b0aaba; --n-accent: #74dfd4; --n-line: #a29cb0; --n-surface: #221f26; --n-shade: #56505f; --n-mark: #1f5f5a; --n-title: #17151a; --n-glow: #2fb3a8;
+  --n-lit: linear-gradient(#a6f4ea 0 10%, #3fc2b6 10% 58%, #26958b 58%); --n-on-lit: #06211f;
+  .ui-title, .ui-plate { background: linear-gradient(#fbfcfe 0 12%, #bcc4d0 12% 55%, #9ea6b4 55% 88%, #5c6472 88%); box-shadow: 0 0 0 2px #0c0b0e, 0 4px 0 #070608; }
+  .ui-title h2, .ui-title button { text-shadow: 0 1px 0 #eef2f8; }
+  .ui-plate { color: #17151a; }
+}
+:root.theme-dark[data-look='velours'] {
+  --look-thumb: #d9a22e; --n-ink: #f0ead8; --n-soft: #b4b4cc; --n-accent: #ffd36e; --n-line: #b8882c; --n-surface: #141a36; --n-shade: #3c4472; --n-mark: #6a4c16; --n-title: #ffd968; --n-glow: #d9a22e;
+  --n-lit: linear-gradient(#ffe28a, #d9a22e 60%, #a8741c); --n-on-lit: #101836;
+  .ui-title { background: linear-gradient(90deg, transparent, rgb(4 6 20 / 0.7) 25% 75%, transparent); }
+  .ui-plate, .ui-danger { color: #101836; }
+}
+:root.theme-dark[data-look='vapeur'] {
+  --look-thumb: #e0641c; --n-ink: #f2ece8; --n-soft: #b8aeaa; --n-accent: #ffab5c; --n-line: #a4989c; --n-surface: #1c1a1d; --n-shade: #544d51; --n-mark: #7a3a10; --n-title: #ffd27a; --n-glow: #ff7a1f;
+  --n-lit: linear-gradient(#ffe09a 0 10%, #ff9f3f 10% 55%, #d9601a 55%); --n-on-lit: #2a0c02;
+  .ui-title, .ui-plate { background: linear-gradient(#140806, #4a1608 60%, #a8380c); box-shadow: 0 0 0 2px #070607, 0 0 0 4px #5a5357, 0 0 18px rgb(255 110 30 / 0.4); }
+  .ui-title h2, .ui-title button { text-shadow: 0 0 10px rgb(255 130 40 / 0.9); }
+  .ui-plate { color: #ffd27a; box-shadow: 0 0 0 2px #5a5357; }
+  .ui-danger { background: linear-gradient(#ff7a4a 0 12%, #c43a18 12% 82%, #7a1c0a 82%); color: #fff0d8; box-shadow: 0 0 0 2px #070607; }
+}

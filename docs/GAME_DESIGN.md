@@ -887,7 +887,17 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | **Vieux papier** | le style d'avant la v1.15 |
 
 - Les textures sont dessinées par le code en pixels (`ui/looks/looks.ts`), à la première utilisation du style ; les règles sont dans `ui/looks/looks.css` et s'accrochent aux classes `ui-*` des composants. Ajouter un style = une ligne dans `PANEL_STYLES`, ses textures, ses règles, son aperçu et son nom.
-- **Lumière** (Options) : claire par défaut, sombre, ou comme l'appareil. Elle vaut pour tous les styles : la gazette passe en négatif, les autres baissent la lampe, le vieux papier devient bois foncé et encre crème. La rue, les affiches et les pancartes ne changent pas.
+- **Lumière** (Options) : claire par défaut, sombre, ou comme l'appareil. Le sombre n'est pas un filtre : chaque style a ses propres matières de nuit (`NIGHT` dans `looks.ts`). La rue, les affiches et les pancartes ne changent pas.
+
+| Style | Version sombre |
+|---|---|
+| Planches de saloon | bois brûlé et noyer, titre et boutons éclairés à la lanterne |
+| Cuir et laiton | cuir noir, coutures et coins en argent, turquoise |
+| Gazette de l'Ouest | encre blanche sur papier noir, « Édition du soir » |
+| Velours et dorures | velours bleu nuit, ébène et or |
+| Locomotive à vapeur | fonte noire de suie, braises du foyer |
+| Vieux papier | bois foncé et encre crème |
+
 - Dans le code, l'interface utilise des couleurs **par rôle** (`surface`, `ink`, `line`, `bar`, `shade`, `highlight`, `accent`, `alert`, `good`, `coin`), que `theme-dark` redéfinit dans `index.css`. `theme-light` garde un élément toujours clair.
 
 - Polices : une police pixel/western pour les titres (libre de droits, ex. « Rye » ou une police pixel), une police lisible pour le texte.
@@ -1186,3 +1196,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.14** : trois compagnons de plus (6.7) : vautour, moufette et poule en or secrète. Le talent du vautour porte sur tout le tir et pas seulement sur la prime, devenue négligeable en fin de partie. Accord corrigé sur le mur des primes (« 1 affiche »). |
 | 2026-12-23 | **v1.15** : six styles d'interface au choix dans les Options (14.1), « Planches de saloon » par défaut. Dans la boutique, les bâtiments sont des maquettes 3D de ceux de la rue (14.2). Les succès ont un logo et leur palier à la place des étoiles (8.1). |
 | 2026-12-23 | **v1.16** : la rue devient une vraie grand-rue, façades alignées des deux côtés au lieu d'être tournées une à une vers le joueur ; enseignes suspendues ; habitants, étiquettes et chantiers replacés ; la tente de l'orpailleur devient un chariot bâché ; la voie ferrée entre jusque dans le tunnel (14.3). |
+| 2026-12-23 | **v1.17** : vrai mode sombre, avec des matières et des couleurs propres à chaque style au lieu d'une lumière baissée (14.1). |
