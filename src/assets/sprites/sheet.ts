@@ -34,11 +34,14 @@ interface ShapeOptions {
 
 /** Pixel art à plat : des formes pleines cernées d'un contour, bord gauche clair, bords droit et bas sombres. */
 export class Sheet extends Canvas {
+  /** -1 pour un dessin qui sera retourné : le soleil reste à gauche une fois en place. */
+  sun: 1 | -1 = 1
+
   shape(within: (x: number, y: number) => boolean, material: Material, { tint, shade = 2, ink = true }: ShapeOptions = {}): this {
     // La forme est évaluée une fois par case, avec une marge pour lire les voisines hors de la toile
     const wide = this.width + shade + 2, mask = new Uint8Array(wide * (this.height + 2))
     for (let y = -1; y <= this.height; y++) for (let x = -1; x <= this.width + shade; x++) if (within(x, y)) mask[(y + 1) * wide + x + 1] = 1
-    const inside = (x: number, y: number) => mask[(y + 1) * wide + x + 1] === 1
+    const inside = (x: number, y: number) => x >= -1 && mask[(y + 1) * wide + x + 1] === 1
     const drawn: [number, number, string][] = []
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
@@ -47,8 +50,8 @@ export class Sheet extends Canvas {
           continue
         }
         let dark = !inside(x, y + 1)
-        for (let i = 1; i <= shade; i++) dark ||= !inside(x + i, y)
-        const light = !dark && (!inside(x - 1, y) || !inside(x, y - 1))
+        for (let i = 1; i <= shade; i++) dark ||= !inside(x + i * this.sun, y)
+        const light = !dark && (!inside(x - this.sun, y) || !inside(x, y - 1))
         drawn.push([x, y, tone(tint?.(x, y) ?? material, dark ? 2 : light ? 0 : 1)])
       }
     }

@@ -7,7 +7,7 @@ import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas } from './canvas'
 import { COMPANION_ART } from './companions'
 import { DECORATIONS, EVENT_ART } from './events'
-import { horseCanvas } from './horse'
+import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
 import { PixelSprite } from './PixelSprite'
 import { keys, Sheet } from './sheet'
 
@@ -34,7 +34,11 @@ for (const id of BUILDING_SPRITE_IDS) for (let tier = 1; tier <= 5; tier++) regi
 for (let level = 0; level <= 5; level++) {
   for (const layer of BILLY_LAYERS) registry[`icon.${layer}.${level}`] = () => iconCanvas(layer, Math.max(1, level))
   registry[`icon.horse.${level}`] = () => horseCanvas(level)
-  if (level > 0) registry[`billy.horse.${level}`] = () => horseCanvas(level)
+  if (level === 0) registry['hitch.0.stand'] = () => hitchCanvas(0, 'stand')
+  else {
+    registry[`billy.horse.${level}`] = () => horseCanvas(level)
+    for (const pose of Object.keys(HITCH_POSES) as HitchPose[]) registry[`hitch.${level}.${pose}`] = () => hitchCanvas(level, pose)
+  }
 }
 
 // Alliés : portrait normal, et ligoté sur les avis d'enlèvement.

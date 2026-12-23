@@ -91,7 +91,7 @@ export function drawWanted(card: WantedCard, art: WantedArt): HTMLCanvasElement 
   ctx.beginPath()
   ctx.ellipse(mid - 10, py + H * 2 - 14, 120, 16, 0, 0, 7)
   ctx.fill()
-  if (art.horse > 0) stand(ctx, getSprite(`billy.horse.${art.horse}`), mid - 250, py + H * 2 - 30, 240)
+  if (art.horse > 0) stand(ctx, getSprite(`billy.horse.${art.horse}`), mid - 250, py + H * 2 - 30, 304)
   stand(ctx, getBilly(art.levels), mid, py + H * 2 - 8, 320)
   ctx.restore()
 

@@ -1,7 +1,7 @@
 /** La rue : ciel, montagnes et sol, puis les bâtiments possédés, puis contours, arêtes et halos (GDD §14.2). */
 import { Canvas, hash, toHex, type Rgb } from '../sprites/canvas'
 import { FONT } from '../sprites/relief'
-import { building, fences, PLACES, SIZES } from './buildings'
+import { building, fence, PLACES, SIZES } from './buildings'
 import { MINE_SIZE, mineCanvas, TUNNEL, tunnelCanvas } from './mountain'
 import { GLOW, hex, lerp, lettering, mul, paint, SUN, trace, type Group, type Prim, type V } from './engine'
 
@@ -126,7 +126,7 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
   mood = MOODS[spec.mood % MOODS.length]!
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
-  const groups = [...fences(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
+  const groups = [fence(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
   // Les enseignes sont tracées vides, puis leurs lettres sont posées par-dessus
   const signs = groups.flatMap((g) => g.prims.filter((p) => p.mat === 'sign').map((p): Sign => { const { text } = p; p.text = ''; return { g, p, text } }))
   const N = W * H, out = new Canvas(W, H), depth = new Float32Array(N), ids = new Int32Array(N), glow = new Uint8Array(N), sky = new Uint8Array(N), color: Rgb[] = new Array(N), kinds: (Far | undefined)[] = new Array(N)

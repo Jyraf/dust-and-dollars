@@ -11,7 +11,7 @@ import { ATTACK_MS, attackMs, IMPACT, shouldAttack } from './attack'
 import { at, u } from './stage'
 
 /** Place des compagnons, à gauche de Billy : milieu et pieds, en pixels de la scène. La girafe se tient derrière le cheval. */
-const HOME = { x: 162, y: H - 10 }
+const HOME = { x: 158, y: H - 10 }
 const GIRAFFE_HOME = { x: 176, y: H - 52 }
 /** Où est le bandit, au milieu du corps. */
 const TARGET = { x: 300, y: H - 72 }
@@ -50,13 +50,14 @@ function path(move: CompanionMove, dx: number, dy: number, px: number): Keyframe
 function shotPath(move: CompanionMove, dx: number, dy: number, px: number): Keyframe[] {
   const go = (x: number, y: number, more = '') => `translate(-50%, -50%) translate(${x * px}px, ${y * px}px) ${more}`
   if (move === 'drop')
-    return [{ transform: go(2, 16), opacity: 1 }, { transform: go(dx + 2, dy - 48), opacity: 1, offset: 0.3 }, { transform: go(dx + 2, dy - 26), opacity: 1, offset: IMPACT }, { transform: go(dx - 14, dy + 26, 'rotate(-70deg)'), opacity: 1, offset: 0.7 }, { transform: go(dx - 16, dy + 28, 'rotate(-90deg)'), opacity: 0 }]
+    return [{ transform: go(2, 24), opacity: 1 }, { transform: go(dx + 2, dy - 40), opacity: 1, offset: 0.3 }, { transform: go(dx + 2, dy - 26), opacity: 1, offset: IMPACT }, { transform: go(dx - 14, dy + 26, 'rotate(-70deg)'), opacity: 1, offset: 0.7 }, { transform: go(dx - 16, dy + 28, 'rotate(-90deg)'), opacity: 0 }]
   if (move === 'spray')
     return [{ transform: go(16, -8, 'scale(0.3)'), opacity: 0 }, { transform: go(20, -8, 'scale(0.5)'), opacity: 1, offset: 0.12 }, { transform: go(dx, dy - 6, 'scale(1.3)'), opacity: 0.95, offset: IMPACT }, { transform: go(dx + 10, dy - 16, 'scale(1.7)'), opacity: 0 }]
   return [{ transform: go(6, -4), opacity: 0 }, { transform: go(8, -8), opacity: 1, offset: 0.14 }, { transform: go(dx * 0.55, dy - 40, 'rotate(300deg)'), opacity: 1, offset: 0.3 }, { transform: go(dx, dy - 14, 'rotate(620deg)'), opacity: 1, offset: IMPACT }, { transform: go(dx - 10, dy - 40, 'rotate(800deg)'), opacity: 0, offset: 0.62 }, { transform: go(dx - 10, dy - 40), opacity: 0 }]
 }
 
 type Pose = '' | '.attack' | '.after'
+const OTHERS = ['.attack', '.after', '.night', '.shot'] as const
 
 /** Le compagnon au travail (GDD §6.7). Il s'élance un peu avant son tir, pour toucher quand le bandit tombe. */
 export function Companion({ layer }: { /** `back` : derrière le cheval (la girafe) ; `front` : devant. */ layer: 'back' | 'front' }) {
@@ -80,6 +81,13 @@ function Working({ def }: { def: CompanionDef }) {
   const thrown = useRef<HTMLDivElement>(null)
   const missile = `companion.${def.id}.shot`
   const [pose, setPose] = useState<Pose>('')
+  // Ses autres poses se dessinent d'avance, une à une : pas d'à-coup au premier tir
+  const [ready, setReady] = useState(0)
+  useEffect(() => {
+    if (ready >= OTHERS.length) return
+    const timer = window.setTimeout(() => setReady(ready + 1), 150)
+    return () => window.clearTimeout(timer)
+  }, [ready])
   const timers = useRef<number[]>([])
 
   const giant = def.id === 'giraffe'
@@ -118,8 +126,11 @@ function Working({ def }: { def: CompanionDef }) {
       <div ref={body} className={`relative ${giant ? 'origin-bottom' : 'origin-center'}`} style={{ height: u(rest.height) }}>
         <div className={`absolute bottom-0 ${pose === '' ? 'fx-breathe' : ''}`} style={{ width: u(canvas.width), left: giant ? 0 : u((rest.width - canvas.width) / 2) }}>
           <Sprite id={id} className="w-full" />
-          {pose === '.attack' && def.move === 'gun' && <span aria-hidden className="fx-muzzle absolute left-[52%] top-[6%] w-[26%]" style={{ animationDelay: `${total * IMPACT}ms`, animationFillMode: 'both' }} />}
+          {pose === '.attack' && def.move === 'gun' && <span aria-hidden className="fx-muzzle absolute left-[50%] top-[1%] w-[24%]" style={{ animationDelay: `${total * IMPACT}ms`, animationFillMode: 'both' }} />}
         </div>
+      </div>
+      <div aria-hidden className="invisible absolute inset-0 overflow-hidden">
+        {OTHERS.slice(0, ready).map((other) => `companion.${def.id}${other}`).filter((other) => !isMissing(other)).map((other) => <Sprite key={other} id={other} className="absolute inset-0 w-full" />)}
       </div>
       {!isMissing(missile) && (
         <div ref={thrown} aria-hidden className="absolute left-1/2 top-1/2 opacity-0" style={{ width: u(getSprite(missile).width) }}>

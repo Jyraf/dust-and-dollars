@@ -50,6 +50,13 @@ export class Canvas {
     return this
   }
 
+  /** La même, retournée de gauche à droite. */
+  flipped(): Canvas {
+    const out = new Canvas(this.width, this.height)
+    this.cells.forEach((c, n) => out.px(this.width - 1 - (n % this.width), Math.floor(n / this.width), c))
+    return out
+  }
+
   /** Copie une autre toile par-dessus celle-ci. */
   paste(x: number, y: number, other: Canvas): this {
     other.cells.forEach((c, n) => c && this.px(x + (n % other.width), y + Math.floor(n / other.width), c))

@@ -20,7 +20,9 @@ import { useDuel } from '../../store/duelStore'
 import { useGame } from '../../store/gameStore'
 import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
-import { Billy, Horse } from './Billy'
+import { HITCH } from '../../assets/sprites/horse'
+import { Billy } from './Billy'
+import { HitchedHorse } from './HitchedHorse'
 import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
 import { Counter } from './Counter'
@@ -39,6 +41,9 @@ import { Built, WorkSite } from './WorkSite'
 const PIXEL = `max(100cqw / ${W}, min(100cqh / ${H}, 100cqw / var(--visible)))`
 /** Hauteur du ciel ajouté : jusqu'au haut de la rue, même quand elle occupe moins de la moitié de l'écran. */
 const SKY = `max(50%, 100% - ${H} * ${PIXEL} + 2px)`
+
+/** Poste d'attache du cheval, sur le bord gauche de la rue : coin gauche et pieds. */
+const HITCH_PLACE = { x: 35, y: H - 50 }
 
 /** L'écran de jeu : la rue qui se construit, Billy de dos et son adversaire en face (GDD §14.3). */
 export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => void }) {
@@ -172,7 +177,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const lost = duel?.phase === 'over' && !won
 
   return (
-    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [--visible:440] [container-type:size] max-sm:[--visible:250] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
+    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [--visible:440] [container-type:size] max-sm:[--visible:450] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
       {pixels && <div className="absolute inset-x-0 top-0" style={{ height: SKY, background: mood.sky[0] }} />}
       {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0" style={{ height: SKY, opacity: night }} />}
       {pixels && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
@@ -190,7 +195,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         {next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
         <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>
         <Companion layer="back" />
-        <div className="absolute" style={at(92, H - 104, 72)}><Horse /></div>
+        <div className="absolute" style={at(HITCH_PLACE.x, HITCH_PLACE.y - HITCH.height, HITCH.width)}><HitchedHorse /></div>
 
         {duel ? (
           <DuelCast duel={duel} />

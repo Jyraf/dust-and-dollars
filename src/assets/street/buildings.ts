@@ -251,13 +251,11 @@ export function building(id: string, tier: number, place = PLACES[id]): Group | 
   return b.place(...place)
 }
 
-/** Clôtures du premier plan. */
-export function fences(): Group[] {
+/** Clôture du premier plan, à droite ; à gauche, c'est la barre d'attache du cheval (HitchedHorse). */
+export function fence(): Group {
   startIds(1)
-  return [-1, 1].map((s) => {
-    const b = new Builder(), w = '#b07c4a'
-    for (const x of [-1.1, 0, 1.1]) b.box(x - 0.09, x + 0.09, 0, 1.25, -0.09, 0.09, 'wood', w)
-    for (const y of [0.5, 0.95]) b.box(-1.4, 1.4, y, y + 0.13, -0.14, -0.07, 'wood', w)
-    return b.place(s * 5.5, 7.4, -s * 1.2)
-  })
+  const b = new Builder(), w = '#b07c4a'
+  for (const x of [-1.1, 0, 1.1]) b.box(x - 0.09, x + 0.09, 0, 1.25, -0.09, 0.09, 'wood', w)
+  for (const y of [0.5, 0.95]) b.box(-1.4, 1.4, y, y + 0.13, -0.14, -0.07, 'wood', w)
+  return b.place(5.5, 7.4, -1.2)
 }

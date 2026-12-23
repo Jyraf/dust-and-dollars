@@ -39,11 +39,11 @@ function Label({ def, index }: { def: BuildingDef; index: number }) {
   return (
     <div className="absolute flex -translate-x-1/2 flex-col items-center" style={{ left: u(x), top: u(y) }}>
       {earned && (
-        <span aria-hidden className="fx-earn pointer-events-none absolute bottom-full whitespace-nowrap text-[11px] font-bold text-paper [text-shadow:1px_1px_0_#2a1614,-1px_1px_0_#2a1614]" style={{ animationDelay: `${index * 0.5}s` }}>
+        <span aria-hidden className="fx-earn pointer-events-none absolute bottom-full whitespace-nowrap text-[11px] max-sm:text-[9px] font-bold text-paper [text-shadow:1px_1px_0_#2a1614,-1px_1px_0_#2a1614]" style={{ animationDelay: `${index * 0.5}s` }}>
           +{earned} $
         </span>
       )}
-      <span ref={body} title={t(`${def.i18nKey}.name`)} className="pointer-events-auto rounded-sm border border-[#2a1614] bg-wood/90 px-1 text-[11px] font-bold leading-tight text-gold">
+      <span ref={body} title={t(`${def.i18nKey}.name`)} className="pointer-events-auto rounded-sm border border-[#2a1614] bg-wood/90 px-1 text-[11px] max-sm:px-0.5 max-sm:text-[8px] font-bold leading-tight text-gold">
         {formatNumber(count)}
       </span>
     </div>
