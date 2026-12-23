@@ -43,7 +43,7 @@ export const PRESTIGE_NODES: readonly PrestigeNodeDef[] = [
   { id: 'R0', branch: 'root', parent: null, maxLevel: 1, cost: 1, growth: 1, effects: [{ type: 'prodMult', value: 1.5 }, { type: 'bountyMult', value: 1.5 }], sprite: 'deco.flag' },
 
   { id: 'E1', branch: 'economy', parent: 'R0', maxLevel: 25, cost: 3, growth: 2.2, effects: [{ type: 'prodMult', value: 1.25 }], sprite: 'building.stagecoach.1' },
-  { id: 'E2', branch: 'economy', parent: 'E1', maxLevel: 5, cost: 25, growth: 4, effects: [{ type: 'costMult', value: 0.95 }], sprite: 'building.prospector.1' },
+  { id: 'E2', branch: 'economy', parent: 'E1', maxLevel: 5, cost: 25, growth: 4, effects: [{ type: 'costMult', value: 0.95 }], sprite: 'building.generalStore.1' },
   { id: 'E3', branch: 'economy', parent: 'E2', maxLevel: 10, cost: 30, growth: 3.5, effects: [{ type: 'prodMult', value: 1.5 }], sprite: 'event.giantNugget' },
   { id: 'E4', branch: 'economy', parent: 'E3', maxLevel: 3, cost: 300, growth: 4, effects: [{ type: 'prodMult', value: 1.5 }], sprite: 'building.ranch.1' },
   { id: 'E5', branch: 'economy', parent: 'E4', maxLevel: 1, cost: 2_000, growth: 1, effects: [{ type: 'prodMult', value: 2 }], sprite: 'building.bank.5' },

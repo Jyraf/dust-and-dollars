@@ -12,14 +12,17 @@ import { at, standing } from './stage'
 
 /** Palier visuel (25 exemplaires) à partir duquel un bâtiment attire un habitant. */
 const FOLK_TIER = 2
-/** Petits habitants, au pied des façades : bâtiment, pieds (x, y) et taille, en pixels de la scène. */
+/** Petits habitants, au pied des façades : bâtiment, et place devant lui (le long de la façade, puis distance au mur). */
 const FOLK = [
-  { id: 'folkCowboy', building: 'saloon', x: 291, y: 189, h: 27 },
-  { id: 'folkFarmer', building: 'ranch', x: 336, y: 196, h: 29 },
-  { id: 'folkLady', building: 'bank', x: 158, y: 206, h: 33 },
-  { id: 'folkTraveller', building: 'stagecoach', x: 384, y: 206, h: 33 },
-  { id: 'folkShopper', building: 'generalStore', x: 64, y: 224, h: 39 },
-] as const
+  { id: 'folkCowboy', building: 'saloon', x: 2.4, z: -3.4 },
+  { id: 'folkFarmer', building: 'ranch', x: 0.6, z: -2.4 },
+  { id: 'folkLady', building: 'bank', x: -1.7, z: -2.9 },
+  { id: 'folkTraveller', building: 'stagecoach', x: 0.4, z: -2.4 },
+  { id: 'folkShopper', building: 'generalStore', x: -1.3, z: -2.4 },
+].map(({ id, building, x, z }) => {
+  const [left, feet] = near(building, x, z), [, head] = near(building, x, z, 2.35)
+  return { id, building, x: left, y: feet, h: feet - head }
+})
 
 /** Quelques petits habitants qui flânent, et l'avis d'enlèvement au bureau du shérif (GDD §14.3). `tiers` : la rue affichée. */
 export function Townsfolk({ tiers }: { tiers: Record<string, number> }) {

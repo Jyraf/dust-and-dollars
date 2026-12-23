@@ -5,15 +5,31 @@
  */
 import { Builder, startIds, type Group } from './engine'
 
-/** Emplacement : pied de façade, orientation. Les côtés de la rue sont tournés vers le joueur. */
-export const PLACES: Record<string, readonly [x: number, z: number, yaw: number]> = {
-  generalStore: [-8.75, 11, 0.62], bank: [-7.55, 16.2, 0.76], undertaker: [-6.95, 24.3, 0.72],
-  sheriff: [8.75, 11, -0.62], stagecoach: [7.55, 16.2, -0.76], ranch: [6.95, 24.3, -0.72],
-  saloon: [0, 30, 0], prospector: [-3.1, 18.2, 0],
+type Place = readonly [x: number, z: number, yaw: number]
+/** Les deux rangées de la grand-rue : façades alignées, à peine ouvertes vers le joueur. Du plus proche au plus lointain, avec le vide laissé avant chacun. */
+const ROW = { x: 9.3, z: 13, angle: 1.38, gap: 0.35 } as const
+const LEFT = [['generalStore', 3.1, 0], ['bank', 2.9, 0], ['undertaker', 2.8, 1.6]] as const
+const RIGHT = [['sheriff', 3.1, 0], ['stagecoach', 2.9, 0], ['ranch', 2.9, 1.9]] as const
+function row(buildings: readonly (readonly [id: string, half: number, before: number])[], side: -1 | 1): Record<string, Place> {
+  let along = 0
+  return Object.fromEntries(buildings.map(([id, half, before]) => {
+    const d = along + before + half
+    along = d + half + ROW.gap
+    return [id, [side * (ROW.x - Math.cos(ROW.angle) * d), ROW.z + Math.sin(ROW.angle) * d, -side * ROW.angle]]
+  }))
 }
+/** Emplacement : pied de façade, orientation. Deux rangées face à face, le saloon ferme la rue. */
+export const PLACES: Record<string, Place> = { ...row(LEFT, -1), ...row(RIGHT, 1), saloon: [0, 38, 0], prospector: [-3.75, 25, ROW.angle] }
+/** Enseignes suspendues au-dessus du trottoir, face au joueur : de biais, celles des façades ne se lisent pas. */
+const HANGING: Record<string, readonly [text: string, x: number, y: number, width: number, height: number, back: string, ink: string]> = {
+  bank: ['BANQUE', -2.95, 3.6, 2.1, 0.85, '#efe5cc', '#5a3a22'], undertaker: ['RIP', -1.6, 3.5, 1.3, 0.95, '#2e2834', '#f1dfae'],
+  stagecoach: ['RELAIS', 1.9, 3.45, 2, 0.85, '#7a2a1c', '#ffd98a'], ranch: ['RANCH', 1.6, 3.5, 2.25, 1, '#f4e8d0', '#a02c22'],
+}
+/** Où commence l'enseigne : contre le mur, ou plus loin quand une colonne ou un toit voisin la cacherait. */
+const HANGING_FROM: Record<string, number> = { bank: -1.35, ranch: -0.85 }
 /** Demi-largeur et hauteur, pour l'échafaudage. */
 export const SIZES: Record<string, readonly [half: number, height: number]> = {
-  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2, 3.2],
+  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2.6, 3.2],
 }
 
 interface Look { tier: number; roof: (color: string) => string; trim: (color: string) => string; /** Couleur des murs : `lux` au tout dernier palier. */ wall: (color: string, lux: string) => string }
@@ -51,7 +67,7 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     b.box(-2.9, 2.9, 0, 5.4 + up, 0, 5, 'boardsH', wall('#7f9c50', '#2f7a58')).box(-3, 3, 5.2 + up, 7 + up, -0.12, 0.2, 'boardsH', wall('#66853e', '#256648'))
     for (const x of [-2.9, 2.9]) b.box(x - 0.14, x + 0.14, 0, 7 + up, -0.2, 0.1, 'wood', trim(PALE))
     b.cornice(-3, 3, 7 + up, roof('#6d4026'), '#3a2218', -0.05)
-    b.box(-0.35, 2.7, 5.55 + up, 6.75 + up, -0.3, -0.1, 'sign', '#f6e6c4', '#a8301f', 'MAGASIN')
+    b.box(-2.3, 2.3, 5.55 + up, 6.75 + up, -0.3, -0.1, 'sign', '#f6e6c4', '#a8301f', 'MAGASIN')
     if (!up) { b.cornice(-3, 3, 5.2, roof('#6d4026'), '#3a2218'); for (const x of [-1.75, 0, 1.75]) b.window(x, 3.55, 0.85, 1.2, 'curtain', { cloth: '#e8dcc0', shutters: '#b8402c' }) }
     if (tier >= 2) b.flag(-0.6, 7.1 + up)
     b.window(-1.75, 0.75, 1.75, 1.6, 'shop').window(1.75, 0.75, 1.75, 1.6, 'shop').door(0, 1.05, 2.1, '#9a5630')
@@ -99,9 +115,9 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     for (const x of [-2.9, 2.9]) b.box(x - 0.14, x + 0.14, 0, 6.6, -0.2, 0.1, 'wood', '#d8a868')
     b.cornice(-3, 3, 6.6, roof('#7a4a2c'), '#3a2218', -0.05).cornice(-3, 3, 4.7, roof('#7a4a2c'), '#3a2218')
     if (tier >= 2) b.flag(-0.4, 6.7)
-    b.box(-2.7, -0.2, 5.08, 6.24, -0.3, -0.1, 'sign', '#4a2c1e', '#ffd45a', 'SHERIF')
+    b.box(-2.7, 1.1, 5.08, 6.24, -0.3, -0.1, 'sign', '#4a2c1e', '#ffd45a', 'SHERIF')
     // Étoile : deux triangles, en losanges croisés
-    b.disc(0.75, 5.65, -0.32, 0.46, 0.2, 'z', 'plain', '#b87f1e').disc(0.75, 5.65, -0.36, 0.34, 0.05, 'z', 'plain', '#ffd860').disc(0.75, 5.65, -0.4, 0.13, 0.05, 'z', 'plain', '#b87f1e')
+    b.disc(1.95, 5.65, -0.32, 0.46, 0.2, 'z', 'plain', '#b87f1e').disc(1.95, 5.65, -0.36, 0.34, 0.05, 'z', 'plain', '#ffd860').disc(1.95, 5.65, -0.4, 0.13, 0.05, 'z', 'plain', '#b87f1e')
     for (const x of [-1.75, 1.75]) b.window(x, 0.95, 1.45, 1.25, 'cell', { frame: '#a8a8b2' })
     b.door(0, 1.05, 2.1, '#7a4426', '#d8a868')
     b.slope(-3.1, 3.1, 2.75, 3.5, 1.6, 0.14, 'shingles', roof('#8a4a34')).box(-3.1, 3.1, 2.6, 2.78, -1.66, -1.54, 'wood', '#d8a868')
@@ -140,16 +156,20 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     for (const x of [-1.9, 1.9]) b.window(x, 1.4, 0.5, 0.9, 'curtain', { cloth: '#ffe08a', frame: W })
     b.box(-2.5, -1.6, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048').box(1.6, 2.5, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048')
   },
-  prospector(b, { tier, roof, wall }) {
-    if (tier >= 3) b.cone(-2.9, 0.9, 0, 2.3, 1.05, 0.06, 'hide', wall(roof('#e0cfa4'), '#e8c04a'), 12)
-    b.cone(0, 0, 0, 3.1, 1.4, 0.08, 'hide', wall(roof('#f0e2c0'), '#d8483a'), 12)
-    if (tier >= 2) b.flag(1.5, 0, 0.4).crate(3.5, -0.5, 0.5, 0)
-    for (const [x, z] of [[-0.18, 0], [0.18, 0.05], [0, -0.14]] as const) b.box(x - 0.04, x + 0.04, 3, 3.65, z - 0.04, z + 0.04, 'wood', '#7a4a2c')
-    b.box(-0.36, 0.36, 0, 1.35, -1.36, -0.9, 'curtain', '#ffb85a', '#e0c890')
-    // Table de lavage et pépites
-    b.box(1.6, 3, 0.7, 0.85, -0.9, -0.3, 'boardsH', '#b98050').cone(2.3, -0.6, 0.85, 1, 0.24, 0.36, 'plain', '#9aa2ae').cone(2.3, -0.6, 1, 1.12, 0.26, 0.1, 'lamp', '#f0c030')
-    for (const x of [1.7, 2.9]) b.box(x - 0.06, x + 0.06, 0, 0.7, -0.85, -0.35, 'wood', '#8d5a34')
-    b.box(-1.95, -1.35, 0, 0.14, -1.5, -1, 'wood', '#5a3420').cone(-1.65, -1.25, 0.12, 0.75, 0.2, 0.02, 'lamp', '#ff9a2e')
+  prospector(b, { tier, roof, trim, wall }) {
+    // Chariot bâché garé le long du trottoir, l'arrière ouvert vers le joueur
+    const cloth = wall(roof('#f2e8d0'), '#d8483a'), wood = '#a8683a'
+    for (const x of [-1.25, 1.35]) for (const z of [-0.12, 1.75]) b.disc(x, 0.72, z, 0.72, 0.12, 'z', 'wheel', trim('#d8a468')).disc(x, 0.72, z - 0.03, 0.17, 0.18, 'z', 'plain', '#5a3420')
+    b.box(-2, 2, 0.85, 1.02, 0, 1.75, 'boardsH', '#7a4a2c').box(-2.05, 2.05, 1, 1.6, 0.02, 1.73, 'boardsH', wood).box(-2.1, 2.1, 1.55, 1.68, -0.04, 1.79, 'wood', trim('#e0b27a'))
+    b.tunnel(-2, 2, 1.6, 0.87, 0.92, 1.5, cloth)
+    for (const x of [-2.02, -0.7, 0.62, 1.94]) b.tunnel(x, x + 0.1, 1.6, 0.87, 0.96, 1.55, trim('#c9b48a'))
+    b.tunnel(-2.06, -1.98, 1.6, 0.87, 0.7, 1.24, '#ffc46a', 'lamp')
+    b.box(2.05, 3.5, 0.75, 0.87, 0.8, 0.95, 'wood', wood)
+    // Table de lavage et sa batée pleine de pépites
+    b.box(-3.7, -2.6, 0.72, 0.86, 0.1, 0.8, 'boardsH', '#b98050').cone(-3.15, 0.45, 0.86, 1.02, 0.24, 0.38, 'plain', '#9aa2ae').cone(-3.15, 0.45, 1.02, 1.16, 0.28, 0.1, 'lamp', '#f0c030')
+    for (const x of [-3.6, -2.7]) b.box(x - 0.06, x + 0.06, 0, 0.72, 0.18, 0.72, 'wood', '#8d5a34')
+    if (tier >= 2) b.barrel(-3.1, 1.35, 0).crate(2.6, 0.2, 0.55, 0)
+    if (tier >= 3) b.lantern(-2.25, 1.75, -0.1).box(-0.35, 0.45, 0, 0.35, -0.6, -0.15, 'crate', '#c08a52').cone(0.05, -0.38, 0.35, 0.62, 0.36, 0.08, 'plain', '#ffd24a')
   },
 }
 
@@ -197,17 +217,17 @@ const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
     b.garland(-2.7, 2.7, 4.15, -0.62, 0.3, 0.2)
     // Éolienne de pompage : un pylône et ses pales
     if (tier >= 7) {
-      for (const s of [-1, 1]) b.box(s * 0.4 - 0.07, s * 0.4 + 0.07, 6.6, 9.4, 1.9, 2.04, 'wood', '#e8dcc0')
+      for (const s of [-1, 1]) b.box(s * 0.4 - 0.07, s * 0.4 + 0.07, 6.6, 8.8, 1.9, 2.04, 'wood', '#e8dcc0')
       for (const y of [7.6, 8.4]) b.box(-0.45, 0.45, y, y + 0.12, 1.88, 1.96, 'wood', '#e8dcc0')
-      b.disc(0, 9.9, 1.6, 1.4, 0.12, 'z', 'wheel', '#ffd968').disc(0, 9.9, 1.5, 0.3, 0.12, 'z', 'plain', '#c8342a')
+      b.disc(0, 8.95, 1.6, 1.1, 0.12, 'z', 'wheel', '#ffd968').disc(0, 8.95, 1.5, 0.3, 0.12, 'z', 'plain', '#c8342a')
       b.cone(5.6, 2.5, 0, 4.6, 0.9, 0.9, 'column', '#b8b2a8', 12).cone(5.6, 2.5, 4.6, 5.8, 1.05, 0.1, 'shingles', roof('#6b3230'), 12)
     }
     if (tier >= 8) b.statue(1.9, -2, 0.95)
   },
   prospector(b, { tier }) {
-    b.box(-3.76, -3.68, 0, 2.6, -1.3, -1.22, 'wood', '#7a4a2c').box(3.66, 3.74, 0, 2.6, -1.3, -1.22, 'wood', '#7a4a2c').garland(-3.7, 3.7, 2.6, -1.3, 0.7, 0.18)
-    if (tier >= 7) b.cone(2.7, 1.1, 0, 2.6, 1.15, 0.06, 'hide', '#e8c04a', 12).cone(-1.2, -1.7, 0, 0.35, 0.65, 0.3, 'plain', '#f0b93a').cone(-1.2, -1.7, 0.35, 0.6, 0.3, 0.05, 'plain', '#ffe28a')
-    if (tier >= 8) b.statue(1.1, -1.8, 0.8).orb(0, 0, 3.4, 0.2)
+    b.garland(-2, 2, 2.1, -0.12, 0.3, 0.17)
+    if (tier >= 7) b.cone(-3.1, -1, 0, 0.45, 0.7, 0.35, 'plain', '#f0b93a').cone(-3.1, -1, 0.45, 0.75, 0.35, 0.05, 'plain', '#ffe28a').orb(-2, 0.87, 3.1, 0.16).orb(2, 0.87, 3.1, 0.16)
+    if (tier >= 8) b.statue(2.7, -0.4, 0.8)
   },
 }
 
@@ -222,6 +242,12 @@ export function building(id: string, tier: number, place = PLACES[id]): Group | 
   const b = new Builder()
   draw(b, look(tier))
   if (tier >= 6) EXTRAS[id]?.(b, look(tier))
+  const sign = place === PLACES[id] ? HANGING[id] : undefined
+  if (sign) {
+    const [text, x, y, width, height, back, ink] = sign, z = HANGING_FROM[id] ?? -0.15
+    b.prims = b.prims.filter((p) => p.mat !== 'sign')
+    b.box(x - 0.05, x + 0.05, y + height, y + height + 0.1, z - width - 0.1, z + 0.15, 'wood', '#3a2218').box(x - 0.06, x + 0.06, y, y + height, z - width, z, 'sign', back, ink, text)
+  }
   return b.place(...place)
 }
 
@@ -232,6 +258,6 @@ export function fences(): Group[] {
     const b = new Builder(), w = '#b07c4a'
     for (const x of [-1.1, 0, 1.1]) b.box(x - 0.09, x + 0.09, 0, 1.25, -0.09, 0.09, 'wood', w)
     for (const y of [0.5, 0.95]) b.box(-1.4, 1.4, y, y + 0.13, -0.14, -0.07, 'wood', w)
-    return b.place(s * 5.6, 5.4, -s * 1.2)
+    return b.place(s * 5.5, 7.4, -s * 1.2)
   })
 }

@@ -6,7 +6,7 @@ import { hash, type Rgb } from '../sprites/canvas'
 
 export type V = [number, number, number]
 type Plane = [number, number, number, number]
-export type Mat = 'plain' | 'wood' | 'boardsH' | 'boardsV' | 'shingles' | 'brick' | 'stone' | 'shop' | 'curtain' | 'glass' | 'cell' | 'stripes' | 'rail' | 'wheel' | 'barrel' | 'sign' | 'hide' | 'door' | 'crate' | 'straw' | 'column' | 'lamp' | 'poster'
+export type Mat = 'plain' | 'wood' | 'boardsH' | 'boardsV' | 'shingles' | 'brick' | 'stone' | 'shop' | 'curtain' | 'glass' | 'cell' | 'stripes' | 'rail' | 'wheel' | 'barrel' | 'sign' | 'door' | 'crate' | 'straw' | 'column' | 'lamp' | 'poster' | 'hoops'
 export interface Prim { planes: Plane[]; lo: V; hi: V; mat: Mat; c: Rgb; c2: Rgb; text: string; id: number }
 export interface Group { ox: number; oz: number; c: number; s: number; lo: V; hi: V; prims: Prim[] }
 export const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
@@ -59,6 +59,15 @@ export class Builder {
     }
     const r = Math.max(r0, r1) * 1.06
     return this.add(planes, [x - r, y0, z - r], [x + r, y1, z + r], mat, c, c2)
+  }
+  /** Bâche en demi-cercle le long de x : centre (y, z), demi-largeur et hauteur. */
+  tunnel(x0: number, x1: number, y: number, z: number, rz: number, ry: number, c: string, mat: Mat = 'hoops') {
+    const planes: Plane[] = [[1, 0, 0, x1], [-1, 0, 0, -x0], [0, -1, 0, -y]]
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 8) * Math.PI, n = norm([0, Math.sin(a) / ry, Math.cos(a) / rz])
+      planes.push([0, n[1], n[2], n[1] * (y + Math.sin(a) * ry) + n[2] * (z + Math.cos(a) * rz)])
+    }
+    return this.add(planes, [x0, y, z - rz * 1.03], [x1, y + ry * 1.03, z + rz * 1.03], mat, c)
   }
   /** Disque vertical, face à la rue (`z`) ou de profil (`x`). */
   disc(x: number, y: number, z: number, r: number, th: number, axis: 'x' | 'z', mat: Mat, c: string, c2?: string) {
@@ -218,7 +227,7 @@ const LETTERS: Record<string, readonly string[]> = Object.fromEntries(
 )
 /** Chaque ligne du mot, lettres séparées d'une colonne vide. */
 const words = new Map<string, string[]>()
-function lettering(text: string): string[] {
+export function lettering(text: string): string[] {
   const known = words.get(text) ?? [0, 1, 2, 3, 4].map((row) => [...text].map((letter) => LETTERS[letter]![row]).join('.'))
   words.set(text, known)
   return known
@@ -293,17 +302,12 @@ export function paint(p: Prim, q: V, n: V, foot: number): Rgb {
     case 'stripes': return at(x + 50, 0.42) & 1 ? p.c : p.c2
     case 'wheel': return mul(p.c, 1)
     case 'sign': {
-      if (side || flat) return mul(p.c, 0.8)
+      if (flat || side !== p.hi[2] - p.lo[2] > p.hi[0] - p.lo[0]) return mul(p.c, 0.8)
       const e = Math.min(x - x0, x1 - x, y - y0, y1 - y)
       if (e < Math.max(0.07, foot)) return p.c2
-      return ink(p.text, u, v) ? p.c2 : mul(p.c, 0.94 + hash(at(x, 0.5), at(y, 0.12), 4) * 0.14)
+      return !side && ink(p.text, u, v) ? p.c2 : mul(p.c, 0.94 + hash(at(x, 0.5), at(y, 0.12), 4) * 0.14)
     }
-    case 'hide': {
-      const k = (q[1] - p.lo[1]) / (p.hi[1] - p.lo[1]), a = Math.atan2(q[2] - (p.lo[2] + p.hi[2]) / 2, q[0] - (p.lo[0] + p.hi[0]) / 2) * 5
-      if (k > 0.1 && k < 0.24) return Math.abs(mod(a, 1) - 0.5) * 2 > (k - 0.1) / 0.14 ? hex('#b8402c') : hex('#f0dcae')
-      if ((k > 0.27 && k < 0.31) || (k > 0.7 && k < 0.76)) return hex('#4a6a80')
-      return mul(p.c, mod(a, 1.6) < 0.1 ? 0.78 : 0.94 + hash(at(a, 0.5), at(k, 0.12), 6) * 0.12)
-    }
+    case 'hoops': return mul(p.c, 0.95 + hash(at(q[0], 0.33), at(q[1], 0.5), 8) * 0.1)
     case 'poster': return Math.abs(v - 0.14) < 0.07 || Math.abs(v - 0.86) < 0.05 ? hex('#a8342a') : Math.hypot((u - 0.5) * 1.2, v - 0.48) < 0.2 ? hex('#4a3020') : p.c
     default: return p.c
   }

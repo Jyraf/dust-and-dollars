@@ -23,6 +23,8 @@ export function buildingModel(id: string, tier: number): Canvas {
     return out.paste(W - art.width - 1, y - art.height + 1, art)
   }
   const group = miniature(id, tier, YAW), { lo, hi } = group, d: V = [0, -S, C]
+  // Trop petites pour être lues : les enseignes des maquettes restent vierges
+  for (const p of group.prims) if (p.mat === 'sign') p.text = ''
   // Cadrage : les huit coins de la boîte, projetés
   const us: number[] = [], vs: number[] = []
   for (const x of [lo[0], hi[0]]) for (const y of [0, hi[1]]) for (const z of [lo[2], hi[2]]) {

@@ -3,9 +3,9 @@ import { Canvas, hash, toHex, type Rgb } from '../sprites/canvas'
 import { FONT } from '../sprites/relief'
 import { building, fences, PLACES, SIZES } from './buildings'
 import { MINE_SIZE, mineCanvas, TUNNEL, tunnelCanvas } from './mountain'
-import { GLOW, hex, lerp, mul, paint, SUN, trace, type V } from './engine'
+import { GLOW, hex, lerp, lettering, mul, paint, SUN, trace, type Group, type Prim, type V } from './engine'
 
-export const W = 520, H = 312, HORIZON = 152, F = 260, EYE = 2.6
+export const W = 520, H = 312, HORIZON = 152, F = 350, EYE = 3
 export const project = (x: number, y: number, z: number): [number, number] => [Math.round(W / 2 + (x * F) / z), Math.round(HORIZON - ((y - EYE) * F) / z)]
 /** Projette un point donné dans le repère d'un bâtiment. */
 export function near(id: string, x: number, z: number, y = 0): [number, number] {
@@ -97,11 +97,38 @@ export function siteBox(id: string): readonly [number, number, number, number] {
   return [x0, y0, x1 - x0, Math.max(...ys) - y0]
 }
 
+interface Sign { g: Group; p: Prim; text: string }
+/**
+ * Lettres d'une enseigne, en pixels entiers : jamais déformées par la perspective. Sur une façade vue de biais,
+ * chaque lettre est entière, et c'est le mot qui monte ou descend d'une lettre à l'autre.
+ */
+function letter({ g, p, text }: Sign, put: (i: number, c: Rgb) => void) {
+  const [x0, y0, z0] = p.lo, [x1, y1, z1] = p.hi, hanging = z1 - z0 > x1 - x0
+  const at = (x: number, y: number, z: number) => project(g.ox + x * g.c - z * g.s, y, g.oz + x * g.s + z * g.c)
+  const ends = hanging ? [[x0, z0], [x0, z1]] as const : [[x0, z0], [x1, z0]] as const
+  const [a, b] = ends.map(([x, z]) => { const top = at(x, y1, z), foot = at(x, y0, z); return { x: top[0], y: (top[1] + foot[1]) / 2, h: foot[1] - top[1] } }).sort((l, r) => l.x - r.x) as [End, End]
+  const rows = lettering(text), cols = rows[0]!.length
+  const wide = cols * 2 <= b.x - a.x - 5 ? 2 : 1, tall = Math.max(1, Math.min(wide * 2, Math.floor((Math.min(a.h, b.h) - 4) / 5)))
+  const left = Math.round((a.x + b.x - cols * wide) / 2)
+  let from = 0
+  for (const ch of text) {
+    const width = lettering(ch)[0]!.length, x = left + from * wide, k = (x + (width * wide) / 2 - a.x) / (b.x - a.x)
+    const top = Math.round(a.y + (b.y - a.y) * k - (5 * tall) / 2)
+    lettering(ch).forEach((row, j) => [...row].forEach((dot, n) => {
+      if (dot === '#') for (let v = 0; v < tall; v++) for (let h = 0; h < wide; h++) { const [px, py] = [x + n * wide + h, top + j * tall + v]; if (px >= 0 && px < W && py >= 0 && py < H) put(py * W + px, p.c2) }
+    }))
+    from += width + 1
+  }
+}
+interface End { x: number; y: number; h: number }
+
 export function drawStreet(spec: StreetSpec): StreetPixels {
   mood = MOODS[spec.mood % MOODS.length]!
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
   const groups = [...fences(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
+  // Les enseignes sont tracées vides, puis leurs lettres sont posées par-dessus
+  const signs = groups.flatMap((g) => g.prims.filter((p) => p.mat === 'sign').map((p): Sign => { const { text } = p; p.text = ''; return { g, p, text } }))
   const N = W * H, out = new Canvas(W, H), depth = new Float32Array(N), ids = new Int32Array(N), glow = new Uint8Array(N), sky = new Uint8Array(N), color: Rgb[] = new Array(N), kinds: (Far | undefined)[] = new Array(N)
   const o: V = [0, EYE, 0]
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -115,7 +142,7 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
     if (!solid || !GLOW.has(solid.p.mat)) c = [c[0] * mood.light[0], c[1] * mood.light[1], c[2] * mood.light[2]]
     if (solid && GLOW.has(solid.p.mat)) { glow[i] = 1; color[i] = c; continue }
     const facing = n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2], from: V = [q[0] + n[0] * 0.03, q[1] + n[1] * 0.03, q[2] + n[2] * 0.03]
-    const shadow = facing <= 0.02 || trace(groups, from, SUN, true) !== null
+    const shadow = solid?.p.mat !== 'sign' && (facing <= 0.02 || trace(groups, from, SUN, true) !== null)
     if (shadow) {
       // Sous les auvents et dans les coins, l'ombre est plus dense
       const closed = trace(groups, from, [n[0] * 0.5, 0.75, n[2] * 0.5], true, 1.6) !== null, k = closed ? 0.52 : 0.66
@@ -123,6 +150,7 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
     } else { const k = n[1] > 0.8 ? 1.04 : facing > 0.5 ? 1.1 : facing > 0.25 ? 1 : 0.9; c = [c[0] * k, c[1] * k * 0.98, c[2] * k * 0.92] }
     color[i] = c
   }
+  for (const sign of signs) letter(sign, (i, c) => { if (ids[i] === sign.p.id) color[i] = c })
   // De nuit, chaque vitrine éclaire loin autour d'elle
   const lamp = new Float32Array(N), far2 = 17
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (glow[y * W + x]) {
@@ -165,10 +193,16 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
     // Lampions du viaduc, un par pile
     if (spec.tiers.railroad! >= 6) for (let x = 1; x < RAILS.end - 8; x += 16) far(x, y0 + 5, ['yyy', 'ywy', '.y.'], { y: '#ffc23a', w: '#fffbe0' })
     inlay(RAILS.end - TUNNEL.mouth, y0 - TUNNEL.rails, tunnelCanvas(mood.hill))
+    // La voie passe devant l'éperon rocheux, puis s'enfonce dans le noir du tunnel
+    const dark = RAILS.end - 10
+    for (let x = dark - 34; x < RAILS.end; x++) ['#2a1614', '#e0b072', '#b87a48', '#8a5634', '#2a1614'].forEach((c, j) => {
+      const deep = Math.floor((x - dark) / 2)
+      dab(x, y0 + j, deep < 0 ? c : deep < 4 ? toHex(mul(hex(c), [0.7, 0.5, 0.34, 0.2][deep]!) as Rgb) : undefined)
+    })
   }
   if (has.has('goldMine')) inlay(MINE.x, MINE.y, mineCanvas(spec.tiers.goldMine!, mood.hill))
   if (has.has('saloon')) {
-    const w = 62, x0 = W / 2 - 31, y0 = spec.tiers.saloon! >= 3 ? 98 : 119
+    const w = 62, x0 = W / 2 - 31, y0 = near('saloon', 0, 0, spec.tiers.saloon! >= 3 ? 8.9 : 6.45)[1]
     out.rect(x0 - 1, y0 - 1, w + 2, 16, '#2a1614').rect(x0, y0, w, 14, '#e8b848').rect(x0 + 1, y0 + 1, w - 2, 12, '#8c1f1c').rect(x0 + 1, y0 + 1, w - 2, 1, '#b8382c')
     for (let y = y0; y < y0 + 14; y++) for (let x = x0; x < x0 + w; x++) lamp[y * W + x] = 0.9
     ;[...'SALOON'].forEach((ch, i) => FONT[ch]!.forEach((r, j) => [...r].forEach((v, k) => v === '#' && out.px(x0 + 3 + Math.round(i * 9.7) + k, y0 + 3 + j, j < 4 ? '#fff0b8' : '#f0b83c'))))
