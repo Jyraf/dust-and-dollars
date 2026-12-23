@@ -4,7 +4,7 @@ import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { BanditState, GameState } from '../state/types'
 import { totalProduction } from './buildings'
-import { alwaysCrit, bountyModifier, critBonus, critCap, fameMultiplier, shotMultiplier } from './modifiers'
+import { alwaysCrit, bountyModifier, goldenChanceMultiplier, shotShareBonus, critBonus, critCap, fameMultiplier, shotMultiplier } from './modifiers'
 
 /** Un tir abat toujours le bandit (GDD §3) : tout se joue sur la prime. */
 
@@ -32,9 +32,15 @@ export function bountyFor(state: GameState): Decimal {
   return bountyMultiplier(state).mul(BALANCE.banditBounty)
 }
 
+/** Part de la production par tir : 1 %, et un peu plus à chaque niveau de bandit. Les plus connus rapportent plus. */
+export const shotShare = (state: GameState): number => Math.min(BALANCE.shotShareMax, BALANCE.shotProductionShare + BALANCE.shotSharePerLevel * (banditLevel(state) - 1)) + shotShareBonus(state)
+
+/** Chance que le prochain bandit soit en or. */
+export const goldenChance = (state: GameState): number => BALANCE.goldenChance * goldenChanceMultiplier(state)
+
 /** Part de la production ajoutée à chaque tir. Les bonus de prime ne la multiplient pas, sauf le vautour, qui vaut pour tout le tir. */
 export function shotProduction(state: GameState): Decimal {
-  return totalProduction(state).mul(BALANCE.shotProductionShare * shotMultiplier(state))
+  return totalProduction(state).mul(shotShare(state) * shotMultiplier(state))
 }
 
 /** Revenu moyen d'un tir : (prime + part de production) × [1 + c × (critique − 1)]. */
@@ -47,6 +53,7 @@ export function spawnBandit(level: number, rng: Rng): BanditState {
     level,
     firstNameIndex: Math.floor(rng() * BANDIT_FIRST_NAMES.length),
     nicknameIndex: Math.floor(rng() * BANDIT_NICKNAMES.length),
+    golden: false,
   }
 }
 

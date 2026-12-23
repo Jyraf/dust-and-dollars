@@ -129,7 +129,8 @@ export function advanceCompanion(state: GameState, dtMs: number, night: boolean,
     }
     const gain = base.mul(hits)
     next = credit(next, gain)
-    next = { ...next, run: { ...next.run, bandit: spawnBandit(banditLevel(next), rng) } }
+    // Il laisse les bandits en or à Billy.
+    if (!next.run.bandit.golden) next = { ...next, run: { ...next.run, bandit: spawnBandit(banditLevel(next), rng) } }
     report.shot = { gain, crit }
   }
 

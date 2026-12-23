@@ -11,6 +11,7 @@ export type NodeEffectType =
   | 'eventFreqMult'
   | 'eventDurationMult'
   | 'duelGainMult'
+  | 'goldenChanceMult'
   // Ajouts : valeur × niveau.
   | 'critAdd'
   | 'critCapAdd'
@@ -18,6 +19,10 @@ export type NodeEffectType =
   | 'rescueReactionAdd'
   | 'offlineCapAdd'
   | 'offlineRateAdd'
+  | 'streakMaxAdd'
+  | 'streakGraceAdd'
+  | 'shotShareAdd'
+  | 'goldenSecondsAdd'
 
 export interface NodeEffect {
   type: NodeEffectType
@@ -49,16 +54,16 @@ export const PRESTIGE_NODES: readonly PrestigeNodeDef[] = [
   { id: 'E5', branch: 'economy', parent: 'E4', maxLevel: 1, cost: 2_000, growth: 1, effects: [{ type: 'prodMult', value: 2 }], sprite: 'building.bank.5' },
 
   { id: 'G1', branch: 'trigger', parent: 'R0', maxLevel: 20, cost: 3, growth: 2.2, effects: [{ type: 'fameMult', value: 1.4 }], sprite: 'icon.revolver.1' },
-  { id: 'G2', branch: 'trigger', parent: 'G1', maxLevel: 5, cost: 25, growth: 3, effects: [{ type: 'critAdd', value: 0.01 }], sprite: 'icon.scarf.2' },
-  { id: 'G3', branch: 'trigger', parent: 'G2', maxLevel: 5, cost: 40, growth: 3.5, effects: [{ type: 'fameMult', value: 2.8 }], sprite: 'icon.revolver.3' },
-  { id: 'G4', branch: 'trigger', parent: 'G3', maxLevel: 3, cost: 400, growth: 5, effects: [{ type: 'fameMult', value: 1.8 }], sprite: 'icon.belt.3' },
-  { id: 'G5', branch: 'trigger', parent: 'G4', maxLevel: 1, cost: 3_000, growth: 1, effects: [{ type: 'critAdd', value: 0.1 }, { type: 'critCapAdd', value: 0.1 }], sprite: 'icon.revolver.5' },
+  { id: 'G2', branch: 'trigger', parent: 'G1', maxLevel: 5, cost: 25, growth: 3, effects: [{ type: 'critAdd', value: 0.01 }, { type: 'streakMaxAdd', value: 0.05 }], sprite: 'icon.scarf.2' },
+  { id: 'G3', branch: 'trigger', parent: 'G2', maxLevel: 5, cost: 40, growth: 3.5, effects: [{ type: 'fameMult', value: 2.8 }, { type: 'shotShareAdd', value: 0.002 }], sprite: 'icon.revolver.3' },
+  { id: 'G4', branch: 'trigger', parent: 'G3', maxLevel: 3, cost: 400, growth: 5, effects: [{ type: 'fameMult', value: 1.8 }, { type: 'streakMaxAdd', value: 0.1 }], sprite: 'icon.belt.3' },
+  { id: 'G5', branch: 'trigger', parent: 'G4', maxLevel: 1, cost: 3_000, growth: 1, effects: [{ type: 'critAdd', value: 0.1 }, { type: 'critCapAdd', value: 0.1 }, { type: 'streakGraceAdd', value: 3_000 }], sprite: 'icon.revolver.5' },
   { id: 'G6', branch: 'trigger', parent: 'G5', maxLevel: 1, cost: 50_000, growth: 1, effects: [{ type: 'fameMult', value: 5 }], sprite: 'icon.hat.5' },
 
-  { id: 'P1', branch: 'bounties', parent: 'R0', maxLevel: 20, cost: 4, growth: 2.2, effects: [{ type: 'bountyMult', value: 1.25 }], sprite: 'event.wantedPoster' },
-  { id: 'P2', branch: 'bounties', parent: 'P1', maxLevel: 3, cost: 100, growth: 5, effects: [{ type: 'bountyMult', value: 1.5 }], sprite: 'event.whisky' },
+  { id: 'P1', branch: 'bounties', parent: 'R0', maxLevel: 20, cost: 4, growth: 2.2, effects: [{ type: 'bountyMult', value: 1.25 }, { type: 'goldenSecondsAdd', value: 0.5 }], sprite: 'event.wantedPoster' },
+  { id: 'P2', branch: 'bounties', parent: 'P1', maxLevel: 3, cost: 100, growth: 5, effects: [{ type: 'bountyMult', value: 1.5 }, { type: 'goldenChanceMult', value: 1.25 }], sprite: 'event.whisky' },
   { id: 'P3', branch: 'bounties', parent: 'P2', maxLevel: 4, cost: 300, growth: 3, effects: [{ type: 'bossReactionAdd', value: 25 }, { type: 'duelGainMult', value: 1.5 }], sprite: 'icon.boots.3' },
-  { id: 'P4', branch: 'bounties', parent: 'P3', maxLevel: 5, cost: 150, growth: 3.5, effects: [{ type: 'bountyMult', value: 2 }], sprite: 'building.sheriff.1' },
+  { id: 'P4', branch: 'bounties', parent: 'P3', maxLevel: 5, cost: 150, growth: 3.5, effects: [{ type: 'bountyMult', value: 2 }, { type: 'goldenSecondsAdd', value: 2 }], sprite: 'building.sheriff.1' },
 
   { id: 'Q1', branch: 'pioneer', parent: 'R0', maxLevel: 6, cost: 10, growth: 3, effects: [{ type: 'offlineCapAdd', value: 2 }], sprite: 'icon.horse.2' },
   { id: 'Q2', branch: 'pioneer', parent: 'Q1', maxLevel: 5, cost: 50, growth: 3, effects: [{ type: 'eventFreqMult', value: 1.1 }], sprite: 'event.goldenCoach' },

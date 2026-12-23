@@ -1,3 +1,5 @@
+import type { GainDef } from './events'
+
 /**
  * Constantes d'équilibrage globales (GDD §4, §3, §10, §12).
  * C'est ici qu'on règle le rythme du jeu sans toucher à la logique.
@@ -20,19 +22,32 @@ export const BALANCE = {
   banditBounty: 1.5,
   /** Niveau du bandit : 1 + floor(offset + log2(renommée)). Il change l'allure, pas la prime. */
   banditLevelOffset: 2.34,
-  /** Chaque tir rapporte aussi cette part de la production par seconde… */
+  /** Chaque tir rapporte aussi cette part de la production par seconde, plus un peu par niveau de bandit (donc avec la renommée)… */
   shotProductionShare: 0.01,
+  shotSharePerLevel: 0.0002,
+  shotShareMax: 0.03,
   /** … dans la limite de ce nombre de tirs par seconde (autoclickers). */
   shotProductionPerSecond: 10,
+
+  /** Série (GDD §3.6) : un tir = un cran ; pleine, elle ajoute `streakBonus` à la production. */
+  streakShots: 100,
+  streakBonus: 0.2,
+  /** Sans tir pendant ce temps, la série redescend, d'un cran toutes les `streakDecayMs`. */
+  streakGraceMs: 2_000,
+  streakDecayMs: 100,
+
+  /** Bandit en or (GDD §3.7) : chance qu'il remplace le suivant, et ce qu'il rapporte en plus de la prime. */
+  goldenChance: 0.004,
+  goldenGain: { productionSeconds: 10, bounties: 20 } as GainDef,
 
   /** Coup critique : multiplie le gain du tir. */
   critMultiplier: 10,
   baseCritChance: 0.02,
   critCap: 0.75,
 
-  /** Seuil des lingots d'or (GDD D14, option B ; relevé à l'étape 9 pour compenser les événements). Le changer demande une migration : lingots = floor(10 × (L / seuil)^0,4). */
+  /** Seuil des lingots d'or (GDD D14, option B ; relevé à l'étape 9 pour compenser les événements, puis en v1.20 pour la série et les bandits en or). Le changer demande une migration : lingots = floor(10 × (L / seuil)^0,4). */
   ingotFactor: 10,
-  ingotThreshold: 2e13,
+  ingotThreshold: 2.5e13,
   ingotExponent: 0.4,
 
   /** Bonus de production par succès obtenu (additif). */

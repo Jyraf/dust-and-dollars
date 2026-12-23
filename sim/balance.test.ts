@@ -39,11 +39,11 @@ describe('C2 : bâtiments 2 à 5, chacun au plus 12 min après le précédent (j
 
 })
 
-describe('C3 : premier Chemin de fer entre 2 h 30 et 5 h (joueur type)', () => {
+describe('C3 : premier Chemin de fer entre 1 h 45 et 4 h (joueur type)', () => {
   it('avec l’équipement, les succès, les alliés et les événements', () => {
     const at = simulate({ ...PROFILES.type, durationMs: 6 * HOUR }).firstPurchaseMs.railroad
-    expect(at).toBeGreaterThanOrEqual(2.5 * HOUR)
-    expect(at).toBeLessThanOrEqual(5 * HOUR)
+    expect(at).toBeGreaterThanOrEqual(1.75 * HOUR)
+    expect(at).toBeLessThanOrEqual(4 * HOUR)
   })
 })
 
@@ -56,9 +56,9 @@ describe('C10 et C11 : les alliés sont une récompense', () => {
     })
   }
 
-  it('C11 : premier enlèvement entre 1 h et 3 h (joueur type)', () => {
+  it('C11 : premier enlèvement entre 40 min et 3 h (joueur type)', () => {
     const first = Math.min(...Object.values(simulate({ ...PROFILES.type, durationMs: 4 * HOUR }).rescuesMs))
-    expect(first).toBeGreaterThanOrEqual(HOUR)
+    expect(first).toBeGreaterThanOrEqual(40 * MIN)
     expect(first).toBeLessThanOrEqual(3 * HOUR)
   })
 })

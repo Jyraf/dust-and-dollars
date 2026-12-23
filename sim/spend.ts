@@ -8,7 +8,7 @@ import { buyNode } from '../src/core/engine/prestige'
 import { costModifier, duelGainMultiplier, eventDurationMultiplier, eventFrequencyMultiplier, nodeLevel } from '../src/core/formulas/modifiers'
 import { nodePath } from '../src/core/formulas/prestige'
 import { totalProduction } from '../src/core/formulas/buildings'
-import { expectedIncomePerClick } from '../src/core/formulas/combat'
+import { clickIncomePerSecond, withStreak } from './player'
 import { withoutBuffs } from '../src/core/engine/events'
 import type { GameState } from '../src/core/state/types'
 
@@ -22,13 +22,13 @@ export function spendIngots(state: GameState, lastTown: GameState, cps: number):
   const eventShare = stats.earnedFromEvents.toNumber() / total
   const productionShare = stats.earnedFromProduction.toNumber() / total
 
-  const calm = withoutBuffs(lastTown)
+  const calm = withStreak(withoutBuffs(lastTown), cps)
   /** Logarithme du revenu de la ville quittée avec cet arbre (un rabais compte comme un surplus de production). */
   const score = (nodes: Record<string, number>): number => {
     const probe: GameState = { ...calm, layer1: { ...lastTown.layer1, nodes } }
     return (
       productionShare * Math.log(totalProduction(probe).toNumber()) +
-      clickShare * Math.log(expectedIncomePerClick(probe).toNumber()) +
+      (clickShare > 0 ? clickShare * Math.log(clickIncomePerSecond(probe, cps).toNumber()) : 0) +
       // Les gains d'événements suivent la production ; fréquence, durée et duels s'y ajoutent.
       eventShare * Math.log(totalProduction(probe).toNumber() * eventFrequencyMultiplier(probe) * eventDurationMultiplier(probe)) +
       eventShare * DUEL_SHARE * Math.log(duelGainMultiplier(probe)) -

@@ -4,7 +4,7 @@ import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
 import { BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
 import { BOSS_ART, BOSS_CAST } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
-import { Canvas } from './canvas'
+import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
 import { COMPANION_ART } from './companions'
 import { DECORATIONS, EVENT_ART } from './events'
 import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
@@ -78,13 +78,28 @@ export function BillySprite({ levels, className }: { levels: Record<BillyLayer, 
   return <PixelSprite canvas={getBilly(levels)} className={className} />
 }
 
+/** Le même dessin, coulé dans l'or : les ombres et les lumières restent, les couleurs non. */
+const GOLD: readonly Rgb[] = ['#3a1e08', '#8a5210', '#d6951c', '#ffd34a', '#fff6c4'].map(rgb)
+function gild(canvas: Canvas): Canvas {
+  const out = new Canvas(canvas.width, canvas.height)
+  canvas.cells.forEach((color, n) => {
+    if (!color) return
+    const [r, g, b] = rgb(color)
+    const light = clamp(((0.3 * r + 0.59 * g + 0.11 * b) / 255) * 1.25) * (GOLD.length - 1)
+    const i = Math.min(GOLD.length - 2, Math.floor(light))
+    out.cells[n] = toHex(mix(GOLD[i]!, GOLD[i + 1]!, light - i))
+  })
+  return out
+}
+
 /** Derniers bandits croisés : il y en a des centaines, on n'en garde que quelques-uns. */
 const recent = new Map<string, Canvas>()
-export function getBandit(type: string, first: number, nick: number): Canvas {
-  const key = `${type}:${first}:${nick}`
+export function getBandit(type: string, first: number, nick: number, golden = false): Canvas {
+  const key = `${type}:${first}:${nick}${golden ? ':or' : ''}`
   let canvas = recent.get(key)
   if (!canvas) {
     canvas = banditFor(type, first, nick)
+    if (golden) canvas = gild(canvas)
     recent.set(key, canvas)
     if (recent.size > 40) recent.delete(recent.keys().next().value!)
   }

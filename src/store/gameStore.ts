@@ -51,6 +51,8 @@ import { useUi } from './uiStore'
 export interface ShotFeedback {
   crit: boolean
   bounty: Decimal
+  /** Gros lot, si c'était un bandit en or. */
+  golden: Decimal | null
 }
 
 /** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
@@ -92,6 +94,7 @@ interface GameStore {
   resolveBossDuel: (outcome: DuelOutcome, bossId: string) => Decimal
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
   debugSpawnEvent: (id: EventId) => void
+  debugGolden: () => void
   debugSpawnTumbleweed: () => void
   debugKidnap: (allyId: string) => void
   shoot: () => ShotFeedback
@@ -213,8 +216,11 @@ export const useGame = create<GameStore>((set, get) => ({
   advance: (dtMs, visible) =>
     set((s) => {
       let game = tick(s.game, dtMs)
-      // Pendant un duel, événements et compagnon attendent.
-      if (s.eventsPaused) return { game: commit(game) }
+      // Pendant un duel, événements, compagnon et série attendent.
+      if (s.eventsPaused) {
+        const { streak, stats } = s.game.run
+        return { game: commit({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }) }
+      }
       const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible }
       const events = advanceEvents(s.events, clock, rng)
       const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit })
@@ -293,6 +299,7 @@ export const useGame = create<GameStore>((set, get) => ({
   resolveRescue: (allyId, outcome) => set((s) => ({ game: commit(resolveRescue(s.game, allyId, outcome)) })),
 
   debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),
+  debugGolden: () => set((s) => ({ game: { ...s.game, run: { ...s.game.run, bandit: { ...s.game.run.bandit, golden: true } } } })),
   debugSpawnTumbleweed: () => set((s) => ({ events: spawnTumbleweed(s.events, rng) })),
   // Le debug lève aussi la limite d'un sauvetage par ville, pour pouvoir enchaîner les niveaux.
   debugKidnap: (allyId) =>
@@ -306,7 +313,7 @@ export const useGame = create<GameStore>((set, get) => ({
   shoot: () => {
     const result = clickBandit(get().game, rng, countsForProduction(performance.now()))
     set({ game: commit(result.state) })
-    return { crit: result.crit, bounty: result.bounty }
+    return { crit: result.crit, bounty: result.bounty, golden: result.golden }
   },
 
   buy: (buildingId) => set((s) => ({ game: commit(buyBuilding(s.game, buildingId, s.game.permanent.settings.buyMode)) })),

@@ -1,11 +1,13 @@
 import { BUILDINGS } from '../../content/buildings'
 import { BUFFS } from '../../content/events'
+import { BALANCE } from '../../content/balance'
 import { totalProduction } from '../formulas/buildings'
+import { streakGrace } from '../formulas/modifiers'
 import type { GameState } from '../state/types'
 
 /**
  * Avance le jeu de `dtMs` millisecondes. Fonction pure : même état + même dt → même résultat.
- * La production est constante entre deux achats et deux fins de bonus : on découpe à chaque fin de bonus,
+ * La production est constante entre deux achats, deux fins de bonus et deux crans de série : on découpe à chacun,
  * donc un grand dt est exact (utile pour rattraper un onglet masqué).
  */
 export function tick(state: GameState, dtMs: number): GameState {
@@ -17,7 +19,13 @@ export function tick(state: GameState, dtMs: number): GameState {
       const remaining = current.run.buffs[buff.id]
       if (buff.unit === 'time' && remaining > 0) segment = Math.min(segment, remaining)
     }
+    // La série tient un moment sans tir, puis perd ses crans un à un.
+    const { streak, stats } = current.run
+    const calm = streakGrace(current) - stats.msSinceLastClick
+    const fading = streak > 0 && calm <= 0
+    if (streak > 0) segment = Math.min(segment, fading ? BALANCE.streakDecayMs * Math.min(1, streak) : calm)
     current = advanceSegment(current, segment)
+    if (fading) current = { ...current, run: { ...current.run, streak: Math.max(0, streak - segment / BALANCE.streakDecayMs) } }
     left -= segment
   }
   return current

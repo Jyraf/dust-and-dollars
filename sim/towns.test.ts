@@ -8,12 +8,12 @@ describe('dix villes, joueur type (1,5 clic/s)', () => {
   let result: SimResult
   beforeAll(() => {
     result = simulate({ ...PROFILES.type, durationMs: 80 * HOUR, towns: 10 })
-  }, 60_000)
+  }, 180_000)
 
-  it('C4 : première ville rentable (10 lingots) entre 5 h et 7 h 30', () => {
+  it('C4 : première ville rentable (10 lingots) entre 3 h 30 et 6 h', () => {
     expect(result.towns[0].ingots).toBeGreaterThanOrEqual(10)
-    expect(result.towns[0].durationMs).toBeGreaterThanOrEqual(5 * HOUR)
-    expect(result.towns[0].durationMs).toBeLessThanOrEqual(7.5 * HOUR)
+    expect(result.towns[0].durationMs).toBeGreaterThanOrEqual(3.5 * HOUR)
+    expect(result.towns[0].durationMs).toBeLessThanOrEqual(6 * HOUR)
   })
 
   it('C14 : le Chasseur de primes est vraiment enlevé (niveau 3 au moins)', () => {
@@ -24,17 +24,17 @@ describe('dix villes, joueur type (1,5 clic/s)', () => {
     expect(result.longestWait.ms).toBeLessThanOrEqual(1.5 * HOUR)
   })
 
-  it('C5 : villes 2 à 8 entre 1 h 30 et 5 h chacune', () => {
+  it('C5 : villes 2 à 8 entre 1 h 15 et 5 h chacune', () => {
     result.towns.slice(1, 8).forEach((town, i) => {
-      expect(town.durationMs, `ville ${i + 2}`).toBeGreaterThanOrEqual(1.5 * HOUR)
+      expect(town.durationMs, `ville ${i + 2}`).toBeGreaterThanOrEqual(1.25 * HOUR)
       expect(town.durationMs, `ville ${i + 2}`).toBeLessThanOrEqual(5 * HOUR)
     })
   })
 
-  it('C6 : 10ᵉ ville entre 35 h et 60 h', () => {
+  it('C6 : 10ᵉ ville entre 27 h et 50 h', () => {
     expect(result.towns).toHaveLength(10)
-    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(35 * HOUR)
-    expect(result.towns[9].endedAtMs).toBeLessThanOrEqual(60 * HOUR)
+    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(27 * HOUR)
+    expect(result.towns[9].endedAtMs).toBeLessThanOrEqual(50 * HOUR)
   })
 
   it('C12 : un sauvetage toutes les 20 à 60 min en moyenne', () => {

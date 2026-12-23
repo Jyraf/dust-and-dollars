@@ -11,7 +11,7 @@
 import { ALLIES } from '../src/content/allies'
 import { BUILDINGS } from '../src/content/buildings'
 import { EQUIPMENT } from '../src/content/equipment'
-import { buyBuilding, buyEquipment } from '../src/core/engine/actions'
+import { buyBuilding, buyEquipment, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
 import { buildingVisibility, quotePurchase, totalProduction } from '../src/core/formulas/buildings'
@@ -28,7 +28,7 @@ import { SimEvents } from './events'
 import { spendIngots } from './spend'
 import { canRescue, resolveRescue } from '../src/core/engine/duels'
 import { checkAchievements } from '../src/core/engine/achievements'
-import { banditLevel, critChance, expectedIncomePerClick } from '../src/core/formulas/combat'
+import { banditLevel, critChance, expectedIncomePerClick, goldenChance } from '../src/core/formulas/combat'
 import { Decimal } from '../src/core/numbers/decimal'
 import { createRng } from '../src/core/rng'
 import { createInitialState } from '../src/core/state/initialState'
@@ -99,22 +99,26 @@ export interface SimResult {
   snapshots: { atMs: number; earned: Decimal; production: Decimal; clickIncome: Decimal }[]
 }
 
+/** Série moyenne : il tire par rafales d'environ 3 tirs par seconde, et la laisse retomber entre deux. */
+export const withStreak = (state: GameState, cps: number): GameState => ({ ...state, run: { ...state.run, streak: BALANCE.streakShots * Math.min(1, cps / 3) } })
+
+/** Revenu moyen des tirs, bandits en or compris. */
 export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
-  return expectedIncomePerClick(state).mul(cps)
+  return expectedIncomePerClick(state).mul(cps).add(goldenGain(state).mul(cps * goldenChance(state)))
 }
 
 /**
  * Crédite les effets moyens de `clicks` tirs (équivalent de N appels à clickBandit) :
  * gains, et compteurs utiles aux succès (tirs, bandits abattus, critiques, niveau max).
  */
-function creditClicks(state: GameState, clicks: number): GameState {
+function creditClicks(state: GameState, clicks: number, dtMs: number): GameState {
   if (clicks <= 0) return state
   const level = banditLevel(state)
   // L'avis de recherche ne vaut que pour quelques bandits : compté à part, bandit par bandit.
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
   const boosted = Math.min(clicks, wanted)
-  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted))
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).add(goldenGain(state).mul(clicks * goldenChance(state)))
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -131,7 +135,8 @@ function creditClicks(state: GameState, clicks: number): GameState {
         clicks: state.run.stats.clicks + clicks,
         kills: state.run.stats.kills + clicks,
         crits: state.run.stats.crits + crits,
-        msSinceLastClick: 0,
+        // Tirs répartis sur tout le pas : la série ne retombe pas pendant ce temps.
+        msSinceLastClick: -dtMs,
       },
     },
     permanent: {
@@ -174,7 +179,7 @@ function creditCompanion(state: GameState, dtMs: number): GameState {
 
 function advance(state: GameState, dtMs: number, cps: number, withAchievements: boolean, events: SimEvents | null): GameState {
   // Les clics d'abord : les bonus temporaires actifs pendant ce pas comptent, puis `tick` les fait expirer.
-  const played = tick(creditCompanion(creditClicks(state, (cps * dtMs) / 1000), dtMs), dtMs)
+  const played = tick(creditCompanion(creditClicks(withStreak(state, cps), (cps * dtMs) / 1000, dtMs), dtMs), dtMs)
   const next = events ? events.advance(played, dtMs) : played
   return withAchievements ? checkAchievements(next, 0).state : next
 }
@@ -211,13 +216,16 @@ function options(state: GameState, cps: number): Option[] {
     const after = income({ ...state, run: { ...state.run, buildings: { ...state.run.buildings, [def.id]: owned + 1 } } }, cps)
     result.push({ kind: 'building', id: def.id, cost: quote.cost, gain: after.sub(before) })
   })
-  // Équipement : seuls comptent les effets sur le revenu (Ceinture et Cheval n'en ont pas).
+  // Équipement : la Ceinture vaut ce que les événements ont rapporté dans cette ville ; le Cheval ne sert qu'hors-ligne.
+  const { earned, earnedFromEvents } = state.run.stats
+  const eventShare = earned.gt(0) ? earnedFromEvents.div(earned).toNumber() : 0
   for (const def of EQUIPMENT) {
     if (equipmentVisibility(state, def) !== 'revealed') continue
     const quote = quoteEquipment(state, def)
     if (quote.nextLevel === null || quote.cost === null) continue
     const after = income({ ...state, run: { ...state.run, equipment: { ...state.run.equipment, [def.id]: quote.nextLevel } } }, cps)
-    result.push({ kind: 'equipment', id: def.id, cost: quote.cost, gain: after.sub(before) })
+    const more = def.effect.type === 'eventFreqMult' ? before.mul(eventShare * (def.effect.values[quote.nextLevel] / def.effect.values[quote.nextLevel - 1] - 1)) : after.sub(before)
+    result.push({ kind: 'equipment', id: def.id, cost: quote.cost, gain: more })
   }
   return result
 }
@@ -289,7 +297,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     // Meilleure option : temps d'attente + temps d'amortissement.
     let best: { option: Option; waitS: number } | null = null
     let bestScore = Infinity
-    for (const option of options(withoutBuffs(state), cps)) {
+    for (const option of options(withStreak(withoutBuffs(state), cps), cps)) {
       if (option.gain.lte(0)) continue
       const missing = option.cost.sub(state.run.dollars)
       const waitS = missing.lte(0) ? 0 : missing.div(currentIncome).toNumber()

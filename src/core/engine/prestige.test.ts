@@ -28,7 +28,7 @@ function game(totalEarned = 0, nodes: Record<string, number> = {}): GameState {
 
 describe('lingots', () => {
   it('suit le tableau du GDD', () => {
-    const table: [number, number][] = [[0, 0], [6.3e10, 0], [6.4e10, 1], [2e12, 3], [2e13, 10], [2e14, 25], [2e15, 63], [2e16, 158], [2e17, 398], [2e23, 100_000]]
+    const table: [number, number][] = [[0, 0], [7.8e10, 0], [8e10, 1], [2.5e12, 3], [2.5e13, 10], [2.5e14, 25], [2.5e15, 63], [2.5e16, 158], [2.5e17, 398], [2.5e23, 100_000]]
     for (const [dollars, ingots] of table) expect(totalIngots(new Decimal(dollars)).toNumber(), `${dollars}`).toBe(ingots)
   })
 
@@ -41,7 +41,7 @@ describe('lingots', () => {
   })
 
   it('ne donne que la différence avec les lingots déjà gagnés', () => {
-    const state = game(2e14)
+    const state = game(2.5e14)
     state.layer1.ingotsEarned = new Decimal(10)
     expect(ingotGain(state).toNumber()).toBe(15)
     state.layer1.ingotsEarned = new Decimal(30)
@@ -56,7 +56,7 @@ describe('fondation', () => {
   })
 
   it('remet la ville à zéro et garde tout le reste', () => {
-    const state = game(2e13)
+    const state = game(2.5e13)
     state.run.dollars = new Decimal(500)
     state.run.buildings.ranch = 12
     state.run.equipment.hat = 5
@@ -89,16 +89,16 @@ describe('fondation', () => {
   })
 
   it('le premier bandit tient compte des nœuds de renommée', () => {
-    const plain = foundTown(game(2e13), 0, createRng(3)).run.bandit.level
-    expect(foundTown(game(2e13, { G1: 20 }), 0, createRng(3)).run.bandit.level).toBeGreaterThan(plain)
+    const plain = foundTown(game(2.5e13), 0, createRng(3)).run.bandit.level
+    expect(foundTown(game(2.5e13, { G1: 20 }), 0, createRng(3)).run.bandit.level).toBeGreaterThan(plain)
   })
 
   it('l’historique survit à la sauvegarde, et une sauvegarde de l’étape 6 se charge', () => {
-    const next = foundTown(game(2e13), 0, createRng(3))
+    const next = foundTown(game(2.5e13), 0, createRng(3))
     const loaded = deserializeSave(JSON.parse(JSON.stringify(serializeState(next, 1))), 2, createRng(1)).state
     expect(loaded.layer1).toEqual(next.layer1)
 
-    const old = JSON.parse(JSON.stringify(serializeState(game(2e13), 1)))
+    const old = JSON.parse(JSON.stringify(serializeState(game(2.5e13), 1)))
     old.state.layer1 = { ingots: 'D:0', ingotsEarned: 'D:0', townsFounded: 0 }
     const migrated = deserializeSave(old, 2, createRng(1)).state
     expect(migrated.layer1.townName).toBe('Dusty Gulch')

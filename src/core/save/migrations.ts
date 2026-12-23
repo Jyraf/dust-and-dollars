@@ -6,7 +6,7 @@
  */
 import { Decimal } from '../numbers/decimal'
 
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 5
 
 export type RawSave = { version: number; savedAt: number; state: Record<string, unknown> }
 export type Migration = (save: RawSave) => RawSave
@@ -38,12 +38,12 @@ function dropCarriedNotices(save: RawSave): RawSave {
  * v3 : le seuil des lingots passe de 10^12 à 2 × 10^13. Les lingots « déjà gagnés » suivent la même échelle,
  * sinon une partie en cours n'en gagnerait plus avant longtemps. La bourse et l'arbre ne changent pas.
  */
-function rescaleIngots(save: RawSave): RawSave {
+const rescaleIngots = (version: number, factor: number): Migration => (save) => {
   const layer1 = dict(save.state.layer1)
   const raw = String(layer1.ingotsEarned ?? '')
-  if (!raw.startsWith('D:')) return { ...save, version: 3 }
-  const scaled = new Decimal(raw.slice(2)).mul(20 ** -0.4).floor()
-  return { ...save, version: 3, state: { ...save.state, layer1: { ...layer1, ingotsEarned: `D:${scaled.toString()}` } } }
+  if (!raw.startsWith('D:')) return { ...save, version }
+  const scaled = new Decimal(raw.slice(2)).mul(factor ** -0.4).floor()
+  return { ...save, version, state: { ...save.state, layer1: { ...layer1, ingotsEarned: `D:${scaled.toString()}` } } }
 }
 
 /**
@@ -91,8 +91,10 @@ function oneShot(save: RawSave): RawSave {
 
 export const migrations: Record<number, Migration> = {
   1: dropCarriedNotices,
-  2: rescaleIngots,
+  2: rescaleIngots(3, 20),
   3: oneShot,
+  // v5 : le seuil passe de 2 × 10^13 à 2,5 × 10^13, pour compenser la série et les bandits en or.
+  4: rescaleIngots(5, 1.25),
 }
 
 export class SaveVersionError extends Error {}

@@ -2,7 +2,9 @@ import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/e
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { quotePurchase } from '../formulas/buildings'
-import { banditLevel, bountyFor, critChance, shotProduction, spawnBandit } from '../formulas/combat'
+import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
+import { goldenSecondsBonus } from '../formulas/modifiers'
+import { eventGain } from './events'
 import { BALANCE } from '../../content/balance'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
@@ -13,13 +15,19 @@ export interface ClickResult {
   crit: boolean
   /** Dollars encaissés : prime et part de production, critique compris. */
   bounty: Decimal
+  /** C'était un bandit en or : son gros lot, compris dans `bounty`. */
+  golden: Decimal | null
 }
+
+/** Gros lot d'un bandit en or, hors bonus temporaires (GDD §3.7). */
+export const goldenGain = (state: GameState): Decimal => eventGain(state, { ...BALANCE.goldenGain, productionSeconds: BALANCE.goldenGain.productionSeconds + goldenSecondsBonus(state) })
 
 /** Un tir, un bandit abattu (GDD §3). `withProduction` : ce tir a droit à la part de production (limite par seconde). */
 export function clickBandit(state: GameState, rng: Rng, withProduction = true): ClickResult {
   const crit = rng() < critChance(state)
   const base = withProduction ? bountyFor(state).add(shotProduction(state)) : bountyFor(state)
-  const bounty = crit ? base.mul(BALANCE.critMultiplier) : base
+  const golden = state.run.bandit.golden ? goldenGain(state) : null
+  const bounty = (crit ? base.mul(BALANCE.critMultiplier) : base).add(golden ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
@@ -31,7 +39,9 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         dollars: state.run.dollars.add(bounty),
         // L'avis de recherche se compte en bandits abattus.
         buffs: { ...state.run.buffs, wanted: Math.max(0, state.run.buffs.wanted - 1) },
-        bandit: spawnBandit(level, rng),
+        // Comme la part de production, l'or ne suit pas les autoclickers au-delà de la limite.
+        bandit: { ...spawnBandit(level, rng), golden: withProduction && rng() < goldenChance(state) },
+        streak: Math.min(BALANCE.streakShots, state.run.streak + 1),
         stats: {
           ...stats,
           clicks: stats.clicks + 1,
@@ -57,6 +67,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
     },
     crit,
     bounty,
+    golden,
   }
 }
 

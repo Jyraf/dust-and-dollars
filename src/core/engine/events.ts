@@ -122,10 +122,10 @@ export function advanceEvents(events: EventsState, clock: EventsClock, rng: Rng)
   return next
 }
 
-/** Le même état, sans aucun bonus temporaire. */
+/** Le même état, sans aucun bonus temporaire ni série. */
 export function withoutBuffs(state: GameState): GameState {
   const buffs = Object.fromEntries(BUFFS.map((b) => [b.id, 0])) as Record<BuffId, number>
-  return { ...state, run: { ...state.run, buffs } }
+  return { ...state, run: { ...state.run, buffs, streak: 0 } }
 }
 
 /** Gain d'un événement, calculé sans les bonus temporaires (sinon une Ruée vers l'or multiplierait tout par 7). */

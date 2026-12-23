@@ -15,6 +15,7 @@ export function createRunState(now: number, rng: Rng): RunState {
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
     equipment: Object.fromEntries(EQUIPMENT.map((e) => [e.id, 0])),
     buffs: { goldRush: 0, coffee: 0, elixir: 0, triggerHappy: 0, wanted: 0 },
+    streak: 0,
     rescued: {},
     bandit: spawnBandit(banditLevelForFame(1), rng),
     stats: {

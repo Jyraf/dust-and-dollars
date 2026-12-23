@@ -49,7 +49,7 @@ describe('mini-tuto', () => {
     state.run.equipment.revolver = 1
     expect(id(state)).toBe('ally')
     const later = readTutorialStep(state, 'ally')
-    later.permanent.stats.totalEarned = new Decimal(2e13)
+    later.permanent.stats.totalEarned = new Decimal(2.5e13)
     expect(id(later)).toBe('prestige')
     expect(id(readTutorialStep(later, 'prestige'))).toBeUndefined()
   })

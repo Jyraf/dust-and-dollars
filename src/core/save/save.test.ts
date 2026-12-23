@@ -89,19 +89,39 @@ describe('migrations', () => {
     expect(allies.luckyLou).toMatchObject({ level: 0, notice: 1, defeats: 1, base: 0 })
   })
 
-  it('v2 → v3 : lingots gagnés ramenés au nouveau seuil, bourse et arbre intacts', () => {
-    // 2 × 10^13 $ gagnés : 33 lingots avec l'ancien seuil, 10 avec le nouveau.
+  it('v2 → v5 : lingots gagnés ramenés aux nouveaux seuils, bourse et arbre intacts', () => {
+    // 33 lingots avec le seuil de la v2, 9 avec celui de la v3, 8 avec celui de la v5.
     const v2 = {
       version: 2,
       savedAt: 1,
       state: { layer1: { ingots: 'D:7', ingotsEarned: 'D:33', townsFounded: 1, nodes: { R0: 1 } }, permanent: { stats: { totalEarned: 'D:4e14' } } },
     }
     const { state } = deserializeSave(v2, 2, createRng(1))
-    expect(state.layer1.ingotsEarned.toNumber()).toBe(9)
+    expect(state.layer1.ingotsEarned.toNumber()).toBe(8)
     expect(state.layer1.ingots.toNumber()).toBe(7)
     expect(state.layer1.nodes.R0).toBe(1)
     // Sans migration : totalIngots(4e14) = 33 − 33 = 0 lingot à gagner.
-    expect(ingotGain(state).toNumber()).toBe(24)
+    expect(ingotGain(state).toNumber()).toBe(22)
+  })
+
+  it('v4 → v5 : le joueur garde ses lingots, son arbre et son avance vers les suivants', () => {
+    const v4 = {
+      version: 4,
+      savedAt: 1,
+      state: {
+        run: { dollars: 'D:123', bandit: { level: 9, firstNameIndex: 2, nicknameIndex: 3 } },
+        layer1: { ingots: 'D:70', ingotsEarned: 'D:1000', townsFounded: 7, nodes: { R0: 1, E1: 6 } },
+        permanent: { stats: { totalEarned: 'D:1.1e19' } },
+      },
+    }
+    const { state } = deserializeSave(v4, 2, createRng(1))
+    expect(state.layer1.ingots.toNumber()).toBe(70)
+    expect(state.layer1.nodes).toMatchObject({ R0: 1, E1: 6 })
+    expect(state.layer1.ingotsEarned.toNumber()).toBe(914)
+    // Ancien seuil : 1 977 lingots en tout, donc 977 à gagner ; la même avance, × 0,915 à la nouvelle échelle.
+    expect(ingotGain(state).toNumber()).toBe(894)
+    expect(state.run.bandit).toMatchObject({ level: 9, golden: false })
+    expect(state.run.streak).toBe(0)
   })
 
   it('v3 → v4 : un tir = un bandit, compteurs recalés et rien de perdu', () => {
@@ -120,7 +140,7 @@ describe('migrations', () => {
     const { state } = deserializeSave(v3, 2, createRng(1))
     expect(state.run.dollars.toNumber()).toBe(123)
     expect(state.run.stats).toMatchObject({ kills: 700, clicks: 700, crits: 20 })
-    expect(state.run.bandit).toEqual({ level: 9, firstNameIndex: 2, nicknameIndex: 3 })
+    expect(state.run.bandit).toEqual({ level: 9, firstNameIndex: 2, nicknameIndex: 3, golden: false })
     expect(state.run.buffs).toMatchObject({ wanted: 20, elixir: 900 })
     expect(state.permanent.stats).toMatchObject({ kills: 20_000, clicks: 20_000, crits: 900 })
     expect(state.permanent.achievements['kills-2500']).toBe(5)

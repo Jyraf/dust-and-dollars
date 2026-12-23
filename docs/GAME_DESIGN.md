@@ -63,7 +63,8 @@ Boucle très longue (jours, semaines) : compléter l'arbre de prestige, les succ
 
 - **Toute la scène de gauche est la zone de clic** : pas besoin de viser le bandit, surtout au téléphone. Seuls les boutons et les événements gardent leur propre action.
 - **Un tir = un bandit abattu.** Pas de barre de vie : chaque clic paie.
-- Gain du tir : `(prime + 1 % de la production par seconde) × 10 si critique`.
+- Gain du tir : `(prime + 1 à 3 % de la production par seconde) × 10 si critique`, plus le gros lot si le bandit était en or (3.7).
+- Tirer sans s'arrêter remplit la **série**, qui augmente la production (3.6).
 - Le bandit suivant est déjà en place : on peut enchaîner sans attendre.
 
 ### 3.2 Prime, renommée et part de production
@@ -71,11 +72,11 @@ Boucle très longue (jours, semaines) : compléter l'arbre de prestige, les succ
 - **Prime** : `1,5 $ × renommée × bonus de prime`.
 - **Renommée** : Chapeau × Revolver × Armurier × nœuds de la branche Gâchette. À l'écran, elle s'affiche « Prime des bandits ×N ».
 - **Niveau du bandit** : `L = max(1, 1 + floor(2,34 + log2(renommée)))`, soit un niveau de plus à chaque doublement. Il change l'allure et le type du bandit, pas la prime.
-- **Part de production** : chaque tir rapporte aussi 1 % de la production par seconde. Le clic grandit donc avec la ville et reste utile en fin de partie.
+- **Part de production** : chaque tir rapporte aussi `1 % + 0,02 % × (niveau du bandit − 1)` de la production par seconde, 3 % au plus, puis les Balles en argent (G3, +0,2 % par niveau). La renommée reste donc utile quand la prime est devenue négligeable : ≈ 1,6 % vers la 10ᵉ ville. La fiche du bandit affiche ce pourcentage.
   - Les bonus de prime (arbre, avis de recherche, mur) ne la multiplient pas ; les bonus de production et le critique, si.
   - Elle compte pour **10 tirs par seconde au plus**, pour qu'un autoclicker ne fausse pas le classement. Au-delà, un tir rapporte seulement la prime.
 
-**Revenu moyen d'un tir** (utilisé par la simulation) : `R = (prime + 0,01 × production/s) × (1 + 9c)`
+**Revenu moyen d'un tir** (utilisé par la simulation) : `R = (prime + part × production/s) × (1 + 9c)`, bandits en or en plus
 
 ### 3.3 Les 5 types de bandits
 
@@ -102,6 +103,21 @@ Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! »
 ### 3.5 Cadence de clic
 
 **Aucune limite** de clics par seconde (jeu entre amis, décision D7 ; à réévaluer si besoin). En jeu normal, maintenir Espace enfoncé ne tire qu'une fois : il faut relâcher la touche (pas de tir automatique intégré). **En mode debug**, maintenir Espace tire en continu (20 tirs/s) pour tester sans s'user le doigt.
+
+### 3.6 Série de tirs
+
+- Chaque tir ajoute un cran, 100 au plus. Pleine, la série donne **+20 % de production** ; à moitié, +10 %.
+- Elle tient **2 s** sans tir, puis perd un cran tous les 0,1 s (10 s pour se vider). Un tir toutes les 2 s suffit à la garder : tirer plus vite la remplit plus vite, rien de plus.
+- La branche Gâchette la renforce : G2 (+5 % par niveau), G4 (+10 % par niveau), G5 (3 s de répit en plus).
+- Comme un bonus temporaire, elle multiplie la production et la part de production des tirs, mais pas les gains d'événements ni le hors-ligne. Elle attend pendant les duels et repart de zéro dans une nouvelle ville.
+- Jauge sous le compteur, cachée quand elle est vide (sa place reste réservée).
+
+### 3.7 Bandit en or
+
+- Après chaque tir, le bandit suivant a **0,4 % de chance** d'être en or (1 sur 250, P2 augmente cette chance). Les tirs au-delà de 10 par seconde ne comptent pas.
+- L'abattre rapporte en plus `max(10 s de production, 20 primes)`, hors bonus temporaires et sans critique. P1 ajoute 0,5 s par niveau, P4 2 s.
+- Il ne s'enfuit pas, et le compagnon le laisse à Billy.
+- Même dessin que les autres bandits, coulé dans l'or, avec un halo et un tintement à l'arrivée.
 
 ---
 
@@ -365,7 +381,7 @@ Les lingots d'or n'apparaissent dans aucune formule : seuls comptent les nœuds 
 **Production globale ($/s)**
 ```
 P = Σ_i [ baseProd_i × n_i × multPaliers(n_i) × multAllié_i ]
-    × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × MurComplet
+    × Veste × Pantalon × Maire × M_succès × Π(nœuds prod) × Π(buffs événements prod) × Série × MurComplet
 ```
 
 **Renommée**
@@ -548,24 +564,24 @@ Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueu
 On note `L` les **dollars gagnés depuis le début de la partie**, toutes villes confondues.
 
 ```
-lingotsTotaux(L) = floor( 10 × (L / (2 × 10^13))^0,4 )
+lingotsTotaux(L) = floor( 10 × (L / (2,5 × 10^13))^0,4 )
 gainAuPrestige = lingotsTotaux(L) − lingotsDéjàGagnés
 ```
 
 | Dollars gagnés au total | Lingots totaux |
 |---|---|
-| 64 milliards | 1 |
-| 2 billions | 3 |
-| 20 billions | 10 |
-| 200 billions | 25 |
-| 2 billiards | 63 |
-| 20 billiards | 158 |
-| 200 billiards | 398 |
-| 200 trillions (2 × 10^20) | ≈ 6 300 |
-| 200 trilliards (2 × 10^23) | 100 000 |
-| 200 quadrillions (2 × 10^26) | ≈ 1,58 million |
+| 80 milliards | 1 |
+| 2,5 billions | 3 |
+| 25 billions | 10 |
+| 250 billions | 25 |
+| 2,5 billiards | 63 |
+| 25 billiards | 158 |
+| 250 billiards | 398 |
+| 250 trillions (2,5 × 10^20) | ≈ 6 300 |
+| 250 trilliards (2,5 × 10^23) | 100 000 |
+| 250 quadrillions (2,5 × 10^26) | ≈ 1,58 million |
 
-La constante `2 × 10^13` (« seuil des lingots ») est **le principal réglage du rythme** : elle vit dans un seul fichier de configuration (`content/balance.ts`). La modifier demande une migration des lingots déjà gagnés (v3 en est le modèle). La multiplier par 10 rallonge chaque ville d'environ 40 à 50 % (voir 12.4).
+La constante `2,5 × 10^13` (« seuil des lingots ») est **le principal réglage du rythme** : elle vit dans un seul fichier de configuration (`content/balance.ts`). La modifier demande une migration des lingots déjà gagnés (v3 et v5 en sont les modèles). La multiplier par 10 rallonge chaque ville d'environ 40 à 50 % (voir 12.4).
 
 - Le bouton « Fonder une nouvelle ville » est actif dès que le gain est ≥ 1 lingot.
 - L'écran de prestige affiche le gain, les lingots en poche, les nœuds qu'on pourra s'offrir juste après la fondation, et un conseil : « Les pionniers avisés attendent de doubler leurs lingots. »
@@ -622,16 +638,16 @@ Racine unique, puis 4 branches. Coûts en lingots d'or.
 | E5 | Capitale du Far West | production ×2 | 1 | 2 000 | — | ×2 | E4 |
 | **Gâchette** | | | | | | | |
 | G1 | Poudre de qualité | prime ×1,4 | 20 | 3 | ×2,2 | ×837 | R0 |
-| G2 | Œil de lynx | critique +1 % | 5 | 25 | ×3 | +5 % | G1 |
-| G3 | Balles en argent | prime ×2,8 | 5 | 40 | ×3,5 | ×172 | G2 |
-| G4 | Stand de tir | prime ×1,8 | 3 | 400 | ×5 | ×5,8 | G3 |
-| G5 | Main la plus rapide de l'Ouest | critique +10 %, plafond porté à 85 % | 1 | 3 000 | — | | G4 |
+| G2 | Œil de lynx | critique +1 % ; série pleine +5 % | 5 | 25 | ×3 | +5 % ; +25 % | G1 |
+| G3 | Balles en argent | prime ×2,8 ; chaque tir +0,2 % de la production | 5 | 40 | ×3,5 | ×172 ; +1 % | G2 |
+| G4 | Stand de tir | prime ×1,8 ; série pleine +10 % | 3 | 400 | ×5 | ×5,8 ; +30 % | G3 |
+| G5 | Main la plus rapide de l'Ouest | critique +10 %, plafond porté à 85 % ; la série tient 3 s de plus | 1 | 3 000 | — | | G4 |
 | G6 | Légende vivante | prime ×5 | 1 | 50 000 | — | ×5 | G5 |
 | **Primes** | | | | | | | |
-| P1 | Affiches « Wanted » | prime ×1,25 | 20 | 4 | ×2,2 | ×86,7 | R0 |
-| P2 | Réputation sulfureuse | prime ×1,5 | 3 | 100 | ×5 | ×3,4 | P1 |
+| P1 | Affiches « Wanted » | prime ×1,25 ; bandit en or +0,5 s | 20 | 4 | ×2,2 | ×86,7 ; +10 s | R0 |
+| P2 | Réputation sulfureuse | prime ×1,5 ; bandits en or ×1,25 plus fréquents | 3 | 100 | ×5 | ×3,4 ; ×1,95 | P1 |
 | P3 | Duelliste | chef de gang +25 ms de réaction ; gains de duel ×1,5 | 4 | 300 | ×3 | +100 ms ; ×5,1 | P2 |
-| P4 | Tête mise à prix | prime ×2 | 5 | 150 | ×3,5 | ×32 | P3 |
+| P4 | Tête mise à prix | prime ×2 ; bandit en or +2 s | 5 | 150 | ×3,5 | ×32 ; +10 s | P3 |
 | **Pionnier** | | | | | | | |
 | Q1 | Écurie | plafond hors-ligne +2 h | 6 | 10 | ×3 | +12 h | R0 |
 | Q2 | Almanach du fermier | fréquence des événements ×1,1 | 5 | 50 | ×3 | ×1,61 | Q1 |
@@ -710,6 +726,8 @@ L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au mot
 - Clique en moyenne **1,5 clic/s** sur le temps de jeu actif (profils testés aussi : 0,3 « idle » et 4 « actif »).
 - Fonde une ville quand le gain ≥ max(10, lingots totaux), c'est-à-dire quand il double ses lingots.
 - Juste après chaque fondation, dépense tous ses lingots dans l'arbre, niveau par niveau, en choisissant le meilleur gain de revenu par lingot (pondéré par la part production / clic de la ville précédente).
+- Tire par rafales d'environ 3 tirs par seconde : sa série est pleine à 10 % (idle), 50 % (type) ou 100 % (actif) en moyenne.
+- Achète aussi la Ceinture, selon ce que les événements lui ont rapporté dans la ville (depuis la v1.20 ; oubliée avant, elle rallongeait les mesures d'environ 20 %).
 - Attrape une partie des événements et des virevoltants (30 % idle, 60 % type, 90 % actif), avec des tirages à graine fixe ; réagit en 250 à 400 ms face aux chefs de gang (`sim/events.ts`).
 - Variante « occasionnel » : deux sessions de 30 min par jour, le reste hors-ligne.
 
@@ -757,15 +775,15 @@ Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) pe
 |---|---|---|
 | C1 | 1ᵉʳ Orpailleur | < 1 min |
 | C2 | Bâtiments 2 à 5 | chacun ≤ 12 min après le précédent |
-| C3 | Chemin de fer | entre 2 h 30 et 5 h |
-| C4 | Première ville « rentable » (≥ 10 lingots) | entre 5 h et 7 h 30 |
-| C5 | Villes 2 à 8 | chacune entre 1 h 30 et 5 h |
-| C6 | 10ᵉ ville | entre 35 h et 60 h de jeu actif |
+| C3 | Chemin de fer | entre 1 h 45 et 4 h |
+| C4 | Première ville « rentable » (≥ 10 lingots) | entre 3 h 30 et 6 h |
+| C5 | Villes 2 à 8 | chacune entre 1 h 15 et 5 h |
+| C6 | 10ᵉ ville | entre 27 h et 50 h de jeu actif |
 | C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
 | C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
 | C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
 | C10 | Alliés = récompense | pas d'enlèvement avant 20 min en simulation (sans limite dans le code), quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
-| C11 | Premier enlèvement (joueur type) | entre 1 h et 3 h |
+| C11 | Premier enlèvement (joueur type) | entre 40 min et 3 h |
 | C12 | Rythme des sauvetages | entre 1 sauvetage / 20 min et 1 / 60 min de jeu actif sur la couche 1 |
 | C13 | Pas de vague à l'arrivée | au plus 1 sauvetage sur 10 pendant les 10 premiers % d'une ville (villes 2 à 10) |
 | C14 | Chasseur de primes | au moins niveau 3 après 10 villes |
@@ -792,7 +810,17 @@ Mesure de l'étape 7 (villes successives, vrai code, sans événements ni branch
 
 C4, C5 et C6 sont respectées et activées, sans retouche des réglages. Le ralentissement attendu à partir de la 9ᵉ ville est bien là. Avec la première règle des enlèvements, 10 villes prenaient ≈ 38 h : la v0.12 ramène près des 44 h visées (D14). Les événements raccourciront un peu ces durées (à mesurer à l'étape 9).
 
-**Mesure de l'étape 9** (référence actuelle : vrai code, événements, duels et branche Pionnier compris) :
+**Mesure de la v1.20** (référence actuelle ; moyenne de 4 parties, joueur qui achète aussi la Ceinture) :
+
+| Joueur | Ville 1 | Villes 2 à 8 | Villes 9 et 10 | 10 villes | 10 villes en v1.19 | Part du tir, série comprise (v1.19) |
+|---|---|---|---|---|---|---|
+| idle | 6,2 h | 2,1 à 4,9 h | 9,1 h · 12,8 h | ≈ 49 h | ≈ 47 h | ≈ 5 % |
+| type | 4,3 h | 1,4 à 3,2 h | 4,8 h · 6,9 h | ≈ 30 h | ≈ 33 h | ≈ 19 % (5 %) |
+| actif | 2,9 h | 1,0 à 2,1 h | 3,4 h · 4,4 h | ≈ 20 h | ≈ 22 h | ≈ 37 % (13 %) |
+
+Les cibles C3 à C6 et C11 sont recalées : les anciennes étaient mesurées sans la Ceinture. Au même joueur, la 1ʳᵉ ville de la v1.19 durait déjà 4,4 h. Le seuil des lingots passe à 2,5 × 10^13 pour compenser en partie le tir. À la 10ᵉ ville, la branche Gâchette ajoute ≈ 19 % aux revenus d'un joueur actif et ≈ 6 % à ceux du joueur type (≈ 1 % avant) ; la branche Primes ≈ 4 % et ≈ 1 %.
+
+**Mesure de l'étape 9** (historique : vrai code, événements, duels et branche Pionnier compris) :
 
 | Joueur | Ville 1 | Villes 2 à 8 | Villes 9 et 10 | 10 villes | Sauvetages |
 |---|---|---|---|---|---|
@@ -1133,7 +1161,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 |---|---|---|---|
 | D1 | Choix du bandit | Un tir abat toujours le bandit ; son niveau suit la renommée, 5 types par tranches, étoiles au-delà | Validée (revue en v1.12) |
 | D2 | Rôle des lingots | **Monnaie pure** : obtenus seulement en fondant une ville, aucun bonus passif, dépensés dans l'arbre d'améliorations permanentes | Validée (corrigée en v0.3) |
-| D3 | Formule des lingots | `floor(10 × (L / (2 × 10^13))^0,4)` sur les dollars gagnés au total | Validée (seuil revu en v0.5 et v0.14) |
+| D3 | Formule des lingots | `floor(10 × (L / (2,5 × 10^13))^0,4)` sur les dollars gagnés au total | Validée (seuil revu en v0.5, v0.14 et v1.20) |
 | D4 | Taux hors-ligne | 50 % de base, jusqu'à 100 % avec le cheval | Validée |
 | D5 | Récompense des succès | **+1 % de production par succès** | Validée (alternative retenue) |
 | D6 | Revente de bâtiments | Non | Validée |
@@ -1203,3 +1231,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.17** : vrai mode sombre, avec des matières et des couleurs propres à chaque style au lieu d'une lumière baissée (14.1). |
 | 2026-12-23 | **v1.18** : les cinq montures redessinées en plus réaliste (vraies proportions, muscles, six teintes par robe) avec `sprites/anatomy.ts`, qui sculpte des volumes puis les rend en pixels nets (14.1) ; la monture est attachée à une barre, boit à l'abreuvoir, chasse les mouches et bouge les oreilles (14.3) ; sur téléphone, la ville est dézoomée pour montrer presque toute la rue, avec des compteurs plus petits (14.3) ; les dix compagnons passent au même style réaliste, dans toutes leurs poses (attaque, opossum qui fait le mort, coyote qui hurle, œuf, nuage) (6.7, 14.1). |
 | 2026-12-23 | **v1.19** : nouvelle progression d'armes. Billy commence avec un pistolet rouillé au lieu de tirer à mains nues, puis colt, colt en or, fusil à canon scié (tenu à la hanche), Winchester et Winchester en or, tenues à deux mains (5.5). Billy est tourné vers la droite, de trois quarts dos, redessiné en plus réaliste, avec une nouvelle coiffure (14.2). Prix et bonus inchangés. L'emplacement s'appelle « Arme ». |
+| 2026-12-23 | **v1.20** : le tir reste utile en fin de partie (retour du joueur). Série de tirs qui augmente la production (3.6), part de production qui grandit avec la renommée (3.2), bandits en or (3.7) ; les branches Gâchette et Primes les renforcent (10.5). Seuil des lingots 2 × 10^13 → 2,5 × 10^13, sauvegardes v5. Le joueur simulé achète la Ceinture ; cibles C3 à C6 et C11 recalées (12.3). |

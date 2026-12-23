@@ -9,4 +9,4 @@ it('C16 : dix villes en 10 à 25 jours réels', () => {
   expect(towns).toHaveLength(10)
   expect(towns[9].realEndMs / (24 * HOUR)).toBeGreaterThanOrEqual(10)
   expect(towns[9].realEndMs / (24 * HOUR)).toBeLessThanOrEqual(25)
-}, 60_000)
+}, 180_000)

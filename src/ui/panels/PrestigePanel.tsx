@@ -143,10 +143,11 @@ function effectText({ type, value }: NodeEffect, level: number): string {
   let shown: number
   if (type === 'costMult') shown = (1 - value ** level) * 100
   else if (type.endsWith('Mult')) shown = value ** level
-  else if (type === 'critAdd' || type === 'critCapAdd' || type === 'offlineRateAdd') shown = value * level * 100
+  else if (type === 'critAdd' || type === 'critCapAdd' || type === 'offlineRateAdd' || type === 'streakMaxAdd' || type === 'shotShareAdd') shown = value * level * 100
+  else if (type === 'streakGraceAdd') shown = (value * level) / 1000
   else shown = value * level
   return t(`nodeEffects.${type}`, {
-    value: shown < 1000 ? shown.toLocaleString('fr-FR', { maximumFractionDigits: type.endsWith('Mult') ? 2 : 0 }) : formatNumber(shown),
+    value: shown < 1000 ? shown.toLocaleString('fr-FR', { maximumFractionDigits: type.endsWith('Mult') ? 2 : type === 'goldenSecondsAdd' || type === 'shotShareAdd' ? 1 : 0 }) : formatNumber(shown),
   })
 }
 

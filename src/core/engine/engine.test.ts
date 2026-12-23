@@ -54,13 +54,13 @@ describe('clickBandit', () => {
     expect(result.state.permanent.stats.crits).toBe(1)
   })
 
-  it('chaque tir rapporte aussi 1 % de la production, critique compris, sans les bonus de prime', () => {
+  it('chaque tir rapporte aussi une part de la production (1,04 % au départ), critique compris, sans les bonus de prime', () => {
     const state = createInitialState(0, createRng(1))
     state.run.buildings.saloon = 20 // 160 $/s
-    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 + 1.6)
-    expect(clickBandit(state, constRng(0)).bounty.toNumber()).toBeCloseTo(31)
+    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 + 1.664)
+    expect(clickBandit(state, constRng(0)).bounty.toNumber()).toBeCloseTo(31.64)
     state.run.buffs.wanted = 50
-    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 * 25 + 1.6)
+    expect(clickBandit(state, constRng(0.99)).bounty.toNumber()).toBeCloseTo(1.5 * 25 + 1.664)
     state.run.buffs.wanted = 0
     expect(clickBandit(state, constRng(0.99), false).bounty.toNumber()).toBe(1.5)
   })

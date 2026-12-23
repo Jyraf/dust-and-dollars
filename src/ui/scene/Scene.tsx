@@ -9,7 +9,8 @@ import { PixelSprite } from '../../assets/sprites/PixelSprite'
 import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { visualTier } from '../../core/formulas/buildings'
-import { bountyFor, shotProduction } from '../../core/formulas/combat'
+import { bountyFor, shotProduction, shotShare } from '../../core/formulas/combat'
+import { goldenGain } from '../../core/engine/actions'
 import { activeCompanion } from '../../core/formulas/modifiers'
 import { tutorialStep } from '../../core/engine/tutorial'
 import { companionLevel } from '../../core/engine/companions'
@@ -27,6 +28,7 @@ import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
 import { Counter } from './Counter'
 import { Labels } from './Labels'
+import { StreakBar } from './StreakBar'
 import { at, COACH_LANE, standing, u } from './stage'
 import { duskTint, StreetView } from './StreetView'
 import { Townsfolk } from './Townsfolk'
@@ -66,7 +68,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const type = useGame((s) => banditTypeForLevel(s.game.run.bandit.level).id)
   const first = useGame((s) => s.game.run.bandit.firstNameIndex)
   const nick = useGame((s) => s.game.run.bandit.nicknameIndex)
-  const bandit = getBandit(type, first, nick)
+  const golden = useGame((s) => s.game.run.bandit.golden)
+  const bandit = getBandit(type, first, nick, golden)
   const [hitKey, setHitKey] = useState(0)
   const [steps, setSteps] = useState(0)
   /** Les derniers bandits abattus, qui s'envolent pendant que le suivant est déjà là. */
@@ -85,15 +88,19 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       const y = (clientY ?? (aimed ? aimed.top + aimed.height * 0.25 : 0)) - (area?.top ?? 0)
       setHitKey((k) => k + 1)
       // Les critiques peuvent s'enchaîner : un seul cri à la fois.
-      if (result.crit && performance.now() - lastCry.current > 900) {
+      if (result.crit && !result.golden && performance.now() - lastCry.current > 900) {
         lastCry.current = performance.now()
         const lines = tList('bandit.crit')
         floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, lines[Math.floor(Math.random() * lines.length)], 'crit')
       }
-      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit ? 'jackpot' : 'money')
+      if (result.golden) {
+        play('coins')
+        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, t('bandit.goldenHit'), 'jackpot')
+      }
+      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit || result.golden ? 'jackpot' : 'money')
       // Un bandit tombe à chaque tir : peu de billets, sauf sur un critique (GDD §14.4).
       const size = Math.floor(result.bounty.max(1).log10())
-      dropBills(x, y, result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
+      dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
       const fall = { key: falls.current++, canvas: bandit }
       setFallen((list) => [...list.slice(-2), fall])
     },
@@ -116,6 +123,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     const place = spot(target.current, 0.1)
     if (!place) return
     const crowd = activeCompanion(useGame.getState().game)?.talent.type === 'stampede' ? 3 : 1
+    // Le bandit en or reste debout : il est pour Billy.
+    if (useGame.getState().game.run.bandit.golden) return
     const victims = Array.from({ length: crowd }, () => ({ key: falls.current++, canvas: facing.current }))
     setFallen((list) => [...list, ...victims].slice(-3))
     setSteps((k) => k + 1)
@@ -143,6 +152,10 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   useEffect(() => {
     facing.current = bandit
   }, [bandit])
+
+  useEffect(() => {
+    if (golden) play('event')
+  }, [golden])
 
   useEffect(() => registerShoot(() => fire()), [registerShoot, fire])
 
@@ -214,8 +227,9 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
                   <PixelSprite canvas={canvas} className="w-full" />
                 </div>
               ))}
-              <div key={`${hitKey}-${steps}`} className="fx-step-in">
-                <PixelSprite canvas={bandit} className="w-full" />
+              <div key={`${hitKey}-${steps}`} className="fx-step-in relative">
+                {golden && <span aria-hidden className="fx-gleam absolute -inset-[30%] rounded-full" />}
+                <PixelSprite canvas={bandit} className="relative w-full" />
               </div>
             </button>
           </div>
@@ -312,6 +326,7 @@ function Hud() {
       <h1 className="ui-plate bg-bar px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
       <div className="px-3 pb-1.5 pt-1 max-sm:px-1">
         <Counter />
+        <StreakBar />
         <BuffBar />
       </div>
     </div>
@@ -334,9 +349,9 @@ function BanditCard() {
           {stars > 0 && ` ${t('bandit.stars', { stars })}`}
         </span>
       </div>
-      <div className="truncate text-xs italic text-accent">{t(`${type.i18nKey}.name`)}</div>
+      <div className={`truncate text-xs italic ${bandit.golden ? 'font-bold text-coin' : 'text-accent'}`}>{t(bandit.golden ? 'bandit.golden' : `${type.i18nKey}.name`)}</div>
       <div className="mt-0.5 truncate font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) })}</div>
-      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{t('bandit.share', { value: formatNumber(share) })}</div>}
+      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{bandit.golden ? t('bandit.lot', { value: formatNumber(goldenGain(game)) }) : t('bandit.share', { value: formatNumber(share), percent: (shotShare(game) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) })}</div>}
     </div>
   )
 }

@@ -19,6 +19,8 @@ export interface BanditState {
   /** Indices dans les listes de prénoms / surnoms. */
   firstNameIndex: number
   nicknameIndex: number
+  /** Bandit en or : il rapporte un gros lot à celui qui l'abat. */
+  golden: boolean
 }
 
 export interface RunStats {
@@ -48,6 +50,8 @@ export interface RunState {
   bandit: BanditState
   /** Bonus temporaires restants (ms, ou bandits pour `wanted`) ; 0 = inactif. */
   buffs: Record<BuffId, number>
+  /** Crans de la série de tirs, de 0 à 100. */
+  streak: number
   /** Alliés déjà sauvés dans cette ville (1 = oui) : un seul sauvetage par allié et par ville. */
   rescued: Record<string, number>
   stats: RunStats

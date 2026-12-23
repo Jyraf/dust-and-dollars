@@ -17,21 +17,21 @@ export function nodeLevel(state: GameState, nodeId: string): number {
   return Math.max(0, Math.min(PRESTIGE_NODES_BY_ID[nodeId]?.maxLevel ?? 0, Math.floor(level)))
 }
 
+/** Effets de l'arbre rangés par type : ces calculs tournent plusieurs fois par image. */
+const NODE_EFFECTS = new Map<NodeEffectType, { id: string; value: number }[]>()
+for (const { id, effects } of PRESTIGE_NODES) for (const { type, value } of effects) NODE_EFFECTS.set(type, [...(NODE_EFFECTS.get(type) ?? []), { id, value }])
+
 /** Effets de l'arbre qui se multiplient d'un niveau à l'autre : valeur^niveau. */
 function multiplyNodes(state: GameState, type: NodeEffectType): number {
   let result = 1
-  for (const def of PRESTIGE_NODES) {
-    for (const effect of def.effects) if (effect.type === type) result *= effect.value ** nodeLevel(state, def.id)
-  }
+  for (const { id, value } of NODE_EFFECTS.get(type) ?? []) result *= value ** nodeLevel(state, id)
   return result
 }
 
 /** Effets de l'arbre qui s'additionnent : valeur × niveau. */
 function sumNodes(state: GameState, type: NodeEffectType): number {
   let result = 0
-  for (const def of PRESTIGE_NODES) {
-    for (const effect of def.effects) if (effect.type === type) result += effect.value * nodeLevel(state, def.id)
-  }
+  for (const { id, value } of NODE_EFFECTS.get(type) ?? []) result += value * nodeLevel(state, id)
   return result
 }
 
@@ -60,6 +60,15 @@ export const duelGainMultiplier = (state: GameState): number => multiplyNodes(st
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
 export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state)
 export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state)
+/** Bandits en or : chance (P2) et secondes de production en plus (P1, P4). */
+export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult')
+export const goldenSecondsBonus = (state: GameState): number => sumNodes(state, 'goldenSecondsAdd')
+/** Part de la production en plus à chaque tir (G3). */
+export const shotShareBonus = (state: GameState): number => sumNodes(state, 'shotShareAdd')
+/** Production en plus quand la série est pleine (G2, G4), et répit avant qu'elle redescende (G5). */
+export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd')
+export const streakGrace = (state: GameState): number => BALANCE.streakGraceMs + sumNodes(state, 'streakGraceAdd')
+export const streakMultiplier = (state: GameState): number => 1 + (streakMax(state) * Math.min(state.run.streak, BALANCE.streakShots)) / BALANCE.streakShots
 /** Plafond de critique : 75 %, 85 % avec G5. */
 export const critCap = (state: GameState): number => BALANCE.critCap + sumNodes(state, 'critCapAdd')
 
@@ -130,7 +139,7 @@ export function achievementMultiplier(state: GameState): number {
   return 1 + BALANCE.achievementProdBonus * Object.keys(state.permanent.achievements).length
 }
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × mur des primes. */
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes. */
 export function productionMultiplier(state: GameState): number {
   return (
     multiplyEquipment(state, 'prodMult') *
@@ -138,6 +147,7 @@ export function productionMultiplier(state: GameState): number {
     multiplyAllies(state, 'prodMult') *
     multiplyBuffs(state, 'prodMult') *
     multiplyNodes(state, 'prodMult') *
+    streakMultiplier(state) *
     wallProductionMultiplier(state)
   )
 }
