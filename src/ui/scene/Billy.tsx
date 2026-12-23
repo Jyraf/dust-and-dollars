@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { BillySprite, Sprite } from '../../assets/sprites'
-import { BILLY_LAYERS, type BillyLayer } from '../../assets/sprites/billy'
+import { BillySprite, getBilly, Sprite } from '../../assets/sprites'
+import { BILLY_LAYERS, BILLY_WIDTH, type BillyLayer } from '../../assets/sprites/billy'
 import { equipmentLevel } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { recoil } from '../effects/motion'
 
-/** Dusty Billy vu de dos, dessiné selon son équipement. */
+/** Place de la flamme, au bout du canon de chaque arme : pistolet rouillé, colts, canon scié, Winchester. */
+const MUZZLES = ['left-[88%] top-[8%]', 'left-[90%] top-[4%]', 'left-[90%] top-[4%]', 'left-[111%] top-[22%]', 'left-[132%] top-[4%]', 'left-[132%] top-[4%]']
+
+/** Dusty Billy de trois quarts dos, dessiné selon son équipement. */
 export function Billy({ shots = 0 }: { /** Compteur de tirs : chaque changement joue le recul. */ shots?: number }) {
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -19,8 +22,9 @@ export function Billy({ shots = 0 }: { /** Compteur de tirs : chaque changement 
     <div className="relative">
       {/* Cliquer sur Billy tire, comme partout, et le chatouille en plus (succès secret). */}
       <div ref={body} className="pointer-events-auto relative origin-bottom active:scale-y-95" role="img" aria-label={t('billy.name')} onMouseDown={clickBilly}>
-        <BillySprite key={Object.values(levels).join('')} levels={levels} className="fx-pop-in w-full" />
-        {shots > 0 && levels.revolver > 0 && <div key={shots} className="fx-muzzle absolute left-[90%] top-[10%] w-[30%] -rotate-45" aria-hidden />}
+        {/* Le canon des fusils dépasse à droite, sans décaler Billy. */}
+        <div key={Object.values(levels).join('')} className="fx-pop-in" style={{ width: `${(100 * getBilly(levels).width) / BILLY_WIDTH}%` }}><BillySprite levels={levels} className="w-full" /></div>
+        {shots > 0 && <div key={shots} className={`fx-muzzle absolute w-[30%] -rotate-45 ${MUZZLES[levels.revolver]}`} aria-hidden />}
       </div>
     </div>
   )

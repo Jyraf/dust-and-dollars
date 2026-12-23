@@ -1,6 +1,6 @@
 # Dust & Dollars — Game Design Document
 
-> **Statut** : **v1.1** : nouvelle direction artistique (Billy de dos, duel en face, bâtiments détaillés). Roadmap terminée ; suite possible : 2ᵉ couche de prestige (O1).
+> **Statut** : **v1.1** : nouvelle direction artistique (Billy de trois quarts dos, duel en face, bâtiments détaillés). Roadmap terminée ; suite possible : 2ᵉ couche de prestige (O1).
 > **Règle** : ce document est la référence du projet. Toute décision qui change est reportée ici (section 17, journal des décisions) **avant** d'être codée.
 
 ---
@@ -157,7 +157,7 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 8 emplacements, 5 niveaux chacun, achetés en dollars dans l'ordre (niveau 3 après niveau 2). Les valeurs sont des **totaux au niveau atteint**, pas des incréments. Chaque niveau change l'apparence (dessin dédié).
 
 - **Déblocage** (proposition, comme les bâtiments) : un emplacement apparaît en silhouette « ??? » à 33 % du coût de son niveau 1 (dollars gagnés dans la ville), et est révélé à 100 %. En début de partie, le Chapeau et le Foulard sont visibles presque tout de suite, le Pantalon vers 330 000 $ gagnés.
-- **Niveau 0** : chaque emplacement a un nom comique sans effet (Tête nue, Cou nu, Chemise sale, Rien qui tienne, Les poings, Pantalon troué, Pieds nus, À pied).
+- **Niveau 0** : chaque emplacement a un nom comique sans effet (Tête nue, Cou nu, Chemise sale, Rien qui tienne, Pistolet rouillé, Pantalon troué, Pieds nus, À pied).
 - Le Cheval agit sur les gains hors-ligne (section 11).
 
 ### 5.1 Chapeau — prime ×, pas cher
@@ -200,15 +200,17 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 | 4 | Ceinture à boucle d'argent | 50 milliards | ×1,75 |
 | 5 | Ceinture de champion de rodéo | 10 billions | ×2 |
 
-### 5.5 Revolver — prime ×, cher
+### 5.5 Arme — prime ×, cher
+
+Billy est armé dès le départ, d'un pistolet rouillé (niveau 0, prime ×1). Dans le reste du document, « Revolver » désigne cet emplacement (`revolver` dans le code).
 
 | Niv. | Nom | Coût | Prime |
 |---|---|---|---|
-| 1 | Pistolet à bouchon | 2 000 | ×8 |
-| 2 | Derringer rouillé | 500 000 | ×55 |
-| 3 | Colt de l'armée | 30 millions | ×420 |
-| 4 | Colt à crosse de nacre | 2,5 milliards | ×3 400 |
-| 5 | « La Persuasion », revolver en or | 300 milliards | ×27 000 |
+| 1 | Colt de l'armée | 2 000 | ×8 |
+| 2 | Colt en or | 500 000 | ×55 |
+| 3 | Fusil à canon scié | 30 millions | ×420 |
+| 4 | Winchester | 2,5 milliards | ×3 400 |
+| 5 | « La Persuasion », Winchester en or | 300 milliards | ×27 000 |
 
 ### 5.6 Pantalon — production globale ×, cher
 
@@ -519,7 +521,7 @@ Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche
 
 ### 9.7 Carte WANTED à partager
 
-- Bouton « Ma carte WANTED à partager » en haut du mur des primes. C'est une image de 1 120 × 1 480 pixels : Billy de dos avec son équipement et son cheval, devant la **vraie ville du joueur**.
+- Bouton « Ma carte WANTED à partager » en haut du mur des primes. C'est une image de 1 120 × 1 480 pixels : Billy de trois quarts dos avec son équipement et son cheval, devant la **vraie ville du joueur**.
 - Elle affiche le nom choisi (22 caractères au plus, « Dusty Billy » par défaut), la fortune amassée depuis toujours, la ville, le meilleur temps en duel, les bandits abattus, les affiches, les alliés sauvés, les succès, et l'adresse du jeu.
 - Trois sorties : copier l'image, la télécharger, ou la partager (seulement si l'appareil le permet, surtout les téléphones). Tout est dessiné dans le navigateur, rien n'est envoyé.
 - Contenu dans `core/engine/wantedCard.ts`, dessin dans `ui/panels/wantedImage.ts`.
@@ -857,7 +859,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 ### 14.1 Style
 
 - **Pixel art à plat, dessiné par le code** puis converti en image : trois teintes nettes par matière, contour sombre, gros pixels, aucun rendu 3D sur les personnages. Silhouettes élancées. Grilles : bâtiments 128 × 60, bandits 46 × 66 (variables), chef de gang 72 × 92, Billy 42 × 80, chevaux 90 × 76, alliés 30 × 32, icônes 28 × 24.
-- **Un seul écran** : une rue de western en perspective, le saloon au fond. Elle est à la fois la ville qui se construit, le champ de tir et le lieu des duels. **Billy de dos au premier plan, l'adversaire en face** ; le cheval attend à gauche, l'otage est ligoté à côté du ravisseur.
+- **Un seul écran** : une rue de western en perspective, le saloon au fond. Elle est à la fois la ville qui se construit, le champ de tir et le lieu des duels. **Billy de trois quarts dos au premier plan, l'adversaire en face** ; le cheval attend à gauche, l'otage est ligoté à côté du ravisseur.
 - **Chaque ville a son ambiance** (ciel, sable, montagnes) : plein jour, couchant, aube mauve, turquoise, puis on recommence.
 - Palette (à affiner) :
 
@@ -910,7 +912,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Bâtiments de la boutique** : une maquette 3D de 64 × 50, le bâtiment de la rue vu de trois quarts sur un socle de sable (`sprites/models.ts`), dessinée à la demande et gardée en mémoire. La mine et le train reprennent leurs dessins de la rue. Elle suit les paliers visuels jusqu'à 200, sauf la mine (jusqu'à 25) et le train (toujours le même).
 - **Icônes de bâtiments** (améliorations permanentes) : enseigne lisible (SALOON, BANQUE, GARE…) et détails ajoutés aux paliers 25 et 50 (vache et silo, tonneaux, caisses…).
 - Le code de jeu ne référence que des **identifiants**. Remplacer un sprite par une image (PNG, WebP) revient à changer l'entrée du registre.
-- **Dusty Billy** est vu de dos. Chaque emplacement a six niveaux (0 à 5), décrits par une matière et parfois une forme : gilet rapiécé, veste, cache-poussière, poncho, veste à franges ; sabots ou bottes à éperons ; cartouchière ou conchos. Les icônes de l'onglet Équipement ont leurs propres dessins, avec les mêmes matières. Registre : `billy.horse.<niveau>`, `icon.<emplacement>.<niveau>`.
+- **Dusty Billy** est vu de trois quarts dos, tourné vers le bandit, avec du volume, des plis et des tissus comme le cheval et les compagnons (`anatomy.ts`) ; seul le visage est dessiné au pixel. Chaque emplacement a six niveaux (0 à 5), décrits par une matière et parfois une forme : gilet rapiécé, veste, cache-poussière, poncho, veste à franges ; sabots ou bottes à éperons ; cartouchière ou conchos. Les icônes de l'onglet Équipement ont leurs propres dessins, avec les mêmes matières. Registre : `billy.horse.<niveau>`, `icon.<emplacement>.<niveau>`.
 
 ### 14.3 Mise en page (la rue et la boutique)
 
@@ -946,7 +948,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | Nombre qui s'envole | « +1 250 $ » monte de 40 px et s'estompe en 1 s ; doré et plus gros en cas de critique |
 | Coup normal | le bandit recule de 2 px, flash rouge 80 ms |
 | Critique | flash blanc, tremblement 150 ms, texte « CRITIQUE ! » |
-| Tir | recul de Billy et flamme au bout du canon (s'il a un revolver) |
+| Tir | recul de Billy et flamme au bout du canon |
 | Bandit abattu | s'envole en tournoyant (0,6 s), le suivant arrive par la droite |
 | Achat d'un bâtiment | l'étiquette du nombre rebondit |
 | Travaux | seulement quand le bâtiment change d'allure : au premier exemplaire, puis à 25, 50, 100, 200, 300, 400 et 500 : échafaudage, bâche, coups de marteau et poussière pendant que la rue est redessinée (au moins 1,6 s), puis le bâtiment apparaît dans un nuage de poussière. On peut continuer à tirer |
@@ -1200,3 +1202,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.16** : la rue devient une vraie grand-rue, façades alignées des deux côtés au lieu d'être tournées une à une vers le joueur ; enseignes suspendues ; habitants, étiquettes et chantiers replacés ; la tente de l'orpailleur devient un chariot bâché ; la voie ferrée entre jusque dans le tunnel (14.3). |
 | 2026-12-23 | **v1.17** : vrai mode sombre, avec des matières et des couleurs propres à chaque style au lieu d'une lumière baissée (14.1). |
 | 2026-12-23 | **v1.18** : les cinq montures redessinées en plus réaliste (vraies proportions, muscles, six teintes par robe) avec `sprites/anatomy.ts`, qui sculpte des volumes puis les rend en pixels nets (14.1) ; la monture est attachée à une barre, boit à l'abreuvoir, chasse les mouches et bouge les oreilles (14.3) ; sur téléphone, la ville est dézoomée pour montrer presque toute la rue, avec des compteurs plus petits (14.3) ; les dix compagnons passent au même style réaliste, dans toutes leurs poses (attaque, opossum qui fait le mort, coyote qui hurle, œuf, nuage) (6.7, 14.1). |
+| 2026-12-23 | **v1.19** : nouvelle progression d'armes. Billy commence avec un pistolet rouillé au lieu de tirer à mains nues, puis colt, colt en or, fusil à canon scié (tenu à la hanche), Winchester et Winchester en or, tenues à deux mains (5.5). Billy est tourné vers la droite, de trois quarts dos, redessiné en plus réaliste, avec une nouvelle coiffure (14.2). Prix et bonus inchangés. L'emplacement s'appelle « Arme ». |

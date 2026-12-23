@@ -108,7 +108,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
               : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
         } ${pointed ? 'fx-target' : ''}`}
       >
-        <div className={`flex size-12 shrink-0 items-center justify-center rounded bg-shade/40 p-1 ${quote.level === 0 ? 'opacity-40 grayscale' : ''}`}>
+        <div className={`flex size-12 shrink-0 items-center justify-center rounded bg-shade/40 p-1 ${quote.level === 0 && def.id !== 'revolver' ? 'opacity-40 grayscale' : ''}`}>
           <Sprite id={icon} className="max-h-full w-full" />
         </div>
         <div className="min-w-0 flex-1">

@@ -1,4 +1,5 @@
 import { getBilly, getSprite } from '../../assets/sprites'
+import { BILLY_WIDTH } from '../../assets/sprites/billy'
 import type { BillyLayer } from '../../assets/sprites/billy'
 import { hash, type Canvas } from '../../assets/sprites/canvas'
 import { H, RAILS, W, type StreetPixels } from '../../assets/street/scene'
@@ -92,7 +93,9 @@ export function drawWanted(card: WantedCard, art: WantedArt): HTMLCanvasElement 
   ctx.ellipse(mid - 10, py + H * 2 - 14, 120, 16, 0, 0, 7)
   ctx.fill()
   if (art.horse > 0) stand(ctx, getSprite(`billy.horse.${art.horse}`), mid - 250, py + H * 2 - 30, 304)
-  stand(ctx, getBilly(art.levels), mid, py + H * 2 - 8, 320)
+  const billy = getBilly(art.levels)
+  // Le canon de la Winchester dépasse à droite : Billy reste au milieu
+  stand(ctx, billy, mid + (billy.width - BILLY_WIDTH) * 2, py + H * 2 - 8, 320)
   ctx.restore()
 
   write(ctx, (card.name || t('billy.name')).toUpperCase(), mid, 1000, 84, 980)

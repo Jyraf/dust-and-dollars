@@ -30,9 +30,9 @@ registry['event.gangBoss'] = BOSS_ART.outlaw
 for (const id of BANDIT_SPRITE_IDS) registry[`bandit.${id}`] = () => banditCanvas(id)
 for (const id of BUILDING_SPRITE_IDS) for (let tier = 1; tier <= 5; tier++) registry[`building.${id}.${tier}`] = () => buildingCanvas(id, tier)
 
-// Icônes de la boutique. Celle du niveau 0 montre la pièce du niveau 1, en silhouette côté interface.
+// Icônes de la boutique. Celle du niveau 0 montre la pièce du niveau 1, en silhouette côté interface ; sauf l'arme, que Billy a dès le départ.
 for (let level = 0; level <= 5; level++) {
-  for (const layer of BILLY_LAYERS) registry[`icon.${layer}.${level}`] = () => iconCanvas(layer, Math.max(1, level))
+  for (const layer of BILLY_LAYERS) registry[`icon.${layer}.${level}`] = () => iconCanvas(layer, layer === 'revolver' ? level : Math.max(1, level))
   registry[`icon.horse.${level}`] = () => horseCanvas(level)
   if (level === 0) registry['hitch.0.stand'] = () => hitchCanvas(0, 'stand')
   else {

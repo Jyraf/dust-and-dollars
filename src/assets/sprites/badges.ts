@@ -59,10 +59,10 @@ export const BADGE_ART: Record<string, () => Canvas> = {
     return s.rect(12, 13, 4, 5, tone('gold', 0)).rect(13, 15, 2, 2, INK)
   },
   'badge.duel': () => {
-    const gun = iconCanvas('revolver', 3)
+    const gun = iconCanvas('revolver', 1)
     return new Canvas(34, 34).paste(6, -3, mirrored(gun)).paste(0, 13, gun)
   },
-  'badge.tooSoon': () => new Canvas(34, 26).paste(-2, 2, iconCanvas('revolver', 3)).stamp(26, 3, ['.kkkk.', 'krrrrk', 'krrrrk', 'krrrrk', 'krrrrk', 'krrrrk', '.krrk.', '.krrk.', '.krrk.', '..kk..', '.krrk.', 'krrrrk', 'krrrrk', '.kkkk.'], { k: INK, r: tone('red', 0) }),
+  'badge.tooSoon': () => new Canvas(34, 26).paste(-2, 2, iconCanvas('revolver', 1)).stamp(26, 3, ['.kkkk.', 'krrrrk', 'krrrrk', 'krrrrk', 'krrrrk', 'krrrrk', '.krrk.', '.krrk.', '.krrk.', '..kk..', '.krrk.', 'krrrrk', 'krrrrk', '.kkkk.'], { k: INK, r: tone('red', 0) }),
   'badge.houses': () => { const s = new Sheet(30, 26); house(s, 1, 9, 12, 'purple'); house(s, 20, 9, 13, 'red'); return house(s, 9, 12, 9, 'wood') },
   'badge.sign': () => {
     const s = new Sheet(26, 26).shape((x, y) => x >= 12 && x <= 14 && y >= 1 && y <= 24, 'dark', { shade: 1 })

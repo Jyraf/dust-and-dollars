@@ -21,7 +21,7 @@ function short(amount: number | Decimal): string {
 }
 
 const SPRITES: Partial<Record<AchievementDef['category'], string>> = {
-  kills: 'badge.skull', crits: 'badge.target', clicks: 'icon.revolver.3', town: 'badge.houses',
+  kills: 'badge.skull', crits: 'badge.target', clicks: 'icon.revolver.1', town: 'badge.houses',
   events: 'event.goldenCoach', duels: 'badge.duel', rescues: 'ally.luckyLou.tied', towns: 'badge.sign',
 }
 /** Succès uniques : leur dessin, et un mot au lieu d'un nombre. */
