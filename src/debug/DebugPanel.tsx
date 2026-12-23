@@ -174,6 +174,10 @@ export function DebugPanel() {
         <Button onClick={actions.debugRevealAll}>{t('debug.revealAll')}</Button>
         <Button onClick={actions.debugMaxEquipment}>{t('debug.maxEquipment')}</Button>
       </Row>
+      <Row>
+        <Button onClick={actions.debugCompanions}>{t('debug.companions')}</Button>
+        <Button onClick={actions.debugCompanionLevel}>{t('debug.companionLevel')}</Button>
+      </Row>
       <DebugSelect
         label={t('debug.events')}
         options={[...EVENTS.map((e) => ({ id: e.id as string, name: t(`events.${e.id}.name`) })), { id: TUMBLEWEED, name: t('events.tumbleweed') }]}

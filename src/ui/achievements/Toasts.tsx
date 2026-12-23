@@ -46,7 +46,8 @@ function ToastItem({ toast }: { toast: Toast }) {
   const town = toast.kind === 'town'
   const poster = toast.kind === 'poster'
   const synced = toast.kind === 'synced'
-  const label = synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const companion = toast.kind === 'companion'
+  const label = companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
@@ -56,7 +57,8 @@ function ToastItem({ toast }: { toast: Toast }) {
         if (town || synced) return
         if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
-        } else if (kidnapping) ui.setTab('allies')
+        } else if (companion) ui.setTab('companions')
+        else if (kidnapping) ui.setTab('allies')
         else if (ui.panel !== 'achievements') ui.togglePanel('achievements')
       }}
       className={`fx-pop-in pointer-events-auto flex items-center gap-2 rounded border-2 px-3 py-1.5 text-paper shadow-[3px_3px_0_rgba(59,36,22,0.6)] hover:brightness-110 ${
@@ -65,12 +67,14 @@ function ToastItem({ toast }: { toast: Toast }) {
     >
       {kidnapping && toast.refId ? (
         <Sprite id={`ally.${toast.refId}.tied`} className="w-8" />
+      ) : companion && toast.refId ? (
+        <Sprite id={`companion.${toast.refId}`} className={toast.refId === 'giraffe' ? 'w-5' : 'w-9'} />
       ) : (
         <span className="text-xl text-gold">{kidnapping ? '!' : '★'}</span>
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {t(synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

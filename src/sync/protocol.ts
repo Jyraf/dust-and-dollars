@@ -39,7 +39,7 @@ export interface SyncLink {
 export function playerActions({ run, layer1, permanent }: GameState): string {
   const { stats } = permanent
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
-  return [permanent.createdAt, stats.clicks, stats.buildingsBought, sum(run.equipment), sum(layer1.nodes), layer1.townsFounded, stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost].join('/') + permanent.league.group
+  return [permanent.createdAt, stats.clicks, stats.buildingsBought, sum(run.equipment), sum(layer1.nodes), layer1.townsFounded, stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost, permanent.companion.active].join('/') + permanent.league.group
 }
 
 export type Decision = 'send' | 'take' | 'ask'

@@ -28,6 +28,8 @@ export interface RunStats {
   /** Événements, virevoltants et duels. */
   earnedFromEvents: Decimal
   earnedOffline: Decimal
+  /** Tirs et trouvailles du compagnon. */
+  earnedFromCompanion: Decimal
   clicks: number
   kills: number
   crits: number
@@ -111,6 +113,19 @@ export interface AllyState {
   base: number
 }
 
+export interface CompanionState {
+  /** Compagnons obtenus : identifiant → date (ms). */
+  unlocked: Record<string, number>
+  /** Compagnon au travail ; vide = aucun. */
+  active: string
+  /** Expérience commune à tous : un point par bandit abattu. */
+  xp: number
+  /** Temps accumulé vers le prochain tir, et vers la prochaine trouvaille (ms). */
+  chargeMs: number
+  treasureMs: number
+  shots: number
+}
+
 export interface PermanentState {
   stats: {
     totalEarned: Decimal
@@ -143,6 +158,7 @@ export interface PermanentState {
     flawlessRescues: number
   }
   allies: Record<string, AllyState>
+  companion: CompanionState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
   bosses: Record<string, number>
   /** Succès obtenus : identifiant → date d'obtention (ms). */

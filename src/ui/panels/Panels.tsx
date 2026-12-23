@@ -84,6 +84,7 @@ function StatsPanel() {
         <Stat label={t('stats.fromClicks')} value={`${formatNumber(run.earnedFromClicks)} $`} sub />
         <Stat label={t('stats.fromProduction')} value={`${formatNumber(run.earnedFromProduction)} $`} sub />
         <Stat label={t('stats.fromEvents')} value={`${formatNumber(run.earnedFromEvents)} $`} sub />
+        <Stat label={t('stats.fromCompanion')} value={`${formatNumber(run.earnedFromCompanion)} $`} sub />
         <Stat label={t('stats.offline')} value={`${formatNumber(run.earnedOffline)} $`} sub />
         <Stat label={t('stats.production')} value={`${formatNumber(totalProduction(game))} $/s`} />
         <Stat label={t('stats.buildings')} value={formatNumber(buildingCount)} />

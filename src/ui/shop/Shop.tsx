@@ -19,6 +19,7 @@ import { WithTooltip } from '../common/WithTooltip'
 import { useUi, type ShopTab } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { AlliesTab } from './AlliesTab'
+import { CompanionsTab } from './CompanionsTab'
 import { EquipmentTab } from './EquipmentTab'
 
 const MODES: BuyMode[] = [1, 10, 100, 'max']
@@ -27,6 +28,7 @@ const TABS: readonly { id: ShopTab; key: string }[] = [
   { id: 'buildings', key: 'B' },
   { id: 'equipment', key: 'E' },
   { id: 'allies', key: 'A' },
+  { id: 'companions', key: 'C' },
 ]
 
 export function Shop() {
@@ -44,7 +46,7 @@ export function Shop() {
             type="button"
             onClick={() => setTab(id)}
             title={key}
-            className={`flex-1 py-2 font-western ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
+            className={`flex-auto px-1 py-2 font-western text-[clamp(11px,1.15vw,16px)] max-sm:text-sm ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
             {t(`shop.tabs.${id}`)}
             {id === 'allies' && notices > 0 && (
@@ -64,6 +66,8 @@ export function Shop() {
         </>
       ) : tab === 'equipment' ? (
         <EquipmentTab />
+      ) : tab === 'companions' ? (
+        <CompanionsTab />
       ) : (
         <AlliesTab />
       )}

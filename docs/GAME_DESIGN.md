@@ -322,6 +322,31 @@ Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester
 
 ---
 
+### 6.7 Compagnons
+
+Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la fois**, et on le voit dans la rue. Données : `src/content/companions.ts` ; règles : `src/core/engine/companions.ts`.
+
+| Compagnon | Attaque | Talent | Déblocage |
+|---|---|---|---|
+| Boulet le tatou | se roule en boule, façon bowling | un tir sur 5 est critique à coup sûr | atteindre la 2ᵉ ville |
+| Mains-Propres le raton laveur | fait les poches du bandit | rattrape les virevoltants laissés par le joueur | 100 virevoltants attrapés |
+| Feu Barnabé l'opossum | tire avec la queue, puis fait le mort | bonus temporaires +25 % de durée | 10 duels perdus |
+| Gisèle la girafe | grand coup de tête | événements 15 % plus fréquents | 50 événements attrapés |
+| Délicatesse le buffle | charge à travers la rue | renverse 4 bandits d'un coup, mais charge 2 fois moins souvent | 100 Ranchs dans une même ville |
+| Sérénade le coyote | bondit sur le bandit | tire 3 fois plus vite la nuit, et hurle à la lune | atteindre la 5ᵉ ville |
+| Maître Corbac | pique sur le chapeau du bandit | un objet brillant toutes les 10 min (30 s de production + 60 primes) | 10 000 coups critiques |
+
+- **Tir** : même gain qu'un tir de Billy (prime + part de production, critiques compris). Toutes les 2 s au niveau 1, jusqu'à 0,5 s au niveau 9 : 2 / 1,7 / 1,4 / 1,2 / 1 / 0,85 / 0,7 / 0,6 / 0,5 s. Quand il tire très vite, son attaque n'est jouée qu'un tir sur deux ou trois (`src/ui/scene/attack.ts`), et ses gains s'affichent groupés.
+- **Expérience** : un point par bandit qu'il abat, **commune à tous les compagnons** et permanente ; rien à acheter. Niveaux 2 à 9 à 300 / 1 500 / 5 000 / 12 000 / 25 000 / 48 000 / 90 000 / 160 000 points : niveau 2 en 10 min, niveau 9 après 35 à 40 h environ. Changer d'animal ou de ville ne fait rien perdre. Le passage de niveau s'annonce dans la rue, avec un son.
+- **Changement** : quand on veut, sans attente (les 5 minutes prévues au départ ont été retirées à la demande du joueur). Le prochain tir et la prochaine trouvaille repartent de zéro. Le premier animal obtenu se met au travail tout seul.
+- **Aucun compagnon avant la 2ᵉ ville**, même si une condition est déjà remplie. Animaux et niveau sont permanents ; les parties en cours reçoivent aussitôt ceux qu'elles méritent.
+- **Jeu ouvert seulement** : rien pendant une absence, ni pendant un duel.
+- **Ses bandits ne comptent pas** : ni dans le classement, ni dans les succès, ni pour l'Armurier, et ils n'usent pas l'avis de recherche (dont il ne profite pas). Le classement mesure ce que fait le joueur.
+- **Nuit du coyote** : elle suit l'horloge du jeu même si le joueur a désactivé le cycle jour et nuit.
+- **Poids mesuré** (ville 6, part de la production) : tireurs entre 2 et 4,5 % au niveau 1, entre 6,5 et 13 % au niveau 9 ; les talents du corbeau (≈ 5 %, compris dans ses ≈ 6 à 11 %) et du raton laveur (jusqu'à ≈ 12 % si tout est manqué) s'y ajoutent.
+
+Deuxième vague prévue : vautour (primes +25 %, 50 000 bandits), moufette (chefs plus lents à dégainer, 10 chefs battus), poule en or secrète (tous ses tirs critiques, mur complet). Puis des tenues, purement décoratives.
+
 ## 7. Formules de synthèse
 
 Notation : `Σ` somme, `Π` produit. Tous les nombres de jeu sont des `Decimal` (break_infinity.js).
@@ -864,7 +889,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 ```
 ┌─────────────────────────────────────────────┬─────────────────┐
 │ LA RUE (fluide)                             │ BOUTIQUE 29 %   │
-│ ┌ Ville ─────┐   train       ┌ Bandit ────┐ │ Bât|Équip|Alliés│
+│ ┌ Ville ─────┐   train       ┌ Bandit ────┐ │ Bât|Éq|All|Comp │
 │ │ 12,5 M $   │  ══════════   │ Prime 907 $  │ │  ×1 ×10 ×100 Max│
 │ └────────────┘    mine d'or  └────────────┘ │  liste d'achats │
 │ MAGASIN  BANQUE   SALOON   RANCH RELAIS     │                 │
@@ -1008,7 +1033,7 @@ sim/
 | Touche | Action |
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
-| B / E / A | onglets Bâtiments / Équipement / Alliés |
+| B / E / A / C | onglets Bâtiments / Équipement / Alliés / Compagnons |
 | P / S / W / R / T / O | Prestige / Succès / Primes / Rivaux / Stats / Options |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
@@ -1139,3 +1164,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-22 | **v1.11** : thème sombre au choix dans les Options (14.1). |
 | 2026-12-22 | **v1.11.1** : plus de bande de sable au milieu du ciel dans les fenêtres étroites et hautes. |
 | 2026-12-23 | **v1.12** : un tir = un bandit. Plus de barre de vie ; les dégâts deviennent de la prime (3.2) ; critique ×10 ; chaque tir rapporte 1 % de la production par seconde, 10 tirs par seconde au plus. Avis de recherche porté à 50 bandits, seuils de l'Armurier et des succès « bandits » relevés. Sauvegardes v4 : bandits abattus recomptés sur les tirs déjà faits, succès gardés. Simulation : 10 villes en ≈ 46 h pour le joueur type (≈ 45 h avant), ≈ 35 h pour l’actif (≈ 38 h avant) ; nouvel événement « Café du cow-boy », production ×4 pendant 2 min (retour de joueur : ×7 trop court, ×2 trop long) ; en fin de 1ʳᵉ ville, le tir pèse ≈ 5 % (type) et ≈ 14 % (actif) du revenu, contre 1 % avant. |
+| 2026-12-23 | **v1.13** : compagnons (6.7), sur une idée du joueur : sept animaux qui tirent tout seuls, chacun avec son attaque, son talent et sa condition ; expérience commune et permanente (un premier essai en lingots, à un tir toutes les 5 s, a été écarté par le joueur) ; nouvel onglet. Simulation : 10 villes en ≈ 41 h (type), ≈ 34 h (actif), ≈ 56 h (idle), contre 46 h, 35 h et 58 h en v1.12. La part de production d'un tir ne s'affiche plus tant qu'elle vaut moins de 0,1 $. |

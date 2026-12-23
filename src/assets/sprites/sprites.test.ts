@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALLIES } from '../../content/allies'
 import { BANDIT_TYPES } from '../../content/bandits'
 import { BOSS_LOOKS, BOSSES, KIDNAPPER_LOOKS, kidnapperSprite } from '../../content/bosses'
+import { COMPANIONS } from '../../content/companions'
 import { BUILDINGS } from '../../content/buildings'
 import { EQUIPMENT } from '../../content/equipment'
 import { EVENTS } from '../../content/events'
@@ -22,6 +23,7 @@ describe('registre des sprites', () => {
       ...BOSS_LOOKS.map((look) => `boss.${look}`),
       ...EVENTS.map((e) => `event.${e.id}`),
       ...PRESTIGE_NODES.map((n) => n.sprite),
+      ...COMPANIONS.flatMap((c) => [`companion.${c.id}`, `companion.${c.id}.attack`]),
     ]
     expect(needed.filter(isMissing)).toEqual([])
   })

@@ -10,7 +10,10 @@ import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES }
 import { BUILDINGS } from '../../content/buildings'
 import { visualTier } from '../../core/formulas/buildings'
 import { bountyFor, shotProduction } from '../../core/formulas/combat'
+import { activeCompanion } from '../../core/formulas/modifiers'
 import { tutorialStep } from '../../core/engine/tutorial'
+import { companionLevel } from '../../core/engine/companions'
+import { Decimal } from '../../core/numbers/decimal'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
@@ -19,6 +22,7 @@ import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
 import { Billy, Horse } from './Billy'
 import { BuffBar } from './BuffBar'
+import { Companion } from './Companion'
 import { Counter } from './Counter'
 import { Labels } from './Labels'
 import { at, COACH_LANE, standing, u } from './stage'
@@ -50,7 +54,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const night = useNight()
   const aimed = useTutorialTarget('bandit')
   const coached = useGame((s) => tutorialStep(s.game) !== null)
-  const { layer, floatText, dropBills } = useEffectsLayer()
+  const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const box = useRef<HTMLDivElement>(null)
   const target = useRef<HTMLButtonElement>(null)
   const shoot = useGame((s) => s.shoot)
@@ -59,6 +63,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const nick = useGame((s) => s.game.run.bandit.nicknameIndex)
   const bandit = getBandit(type, first, nick)
   const [hitKey, setHitKey] = useState(0)
+  const [steps, setSteps] = useState(0)
   /** Les derniers bandits abattus, qui s'envolent pendant que le suivant est déjà là. */
   const [fallen, setFallen] = useState<readonly { key: number; canvas: Canvas }[]>([])
   const falls = useRef(0)
@@ -89,6 +94,51 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     },
     [shoot, floatText, dropBills, bandit],
   )
+  // Le compagnon a touché : le bandit tombe (et ses voisins avec, sous les sabots du buffle).
+  const shot = useGame((s) => s.companionShot)
+  const find = useGame((s) => s.companionFind)
+  const haul = useRef({ gain: new Decimal(0), crit: false, at: 0 })
+  const facing = useRef(bandit)
+  const seen = useRef({ shot: shot?.key, find: find?.key })
+  /** Milieu du bandit, ou coin du compagnon, dans la scène. */
+  const spot = (el: Element | null, down: number) => {
+    const [area, rect] = [box.current?.getBoundingClientRect(), el?.getBoundingClientRect()]
+    return area && rect ? { x: rect.left + rect.width / 2 - area.left, y: rect.top + rect.height * down - area.top } : null
+  }
+  useEffect(() => {
+    if (!shot || seen.current.shot === shot.key) return
+    seen.current.shot = shot.key
+    const place = spot(target.current, 0.1)
+    if (!place) return
+    const crowd = activeCompanion(useGame.getState().game)?.talent.type === 'stampede' ? 3 : 1
+    const victims = Array.from({ length: crowd }, () => ({ key: falls.current++, canvas: facing.current }))
+    setFallen((list) => [...list, ...victims].slice(-3))
+    setSteps((k) => k + 1)
+    // Il peut tirer plusieurs fois par seconde : ses gains sont affichés groupés.
+    const pot = haul.current
+    pot.gain = pot.gain.add(shot.gain ?? 0)
+    pot.crit ||= shot.crit
+    if (performance.now() - pot.at < 900) return
+    floatText(place.x + 30, place.y, `+${formatNumber(pot.gain)} $`, pot.crit ? 'jackpot' : 'money')
+    dropBills(place.x, place.y, pot.crit ? 4 : 1)
+    haul.current = { gain: new Decimal(0), crit: false, at: performance.now() }
+  }, [shot])
+  useEffect(() => {
+    if (!find || seen.current.find === find.key) return
+    seen.current.find = find.key
+    const place = spot(box.current, 0.72)
+    if (!place) return
+    const x = place.x - (box.current?.clientWidth ?? 0) * 0.16
+    floatText(x, place.y - 24, find.kind === 'level' ? t('companions.levelUp', { level: companionLevel(useGame.getState().game) }) : t(`companions.${find.kind}`), 'crit')
+    puff(x, place.y + 20)
+    if (!find.gain) return
+    floatText(x, place.y, `+${formatNumber(find.gain)} $`, 'money')
+    dropBills(x, place.y, 4)
+  }, [find])
+  useEffect(() => {
+    facing.current = bandit
+  }, [bandit])
+
   useEffect(() => registerShoot(() => fire()), [registerShoot, fire])
 
   /** Toute la scène tire (GDD §3) : pas besoin de viser. Les autres boutons gardent leur action. */
@@ -139,6 +189,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         {built.map((id) => <Built key={id} id={id} />)}
         {next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
         <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>
+        <Companion layer="back" />
         <div className="absolute" style={at(92, H - 104, 72)}><Horse /></div>
 
         {duel ? (
@@ -158,12 +209,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
                   <PixelSprite canvas={canvas} className="w-full" />
                 </div>
               ))}
-              <div key={hitKey} className="fx-step-in">
+              <div key={`${hitKey}-${steps}`} className="fx-step-in">
                 <PixelSprite canvas={bandit} className="w-full" />
               </div>
             </button>
           </div>
         )}
+        <Companion layer="front" />
         <div className="absolute" style={at(190, H - 88, 42)}>
           <Shadow />
           <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey} /></div>
@@ -279,7 +331,7 @@ function BanditCard() {
       </div>
       <div className="truncate text-xs italic text-accent">{t(`${type.i18nKey}.name`)}</div>
       <div className="mt-0.5 truncate font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) })}</div>
-      {share.gt(0) && <div className="truncate text-[11px] font-bold text-good">{t('bandit.share', { value: formatNumber(share) })}</div>}
+      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{t('bandit.share', { value: formatNumber(share) })}</div>}
     </div>
   )
 }

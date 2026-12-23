@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import { isMissing } from '../../assets/sprites'
+import { BALANCE } from '../../content/balance'
+import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, COMPANIONS_BY_ID } from '../../content/companions'
+import { lookupForTest } from '../../i18n/lookup.testutil'
+import { bountyFor, shotProduction } from '../formulas/combat'
+import { eventFrequencyMultiplier } from '../formulas/modifiers'
+import { Decimal } from '../numbers/decimal'
+import { createRng } from '../rng'
+import { deserializeSave, serializeState } from '../save/serialize'
+import { createInitialState } from '../state/initialState'
+import type { GameState } from '../state/types'
+import { advanceCompanion, checkCompanions, companionInterval, companionLevel, companionWait, companionXp, selectCompanion } from './companions'
+import { catchEvent, eventGain } from './events'
+import { applyOffline } from './offline'
+import { foundTown } from './prestige'
+
+const PACE = COMPANION.intervalMs[0]
+const never = () => 0.999
+/** Deuxième ville, 10 Ranchs, tous les compagnons, `active` au travail. */
+function game(active: string, edit?: (s: GameState) => void): GameState {
+  const state = createInitialState(0, createRng(1))
+  state.run.buildings.ranch = 10
+  state.layer1.townsFounded = 1
+  state.permanent.companion = { ...state.permanent.companion, active, unlocked: Object.fromEntries(COMPANIONS.map((c) => [c.id, 1])) }
+  edit?.(state)
+  return state
+}
+const shot = (s: GameState) => bountyFor(s).add(shotProduction(s))
+
+describe('contenu des compagnons', () => {
+  it('chacun a ses textes et ses dessins', () => {
+    for (const { id } of COMPANIONS) {
+      for (const key of ['name', 'description', 'talent']) expect(lookupForTest(`companions.${id}.${key}`), `${id}.${key}`).toBeTypeOf('string')
+      expect(isMissing(`companion.${id}`), id).toBe(false)
+      expect(isMissing(`companion.${id}.attack`), id).toBe(false)
+    }
+    expect(COMPANION.xp).toHaveLength(COMPANION_MAX_LEVEL - 1)
+  })
+})
+
+describe('déblocage et choix', () => {
+  it('rien dans la première ville, le tatou dès la deuxième', () => {
+    const first = createInitialState(0, createRng(1))
+    first.permanent.stats.tumbleweedsCaught = 500
+    expect(checkCompanions(first, 5).joined).toEqual([])
+    const second = { ...first, layer1: { ...first.layer1, townsFounded: 1 } }
+    const { state, joined } = checkCompanions(second, 5)
+    expect(joined).toEqual(['armadillo', 'raccoon'])
+    expect(state.permanent.companion.active).toBe('armadillo')
+    expect(checkCompanions(state, 9).state).toBe(state)
+  })
+
+  it('un compagnon gagné reste acquis, et suit de ville en ville', () => {
+    const state = game('buffalo')
+    state.run.stats.earned = new Decimal('1e12')
+    expect(checkCompanions(foundTown(state, 0, createRng(2)), 0).state.permanent.companion).toMatchObject({ active: 'buffalo', unlocked: { buffalo: 1 } })
+  })
+
+  it('on en change quand on veut', () => {
+    const state = selectCompanion(game('armadillo', (s) => { s.permanent.companion.chargeMs = 900 }), 'raven')
+    expect(state.permanent.companion).toMatchObject({ active: 'raven', chargeMs: 0 })
+    expect(selectCompanion(state, 'coyote').permanent.companion.active).toBe('coyote')
+  })
+
+  it('refuse un compagnon pas encore obtenu', () => {
+    const state = game('armadillo', (s) => { s.permanent.companion.unlocked = { armadillo: 1 } })
+    expect(selectCompanion(state, 'raven')).toBe(state)
+  })
+
+  it('l’expérience fait monter de niveau, vaut pour tous et suit de ville en ville', () => {
+    const near = game('raccoon', (s) => { s.permanent.companion.xp = COMPANION.xp[0] - 1 })
+    expect(companionLevel(near)).toBe(1)
+    const { state, report } = advanceCompanion(near, COMPANION.intervalMs[0], false, never)
+    expect(report.levelUp).toBe(2)
+    expect(companionXp(state)).toEqual({ value: 0, goal: COMPANION.xp[1] - COMPANION.xp[0] })
+    expect(companionLevel(selectCompanion(state, 'raven'))).toBe(2)
+    state.run.stats.earned = new Decimal('1e12')
+    expect(companionLevel(foundTown(state, 0, createRng(2)))).toBe(2)
+    const top = game('raven', (s) => { s.permanent.companion.xp = 1e9 })
+    expect(companionLevel(top)).toBe(COMPANION_MAX_LEVEL)
+    expect(companionXp(top)).toBeNull()
+  })
+})
+
+describe('tirs', () => {
+  it('tire à son rythme, même par petits pas, avec la prime de Billy', () => {
+    let state = game('raccoon')
+    const gain = shot(state)
+    let shots = 0
+    for (let i = 0; i < 40; i++) {
+      const step = advanceCompanion(state, 100, false, never)
+      if (step.report.shot) shots++
+      state = step.state
+    }
+    expect(shots).toBe(2)
+    expect(state.run.dollars.toNumber()).toBeCloseTo(gain.mul(2).toNumber())
+    expect(state.run.stats.earnedFromCompanion.eq(state.run.dollars)).toBe(true)
+    expect(state.permanent.companion.xp).toBe(2)
+    expect(companionWait(state, false)).toBe(PACE)
+  })
+
+  it('ses bandits ne comptent ni au classement ni pour l’Armurier, et n’usent pas l’avis de recherche', () => {
+    const before = game('raccoon', (s) => { s.run.buffs.wanted = 10 })
+    const { state, report } = advanceCompanion(before, PACE, false, never)
+    expect(state.permanent.stats.kills).toBe(0)
+    expect(state.run.stats.kills).toBe(0)
+    expect(state.run.buffs.wanted).toBe(10)
+    expect(report.shot!.gain.lt(shot(before))).toBe(true)
+  })
+
+  it('ne travaille pas pendant une absence', () => {
+    expect(applyOffline(game('raccoon'), 3_600_000).state.run.stats.earnedFromCompanion.toNumber()).toBe(0)
+  })
+})
+
+describe('talents', () => {
+  it('tatou : un tir sur cinq est critique', () => {
+    const before = game('armadillo')
+    const { state } = advanceCompanion(before, 5 * PACE, false, never)
+    expect(state.run.dollars.toNumber()).toBeCloseTo(shot(before).mul(4 + BALANCE.critMultiplier).toNumber())
+  })
+
+  it('opossum et girafe : bonus plus longs, événements plus fréquents', () => {
+    const coffee = (id: string) => catchEvent(game(id), 'coffee').state.run.buffs.coffee
+    expect(coffee('opossum') / coffee('raven')).toBeCloseTo(1.25)
+    expect(eventFrequencyMultiplier(game('giraffe')) / eventFrequencyMultiplier(game('raven'))).toBeCloseTo(1.15)
+  })
+
+  it('coyote : plus rapide la nuit ; buffle : plusieurs bandits, moins souvent', () => {
+    expect(companionInterval(COMPANIONS_BY_ID.coyote, 1, false)).toBe(PACE)
+    expect(companionInterval(COMPANIONS_BY_ID.coyote, 1, true)).toBeLessThan(PACE)
+    const before = game('buffalo')
+    const talent = COMPANIONS_BY_ID.buffalo.talent as { value: number; slow: number }
+    expect(advanceCompanion(before, PACE * talent.slow - 1, false, never).report.shot).toBeNull()
+    expect(advanceCompanion(before, PACE * talent.slow, false, never).report.shot!.gain.toNumber()).toBeCloseTo(shot(before).mul(talent.value).toNumber())
+  })
+
+  it('corbeau : un objet brillant de temps en temps', () => {
+    const before = game('raven')
+    const talent = COMPANIONS_BY_ID.raven.talent as { everyMs: number; productionSeconds: number; bounties: number }
+    expect(advanceCompanion(before, talent.everyMs - 1, false, never).report.treasure).toBeNull()
+    expect(advanceCompanion(before, talent.everyMs, false, never).report.treasure!.toNumber()).toBeCloseTo(eventGain(before, talent).toNumber())
+  })
+})
+
+it('sauvegarde : le compagnon est relu tel quel, et une ancienne partie part de zéro', () => {
+  const state = game('coyote', (s) => { s.permanent.companion.xp = 4_321 })
+  const raw = JSON.parse(JSON.stringify(serializeState(state, 0)))
+  expect(deserializeSave(raw, 0, createRng(1)).state.permanent.companion).toEqual(state.permanent.companion)
+  delete raw.state.permanent.companion
+  expect(deserializeSave(raw, 0, createRng(1)).state.permanent.companion).toMatchObject({ unlocked: {}, active: '', xp: 0 })
+})

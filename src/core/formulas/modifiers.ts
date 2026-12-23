@@ -1,5 +1,6 @@
 import { ALLIES, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { BALANCE } from '../../content/balance'
+import { COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
@@ -38,6 +39,15 @@ function sumNodes(state: GameState, type: NodeEffectType): number {
 export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult')
 /** Durée à l'écran des événements et durée des bonus (Q5). */
 export const eventDurationMultiplier = (state: GameState): number => multiplyNodes(state, 'eventDurationMult')
+/** Le compagnon au travail, s'il y en a un. */
+export const activeCompanion = (state: GameState): CompanionDef | undefined => COMPANIONS_BY_ID[state.permanent.companion.active]
+
+function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult'): number {
+  const talent = activeCompanion(state)?.talent
+  return talent?.type === type ? talent.value : 1
+}
+/** Durée des bonus : Q5 et l'opossum (qui ne change pas le temps à l'écran). */
+export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult')
 /** Gains des duels contre les chefs de gang (P3). */
 export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult')
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), en ms. */
@@ -125,9 +135,9 @@ export function productionMultiplier(state: GameState): number {
   )
 }
 
-/** Multiplicateur de fréquence des événements : Ceinture × nœuds. */
+/** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe. */
 export function eventFrequencyMultiplier(state: GameState): number {
-  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult')
+  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult') * companionMult(state, 'eventFreqMult')
 }
 
 /** Bonus de critique additif : Foulard + Santiags + Tireuse d'élite + nœuds. */

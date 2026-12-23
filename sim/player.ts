@@ -20,6 +20,9 @@ import { foundTown } from '../src/core/engine/prestige'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
+import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
+import { activeCompanion } from '../src/core/formulas/modifiers'
+import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
 import { spendIngots } from './spend'
@@ -68,6 +71,8 @@ export interface TownResult {
   ingots: number
   /** Niveaux de l'arbre après les achats qui suivent. */
   nodes: Record<string, number>
+  /** Niveau du compagnon au départ de cette ville. */
+  companionLevel: number
 }
 
 export interface Purchase {
@@ -143,9 +148,33 @@ function creditClicks(state: GameState, clicks: number): GameState {
   }
 }
 
+/** Revenu moyen du compagnon ($/s) : le tatou, premier arrivé, qu'il garde toute la partie. */
+export function companionIncome(state: GameState): Decimal {
+  const def = activeCompanion(state)
+  if (!def) return new Decimal(0)
+  const chance = critChance(state)
+  const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
+  const boost = (1 + sure * (BALANCE.critMultiplier - 1)) / (1 + chance * (BALANCE.critMultiplier - 1))
+  const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
+  return expectedIncomePerClick(calm).mul((boost * 1000) / companionInterval(def, companionLevel(state), false))
+}
+
+function creditCompanion(state: GameState, dtMs: number): GameState {
+  const amount = companionIncome(state).mul(dtMs / 1000)
+  if (amount.lte(0)) return state
+  const { run, permanent } = state
+  const { companion } = permanent
+  const xp = companion.xp + dtMs / companionInterval(activeCompanion(state)!, companionLevel(state), false)
+  return {
+    ...state,
+    run: { ...run, dollars: run.dollars.add(amount), stats: { ...run.stats, earned: run.stats.earned.add(amount), earnedFromCompanion: run.stats.earnedFromCompanion.add(amount) } },
+    permanent: { ...permanent, companion: { ...companion, xp }, stats: { ...permanent.stats, totalEarned: permanent.stats.totalEarned.add(amount) } },
+  }
+}
+
 function advance(state: GameState, dtMs: number, cps: number, withAchievements: boolean, events: SimEvents | null): GameState {
   // Les clics d'abord : les bonus temporaires actifs pendant ce pas comptent, puis `tick` les fait expirer.
-  const played = tick(creditClicks(state, (cps * dtMs) / 1000), dtMs)
+  const played = tick(creditCompanion(creditClicks(state, (cps * dtMs) / 1000), dtMs), dtMs)
   const next = events ? events.advance(played, dtMs) : played
   return withAchievements ? checkAchievements(next, 0).state : next
 }
@@ -169,7 +198,7 @@ interface Option {
 }
 
 function income(state: GameState, cps: number): Decimal {
-  return totalProduction(state).add(clickIncomePerSecond(state, cps))
+  return totalProduction(state).add(clickIncomePerSecond(state, cps)).add(companionIncome(state))
 }
 
 function options(state: GameState, cps: number): Option[] {
@@ -231,7 +260,8 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       const gain = ingotGain(state)
       if (gain.gte(10) && gain.gte(state.layer1.ingotsEarned)) {
         const last = state
-        state = spendIngots(foundTown(state, now, rng), last, cps)
+        state = checkCompanions(foundTown(state, now, rng), 1).state
+        state = spendIngots(state, last, cps)
         if (achievements) state = checkAchievements(state, 0).state
         towns.push({
           endedAtMs: now,
@@ -239,6 +269,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
           realEndMs: now + awayMs,
           ingots: gain.toNumber(),
           nodes: state.layer1.nodes,
+          companionLevel: companionLevel(last),
         })
         lastPurchaseMs = now
         if (towns.length >= maxTowns) break

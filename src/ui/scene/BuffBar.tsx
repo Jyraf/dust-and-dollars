@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { BUFFS, EVENTS, type BuffDef } from '../../content/events'
-import { eventDurationMultiplier } from '../../core/formulas/modifiers'
+import { buffDurationMultiplier } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 
@@ -23,7 +23,7 @@ export function BuffBar() {
 
 function Buff({ def, left }: { def: BuffDef; left: number }) {
   // Barre pleine = ce qu'il restait au dernier ramassage. Au rechargement, on repart de la durée normale du bonus.
-  const usual = useGame((s) => usualAmount(def) * eventDurationMultiplier(s.game))
+  const usual = useGame((s) => usualAmount(def) * buffDurationMultiplier(s.game))
   const full = useRef(Math.max(left, usual))
   const before = useRef(left)
   if (left > before.current) full.current = left

@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
-export type ShopTab = 'buildings' | 'equipment' | 'allies'
+export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
 export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'synced'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced'
   /** Identifiant du succès ou de l'allié ou du chef, ou nom de la ville. */
   refId?: string
   more?: number
@@ -26,6 +26,7 @@ interface UiStore {
   pushSynced: () => void
   pushTown: (name: string) => void
   pushPoster: (bossId: string) => void
+  pushCompanions: (ids: readonly string[]) => void
   dismissToast: (id: number) => void
   /** Décalage de l'heure du jour (debug). */
   timeShiftMs: number
@@ -56,6 +57,7 @@ export const useUi = create<UiStore>((set) => ({
   pushSynced: () => set((s) => ({ toasts: withToasts(s.toasts, 'synced', ['']) })),
   pushTown: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'town', [name]) })),
   pushPoster: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'poster', [id]) })),
+  pushCompanions: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'companion', ids) })),
   timeShiftMs: 0,
   shiftTime: (ms) => set((s) => ({ timeShiftMs: s.timeShiftMs + ms })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),

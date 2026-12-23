@@ -19,6 +19,7 @@ export function startSoundtrack(): () => void {
       if (active && active.key !== before.events.active?.key) play(active.id === 'gangBoss' ? 'challenge' : 'event')
       if (before.events.tumbleweed && !tumbleweed && now.game.permanent.stats.tumbleweedsCaught > before.game.permanent.stats.tumbleweedsCaught) play('coins')
     }
+    if (now.companionFind !== before.companionFind && now.companionFind?.kind === 'level') play('achievement')
     if (now.game === before.game) return
     const [a, b] = [before.game, now.game]
     // Une partie chargée, importée ou effacée n'est pas une action du joueur.

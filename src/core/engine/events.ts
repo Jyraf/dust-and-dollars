@@ -11,7 +11,7 @@ import {
 } from '../../content/events'
 import { totalProduction } from '../formulas/buildings'
 import { bountyFor } from '../formulas/combat'
-import { eventDurationMultiplier } from '../formulas/modifiers'
+import { buffDurationMultiplier } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { GameState } from '../state/types'
@@ -173,7 +173,7 @@ export function catchEvent(state: GameState, id: EventId): CatchResult {
   }
   if (effect.type === 'buff') {
     // Deux bonus identiques ne se cumulent pas : le second rallonge le premier.
-    const amount = effect.amount * eventDurationMultiplier(state)
+    const amount = effect.amount * buffDurationMultiplier(state)
     const buffs = { ...counted.run.buffs, [effect.buff]: counted.run.buffs[effect.buff] + amount }
     return { state: { ...counted, run: { ...counted.run, buffs } }, gain: null }
   }

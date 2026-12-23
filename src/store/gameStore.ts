@@ -14,6 +14,9 @@ import {
   unlockDebug,
   updateSettings,
 } from '../core/engine/actions'
+import { advanceCompanion, checkCompanions, companionLevel, selectCompanion } from '../core/engine/companions'
+import { COMPANION, COMPANIONS } from '../content/companions'
+import { nightAt } from '../content/daylight'
 import { createShotLimiter } from '../core/formulas/combat'
 import { checkKidnappings, kidnap, newlyReady, readyAllies } from '../core/engine/allies'
 import { BACKUP, postponeBackup } from '../core/engine/backup'
@@ -32,7 +35,7 @@ import {
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { buyNode, foundTown } from '../core/engine/prestige'
 import { tick } from '../core/engine/tick'
-import { eventDurationMultiplier, eventFrequencyMultiplier } from '../core/formulas/modifiers'
+import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -50,8 +53,24 @@ export interface ShotFeedback {
   bounty: Decimal
 }
 
+/** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
+export const isNight = (game: GameState): boolean => nightAt(game.permanent.stats.playTimeMs + useUi.getState().timeShiftMs) > 0.5
+
+/** Dernière action du compagnon, pour l'animer ; `key` change à chaque fois. */
+export interface CompanionNews {
+  key: number
+  kind: 'shot' | 'treasure' | 'tumbleweed' | 'level'
+  gain: Decimal | null
+  crit: boolean
+}
+
 interface GameStore {
   game: GameState
+  companionShot: CompanionNews | null
+  companionFind: CompanionNews | null
+  selectCompanion: (id: string) => void
+  debugCompanions: () => void
+  debugCompanionLevel: () => void
   /** Multiplicateur de vitesse (debug). */
   speed: number
   /** Événements à l'écran et délais (non sauvegardés). */
@@ -112,6 +131,7 @@ interface GameStore {
 
 /** Au-delà de 10 tirs par seconde, un tir ne rapporte plus que la prime. */
 const countsForProduction = createShotLimiter()
+let newsKey = 0
 const rng = createRng((Date.now() ^ (Math.random() * 2 ** 32)) >>> 0)
 
 /**
@@ -158,7 +178,9 @@ function commit(game: GameState): GameState {
   const back = before ? newlyReady(before, checked, kidnapped) : []
   if (back.length > 0) queueMicrotask(() => useUi.getState().pushReady(back))
   ready = readyAllies(checked)
-  const { state, unlocked } = checkAchievements(checked, Date.now())
+  const { state: escorted, joined } = checkCompanions(checked, Date.now())
+  if (joined.length > 0) queueMicrotask(() => useUi.getState().pushCompanions(joined))
+  const { state, unlocked } = checkAchievements(escorted, Date.now())
   if (unlocked.length > 0) queueMicrotask(() => useUi.getState().pushAchievements(unlocked))
   return state
 }
@@ -185,23 +207,49 @@ export const useGame = create<GameStore>((set, get) => ({
   eventsPaused: false,
   setEventsPaused: (eventsPaused) => set({ eventsPaused }),
 
+  companionShot: null,
+  companionFind: null,
+
   advance: (dtMs, visible) =>
-    set((s) => ({
-      game: commit(tick(s.game, dtMs)),
-      events: s.eventsPaused
-        ? s.events
-        : advanceEvents(
-            s.events,
-            {
-              gameMs: dtMs,
-              realMs: dtMs / s.speed,
-              frequency: eventFrequencyMultiplier(s.game),
-              duration: eventDurationMultiplier(s.game),
-              visible,
-            },
-            rng,
-          ),
-    })),
+    set((s) => {
+      let game = tick(s.game, dtMs)
+      // Pendant un duel, événements et compagnon attendent.
+      if (s.eventsPaused) return { game: commit(game) }
+      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible }
+      const events = advanceEvents(s.events, clock, rng)
+      const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit })
+      let { companionShot, companionFind } = s
+      const step = advanceCompanion(game, dtMs, isNight(game), rng)
+      game = step.state
+      if (step.report.shot) companionShot = news('shot', step.report.shot.gain, step.report.shot.crit)
+      if (step.report.treasure) companionFind = news('treasure', step.report.treasure)
+      if (s.events.tumbleweed && !events.tumbleweed && activeCompanion(game)?.talent.type === 'catchTumbleweeds') {
+        const caught = catchTumbleweed(game)
+        game = caught.state
+        companionFind = news('tumbleweed', caught.gain)
+      }
+      if (step.report.levelUp) companionFind = news('level', null)
+      return { game: commit(game), events, companionShot, companionFind }
+    }),
+
+  // Il ne manque plus qu'un bandit pour le niveau suivant.
+  debugCompanionLevel: () =>
+    set((s) => {
+      const { companion } = s.game.permanent
+      const xp = Math.max(companion.xp, (COMPANION.xp[companionLevel(s.game) - 1] ?? 0) - 1)
+      return { game: { ...s.game, permanent: { ...s.game.permanent, companion: { ...companion, xp } } } }
+    }),
+
+  selectCompanion: (id) => {
+    set((s) => ({ game: commit(selectCompanion(s.game, id)) }))
+    get().save()
+  },
+  debugCompanions: () =>
+    set((s) => {
+      const { companion } = s.game.permanent
+      const unlocked = { ...Object.fromEntries(COMPANIONS.map((c) => [c.id, 1])), ...companion.unlocked }
+      return { game: { ...s.game, permanent: { ...s.game.permanent, companion: { ...companion, unlocked, active: companion.active || COMPANIONS[0].id } } } }
+    }),
 
   catchUp: (gapMs) =>
     set((s) => {

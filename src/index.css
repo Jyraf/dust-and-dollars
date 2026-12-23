@@ -200,6 +200,10 @@ body {
   50% { transform: translateY(calc(var(--px) * -1)); }
 }
 
+.fx-breathe {
+  animation: breathe 1.6s steps(1) infinite;
+}
+
 /* Le train arrive, marque l'arrêt au-dessus du saloon, puis file dans le tunnel */
 @keyframes train {
   0% { transform: translateX(calc(var(--px) * -330)); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
@@ -336,7 +340,7 @@ body {
   .fx-point, .fx-target { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
-  .fx-tumble, .fx-wiggle, .fx-stroll { animation: none; }
+  .fx-tumble, .fx-wiggle, .fx-stroll, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }
   .fx-bill, .fx-dust, .fx-earn, .fx-ko, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }

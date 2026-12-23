@@ -21,7 +21,7 @@ const HORSES: readonly HorseArt[] = [
 
 type Point = readonly [number, number]
 /** Contour fermé, arrondi entre les points (Catmull-Rom). */
-function outline(points: readonly Point[]): (x: number, y: number) => boolean {
+export function outline(points: readonly Point[]): (x: number, y: number) => boolean {
   const n = points.length, curve: Point[] = []
   for (let i = 0; i < n; i++) {
     const [a, b, c, d] = [points[(i + n - 1) % n], points[i], points[(i + 1) % n], points[(i + 2) % n]]

@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react'
+import { getSprite, isMissing, Sprite } from '../../assets/sprites'
+import { H } from '../../assets/street/scene'
+import type { CompanionDef, CompanionMove } from '../../content/companions'
+import { companionInterval, companionLevel, companionWait } from '../../core/engine/companions'
+import { activeCompanion } from '../../core/formulas/modifiers'
+import { t } from '../../i18n'
+import { isNight, useGame } from '../../store/gameStore'
+import { reducedMotion } from '../effects/motion'
+import { ATTACK_MS, attackMs, IMPACT, shouldAttack } from './attack'
+import { at, u } from './stage'
+
+/** Place des compagnons, à gauche de Billy : milieu et pieds, en pixels de la scène. La girafe se tient derrière le cheval. */
+const HOME = { x: 162, y: H - 10 }
+const GIRAFFE_HOME = { x: 176, y: H - 52 }
+/** Où est le bandit, au milieu du corps. */
+const TARGET = { x: 300, y: H - 72 }
+
+/** Ensuite, l'opossum fait le mort. */
+const AFTER_MS = 900
+
+/** Trajets, en pixels de la scène depuis la place du compagnon : `dx`, `dy` mènent au bandit. */
+function path(move: CompanionMove, dx: number, dy: number, px: number): Keyframe[] {
+  const go = (x: number, y: number, more = '') => `translate(${x * px}px, ${y * px}px) ${more}`
+  switch (move) {
+    case 'roll':
+      return [{ transform: go(0, 0) }, { transform: go(dx, dy, 'rotate(720deg)'), offset: IMPACT }, { transform: go(dx * 0.5, dy - 26, 'rotate(460deg)'), offset: 0.7 }, { transform: go(0, 0, 'rotate(0deg)') }]
+    case 'dash':
+      return [{ transform: go(0, 0) }, { transform: go(dx, dy), offset: IMPACT }, { transform: go(dx, dy, 'scaleX(-1)'), offset: IMPACT + 0.01 }, { transform: go(0, 0, 'scaleX(-1)') }]
+    case 'charge':
+      return [{ transform: go(0, 0) }, { transform: go(-8, 0), offset: 0.12 }, { transform: go(dx, dy), offset: IMPACT }, { transform: go(dx + 26, dy), offset: 0.55 }, { transform: go(0, 0) }]
+    case 'leap':
+      return [{ transform: go(0, 0) }, { transform: go(dx * 0.55, dy - 34, 'rotate(-14deg)'), offset: IMPACT * 0.6 }, { transform: go(dx, dy, 'rotate(12deg)'), offset: IMPACT }, { transform: go(dx * 0.4, dy * 0.4 - 16), offset: 0.75 }, { transform: go(0, 0) }]
+    case 'dive':
+      return [{ transform: go(0, 0) }, { transform: go(dx * 0.5, dy - 46, 'rotate(-20deg)'), offset: IMPACT * 0.55 }, { transform: go(dx, dy - 16, 'rotate(24deg)'), offset: IMPACT }, { transform: go(dx * 0.6, dy - 50, 'scaleX(-1)'), offset: 0.7 }, { transform: go(0, 0, 'scaleX(-1)') }]
+    case 'bonk':
+      return [{ transform: go(0, 0, 'rotate(-4deg)') }, { transform: go(dx, 10, 'rotate(9deg)'), offset: IMPACT }, { transform: go(dx, 6, 'rotate(3deg)'), offset: 0.65 }, { transform: go(0, 0) }]
+    case 'gun':
+      return [{ transform: go(0, 0) }, { transform: go(0, 0), offset: IMPACT }, { transform: go(-5, 0, 'rotate(-5deg)'), offset: IMPACT + 0.08 }, { transform: go(0, 0) }]
+  }
+}
+
+type Pose = '' | '.attack' | '.after'
+
+/** Le compagnon au travail (GDD §6.7). Il s'élance un peu avant son tir, pour toucher quand le bandit tombe. */
+export function Companion({ layer }: { /** `back` : derrière le cheval (la girafe) ; `front` : devant. */ layer: 'back' | 'front' }) {
+  const def = useGame((s) => activeCompanion(s.game))
+  if (!def || (def.id === 'giraffe') !== (layer === 'back')) return null
+  return <Working key={def.id} def={def} />
+}
+
+function Working({ def }: { def: CompanionDef }) {
+  const night = useGame((s) => isNight(s.game))
+  // En temps réel : le debug accélère le jeu, pas les gestes.
+  const interval = useGame((s) => companionInterval(def, companionLevel(s.game), isNight(s.game)) / s.speed)
+  const total = attackMs(interval)
+  const near = useGame((s) => !s.eventsPaused && companionWait(s.game, isNight(s.game)) / s.speed <= total * IMPACT)
+  const shots = useGame((s) => s.game.permanent.companion.shots)
+  const seen = useRef(shots)
+  const startedAt = useRef(-Infinity)
+  /** Numéro du tir pour lequel il s'est élancé. */
+  const aimedAt = useRef(-1)
+  const body = useRef<HTMLDivElement>(null)
+  const [pose, setPose] = useState<Pose>('')
+  const timers = useRef<number[]>([])
+
+  const giant = def.id === 'giraffe'
+  const home = giant ? GIRAFFE_HOME : HOME
+  const rest = getSprite(`companion.${def.id}`)
+
+  useEffect(() => {
+    const fired = shots !== seen.current
+    seen.current = shots
+    if (!shouldAttack({ near, fired, announced: aimedAt.current === shots, sinceLastMs: performance.now() - startedAt.current, totalMs: total })) return
+    aimedAt.current = near ? shots + 1 : shots
+    startedAt.current = performance.now()
+    timers.current.forEach(window.clearTimeout)
+    setPose('.attack')
+    const after = !isMissing(`companion.${def.id}.after`) && interval > ATTACK_MS + AFTER_MS + 300
+    timers.current = [window.setTimeout(() => setPose(after ? '.after' : ''), total)]
+    if (after) timers.current.push(window.setTimeout(() => setPose(''), total + AFTER_MS))
+    const el = body.current
+    if (!el || reducedMotion()) return
+    const px = el.offsetWidth / rest.width
+    // La tête de la girafe porte loin devant ses pattes.
+    const dx = giant ? 26 : TARGET.x - home.x - (def.move === 'charge' ? 20 : 8)
+    const dy = def.move === 'charge' ? -30 : TARGET.y + rest.height / 2 - home.y
+    el.animate(path(def.move, dx, dy, px), { duration: total, easing: 'linear' })
+  }, [near, shots])
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
+
+  // La nuit, le coyote chante entre deux bonds.
+  const howling = pose === '' && night && !isMissing(`companion.${def.id}.night`)
+  const id = `companion.${def.id}${howling ? '.night' : pose}`
+  const canvas = getSprite(id)
+  return (
+    <div className="pointer-events-none absolute" style={at(home.x - rest.width / 2, home.y - rest.height, rest.width)} role="img" aria-label={t(`companions.${def.id}.name`)}>
+      <span className="absolute bottom-[-3px] left-[6%] h-[8px] w-[88%] rounded-[50%] bg-[#3a1820]/45" />
+      <div ref={body} className={`relative ${giant ? 'origin-bottom' : 'origin-center'}`} style={{ height: u(rest.height) }}>
+        <div className={`absolute bottom-0 ${pose === '' ? 'fx-breathe' : ''}`} style={{ width: u(canvas.width), left: giant ? 0 : u((rest.width - canvas.width) / 2) }}>
+          <Sprite id={id} className="w-full" />
+          {pose === '.attack' && def.move === 'gun' && <span aria-hidden className="fx-muzzle absolute left-[52%] top-[6%] w-[26%]" style={{ animationDelay: `${total * IMPACT}ms`, animationFillMode: 'both' }} />}
+        </div>
+      </div>
+    </div>
+  )
+}
