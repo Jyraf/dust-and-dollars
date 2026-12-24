@@ -632,6 +632,8 @@ Purement cosmétiques : aucun bonus, pour que chacun porte ce qui lui plaît. Un
 | La Rouquine | 1 chef de gang battu en duel | tresse, corset rouge, jupe d'écuyère à franges, plume au chapeau |
 | Sac à patates | 10 duels perdus | toile de jute rapiécée, casserole sur la tête, pieds nus |
 | Ronin | un duel gagné en 300 ms ou moins | chapeau conique, kimono à vagues, hakama, katana au côté |
+| La Girafe | 100 événements attrapés | pelage à taches, long cou, bandana, chapeau trop petit coincé entre les cornes |
+| Poussière | 50 duels gagnés | pistolero original, façon western spaghetti : mal rasé, yeux en fente, veste indigo, cartouchières croisées, chapeau couleur de sable, bottes poussiéreuses |
 | Croque-mort | 10 000 bandits abattus | haut-de-forme, redingote, mètre ruban dans la poche |
 | Déguisé en cactus | 30 nuits passées en jeu (6 h) | cactus fleuri, dans son pot |
 | Bandit masqué | chaque chef de gang battu une fois | foulard rouge, maillot rayé, sac de butin |
@@ -1479,3 +1481,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.29** : le combat en coop devient un long siège en quatre étapes, d'une demi-heure, au repaire des bandits, à reprendre quand on veut et à relancer aussitôt (9.12). Le serveur change de route et gagne trois tables (15.10). |
 | 2026-12-24 | **v1.30** : grande passe sur les animations. Billy et les bandits vivent, quatre chutes et trois arrivées (14.4) ; passants, chien, poules, drapeaux, fumée et musique dans la rue (14.3). |
 | 2026-12-24 | **v1.31** : infos accessibles au doigt sur téléphone, pour les bâtiments, l'équipement, le Prestige et les succès (14). |
+| 2026-12-24 | **v1.32** : deux skins, la Girafe et Poussière, avec leurs regards de duel (9.9). |

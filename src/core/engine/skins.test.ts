@@ -30,6 +30,8 @@ describe('skins', () => {
     stats.duelsFalseStarts = 4
     expect(unlockedSkins(state)).not.toContain('potato')
     stats.duelsLost = 10
+    stats.eventsCaught = 100
+    stats.duelsWon = 50
     stats.playTimeMs = 30 * DAY_MS
     for (const boss of BOSSES) state.permanent.bosses[boss.id] = 1
     state.layer1.ingotsEarned = state.layer1.ingotsEarned.add(1_000)

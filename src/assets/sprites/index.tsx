@@ -1,6 +1,7 @@
 import { ALLY_ART, allyCanvas } from './allies'
 import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
+import { COSTUMES, type Costume } from './costumes'
 import { BILLY_HEIGHT, BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
 import { BOSS_ART, BOSS_CAST, BOSS_GAZES } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
@@ -90,9 +91,9 @@ export function getBillyPose(levels: Record<BillyLayer, number>, skin: SkinId | 
   const id = `pose:${pose}:${skin}:${costume ? levels.revolver : BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
   let canvas = drawn.get(id)
   if (canvas) return canvas
-  const rise = rest.height - BILLY_HEIGHT, waist = 42 + rise
+  const rise = rest.height - BILLY_HEIGHT, waist = 42 + rise, tall = costume ? (COSTUMES[costume] as Costume).tall ?? 0 : 0
   if (pose === 'dip') canvas = breathe(rest, waist)
-  else if (pose === 'blink') canvas = blink(rest, tone('white', 0), rise + 8, rise + 14, 21, 28)
+  else if (pose === 'blink') canvas = blink(rest, tone('white', 0), rise + 8 - tall, rise + 14 - tall, 21, 28)
   else if (pose === 'look') canvas = nod(rest, 18 + rise, -1)
   else if (pose === 'kick') canvas = kick(rest, waist, 3, 33)
   else if (pose === 'settle') canvas = kick(rest, waist, 1, 33)

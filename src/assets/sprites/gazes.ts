@@ -94,6 +94,31 @@ export const billyGaze = (hatLevel: number, squint: boolean): Canvas => {
 const SPECTRE = { dark: '#23405e', deep: '#3f6f95', mid: '#74abc9', light: '#b4dcea', white: '#f2fdff' }
 
 const LOOKS: Record<CostumeGaze, Look> = {
+  // Grands yeux doux et cils interminables, sous un chapeau trop petit
+  giraffe: {
+    skin: 'cream', hair: 'suede', brow: 'suede', iris: '#2a160e', thick: 1, open: 5, shadow: 0, arch: (t) => 9 + t * 0.6,
+    under: (s) => {
+      for (const [cx, cy, rx, ry] of [[17, 7, 5, 4], [27, 6, 4, 2.4], [38, 6, 5, 3], [48, 9, 4, 4], [58, 6, 5, 3], [69, 6, 4, 2.4], [79, 7, 5, 4], [15, 18, 3, 4], [81, 18, 3, 4], [47, 19, 3, 3]] as const) each(s, (x, y) => {
+        const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + hash(x >> 1, y >> 1, 12) * 0.35
+        return d < 0.75 ? tone('suede', 1) : d < 1.1 ? tone('suede', 2) : null
+      })
+    },
+    over: (s, squint) => {
+      for (const flip of [false, true]) for (const [x, y] of [[21, 12], [20, 11], [24, 11], [23, 10], [28, 11], [27, 10], [32, 11], [32, 10], [36, 11], [37, 10], [19, 13]] as const) s.px(flip ? W - 1 - x : x, y + (squint ? 1 : 0), INK)
+      for (let x = 34; x < 62; x++) for (let y = 0; y < 4; y++) s.px(x, y, y === 3 ? INK : tone('felt', y === 0 ? 0 : 1))
+      for (const x of [24, 66]) s.rect(x, 0, 6, 3, tone('cream', 0)).rect(x + 4, 0, 2, 3, tone('cream', 2)).rect(x - 1, 0, 1, 4, INK).rect(x + 6, 0, 1, 4, INK).rect(x, 3, 6, 1, INK)
+    },
+  },
+  // Deux fentes sous un bord de chapeau, barbe naissante et poussière : il attend que tu bouges
+  drifter: {
+    skin: 'tawny', hair: 'dark', iris: '#3f6f78', open: 2, thick: 4, shadow: 10, arch: (t) => 7 + t * 2.6,
+    over: (s) => {
+      each(s, (x, y) => (y < 7 ? (y === 6 ? INK : y === 4 || y === 5 ? tone('tan', 2) : tone('tan', hash(x, y, 3) > 0.88 ? 2 : y ? 1 : 0)) : null))
+      const line = tone('tawny', 2)
+      for (const flip of [false, true]) for (const [x, y] of [[20, 15], [19, 14], [18, 13], [17, 12], [20, 17], [19, 18], [18, 19], [17, 20], [25, 19], [27, 20], [29, 20], [31, 20], [33, 20], [35, 19], [41, 12], [41, 13], [41, 14]] as const) s.px(flip ? W - 1 - x : x, y, line)
+      each(s, (x, y) => (x < 12 || x > 83 || y < 8 ? null : y > 19 && Math.abs(x - 47) > 11 && hash(x, y, 7) > 0.5 ? tone('dark', 0) : hash(x, y, 17) > 0.975 ? tone('duster', 0) : null))
+    },
+  },
   // Tempes argentées, regard droit, ruban d'argent
   marshal: {
     skin: 'skin', hair: 'silver', iris: '#4f82b0', moustache: true, thick: 3, shadow: 7, arch: (t) => 7 + t * 1.8,

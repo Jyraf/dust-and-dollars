@@ -691,6 +691,8 @@ export const fr = {
     masked: { name: 'Bandit masqué', description: 'Discret, à part le sac avec un $ dessus.', how: 'Bats tous les chefs de gang' },
     banker: { name: 'Banquier véreux', description: 'Il braque des banques. De l’intérieur.', how: 'Gagne 1 000 lingots au total' },
     ghost: { name: 'Fantôme de l’Ouest', description: 'Mort trois fois. Toujours pas couché.', how: 'Fonde 10 villes' },
+    giraffe: { name: 'La Girafe', description: 'Gisèle jure qu’elles ne sont pas de la même famille.', how: 'Attrape 100 événements' },
+    drifter: { name: 'Poussière', description: 'Il ne parle pas. Il plisse les yeux, et ça suffit.', how: 'Gagne 50 duels' },
     undertaker: { name: 'Croque-mort', description: 'Il a déjà pris tes mesures.', how: 'Abats 10 000 bandits' },
     chicken: { name: 'Costume de poulet', description: 'Il a perdu un pari. Il ne veut pas en parler.', how: 'Recrute tous les compagnons' },
     marshal: { name: 'Marshal', description: 'Il fait respecter la loi. Surtout la sienne.', how: 'Échange des médailles du siège en coop' },

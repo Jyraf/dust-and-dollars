@@ -6,6 +6,8 @@ import type { GameState } from '../state/types'
 /** Compteurs qui ne redescendent jamais : un skin débloqué le reste. */
 const COUNTERS: Record<SkinCondition, (state: GameState) => number> = {
   bossWins: (s) => s.permanent.stats.bossDuelsWon,
+  duelsWon: (s) => s.permanent.stats.duelsWon,
+  events: (s) => s.permanent.stats.eventsCaught,
   duelsLost: (s) => s.permanent.stats.duelsLost,
   quickDraw: ({ permanent: { stats } }) => (stats.bestReactionMs > 0 && stats.bestReactionMs <= QUICK_DRAW_MS ? 1 : 0),
   nights: (s) => Math.floor(s.permanent.stats.playTimeMs / DAY_MS),

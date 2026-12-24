@@ -6,8 +6,8 @@ import { TRINKETS } from './trinkets'
  * Skins de Billy (GDD §9.9), purement cosmétiques. Débloqués par un exploit, calculé sur la partie : rien à sauvegarder.
  * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts), son regard (`LOOKS` dans sprites/gazes.ts) et ses textes (`skins.<id>`).
  */
-export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold' | 'marshal' | 'steam'
-export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed' | 'medals'
+export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold' | 'marshal' | 'steam' | 'giraffe' | 'drifter'
+export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'events' | 'duelsWon' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed' | 'medals'
 
 export interface SkinDef {
   id: SkinId
@@ -23,6 +23,8 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'redhead', condition: 'bossWins', value: 1 },
   { id: 'potato', condition: 'duelsLost', value: 10 },
   { id: 'ronin', condition: 'quickDraw', value: 1 },
+  { id: 'giraffe', condition: 'events', value: 100 },
+  { id: 'drifter', condition: 'duelsWon', value: 50 },
   { id: 'undertaker', condition: 'kills', value: 10_000 },
   { id: 'cactus', condition: 'nights', value: 30 },
   { id: 'masked', condition: 'posters', value: BOSSES.length },

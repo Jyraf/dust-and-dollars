@@ -15,6 +15,8 @@ export interface Costume {
   skin?: Material
   /** Lignes ajoutées au-dessus de la tête, pour ce qui dépasse. */
   rise: number
+  /** Hauteur des yeux au-dessus de ceux de Billy, pour un long cou : il cligne au bon endroit. */
+  tall?: number
   legs: (s: Sheet) => void
   /** Tout ce qui se dessine sous le bras gauche. */
   body: (s: Sheet) => void
@@ -541,5 +543,120 @@ const steam: Costume = {
   },
 }
 
-export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin, marshal, steam } as const satisfies Record<string, Costume>
+/** Pelage de girafe : des taches brunes de travers, séparées par des lignes crème. */
+const patches = (x: number, y: number): Ramp => {
+  let [first, second] = [99, 99]
+  const [cx, cy] = [Math.floor(x / 5), Math.floor(y / 5)]
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+    const d = Math.hypot(x - (i + 0.2 + hash(i, j, 21) * 0.6) * 5, y - (j + 0.2 + hash(i, j, 22) * 0.6) * 5)
+    if (d < first) [first, second] = [d, first]
+    else if (d < second) second = d
+  }
+  return rampOf(second - first > 1 ? 'suede' : 'cream')
+}
+
+/** Girafe : une vraie, debout, qui a coincé un tout petit chapeau entre ses cornes. */
+const giraffe: Costume = {
+  sleeve: 'cream', weave: patches, skin: 'dark', rise: 28, tall: 19,
+  legs: (s) => {
+    for (const dx of [12.8, 0]) {
+      sculpt(s, [[shift([[10.8, 40], [19, 40], [17.6, 52], [16.6, 60], [16, 73], [10.6, 73], [10.4, 61], [9.8, 52]], dx * 0.96), 4]], (x, y) => (y > 62 ? rampOf('cream') : patches(x, y)))
+      // Sabots fendus
+      const x = Math.round(dx)
+      sculpt(s, [[shift([[10, 72], [16.2, 72], [18, 78], [9, 78]], dx), 3]], rampOf('dark'))
+      s.rect(14 + x, 74, 1, 5, INK)
+    }
+  },
+  body: (s) => {
+    // Queue à toupet
+    sculpt(s, [[[[12, 40], [7.4, 43], [4.6, 50], [6, 50.6], [9, 45], [13, 43]], 1.4]], rampOf('cream'))
+    sculpt(s, [[[[4.4, 49], [7, 49.6], [6.4, 57], [4, 60], [2.6, 55]], 2]], rampOf('dark'))
+    sculpt(s, [[TORSO, 8]], patches, { bumps: BACKBONE })
+    // Ceinture de cow-boy
+    s.rect(12, 39, 15, 4, tone('dark', 1)).rect(12, 39, 15, 1, tone('dark', 0)).rect(12, 38, 15, 1, INK).rect(12, 43, 15, 1, INK)
+    s.stamp(16, 38, ['kkkkk', 'klllk', 'klkmk', 'kmmdk', 'kkkkk'], keys('gold'))
+  },
+  head: (s, r) => {
+    const at = (p: readonly Point[]) => shift(p, 0, r)
+    // Crinière, puis le cou
+    sculpt(s, [[at([[11.6, 20], [12.6, 10], [14, 0], [14.8, -9], [18, -10], [18, 2], [16, 20]]), 2]], rampOf('ginger'), { fur: [0.7, 0.2] })
+    sculpt(s, [[at([[13.4, 23], [15.2, 12], [16.6, 2], [17, -7], [24, -7], [24.6, 2], [25.2, 12], [27, 23]]), 5]], patches)
+    // Bandana rouge à la base du cou, noué derrière
+    sculpt(s, [[at([[8.4, 16], [13, 17.4], [13, 20], [9.6, 23]]), 1.8]], rampOf('red'))
+    sculpt(s, [[at([[12.4, 16.6], [19, 18], [26.4, 16.4], [28, 19.4], [20, 22.6], [12, 20.6]]), 2.6]], rampOf('red'))
+    for (const [x, y] of [[15, 19], [19, 20], [23, 19]] as const) s.px(x, y + r, tone('white', 0))
+    // Oreille en arrière
+    sculpt(s, [[at([[18, -9.4], [13.4, -13], [8.8, -13.4], [10, -10.4], [15.6, -7.4]]), 2]], rampOf('cream'))
+    s.rect(12, -11 + r, 4, 1, tone('pink', 1))
+    // Tête : front bombé, long museau
+    sculpt(s, [[at([[16.6, -7], [17.6, -13], [22, -15.4], [26.6, -13.6], [30.4, -9.6], [35.4, -8], [37.6, -5], [35.8, -2], [30, -1.6], [24, -2.4], [18.6, -3.4]]), 5]], (x, y) => (x > 31 ? rampOf('worn') : x < 23 && y - r > -9 ? patches(x, y) : rampOf('cream')))
+    // Naseau, sourire en coin, brin d'herbe
+    s.px(35, -6 + r, INK).px(34, -6 + r, tone('dark', 1))
+    for (const [x, y] of [[29, -4], [30, -3], [31, -3], [32, -3], [33, -3], [34, -3], [35, -4]] as const) s.px(x, y + r, INK)
+    for (const [x, y] of [[36, -3], [37, -2], [38, -2], [39, -3], [40, -4]] as const) s.px(x, y + r, tone('green', x % 2 ? 1 : 0))
+    // Grand œil à longs cils
+    s.stamp(22, -13 + r, ['k.k.k.', '.kkkkk', 'kwkkwk', 'kwkkkk', '.kkkk.'], { k: INK, w: tone('white', 0) })
+    // Cornes à bouts noirs, à travers le bord du chapeau
+    for (const [x, lean] of [[17, -1], [26, 1]] as const) {
+      sculpt(s, [[at([[x - 1, -14], [x + 1.4, -14], [x + 1.4 + lean, -21], [x - 1 + lean, -21]]), 1.6]], rampOf('cream'))
+      s.disc(x + lean, -22 + r, 1.9, 1.9, 'dark')
+    }
+    const felt = rampOf('felt')
+    sculpt(s, [[at([[12, -17.4], [15, -16], [28, -16], [31.4, -17.6], [29.6, -14.4], [21.6, -13.6], [13.6, -14.4]]), 1.8]], felt)
+    sculpt(s, [[at([[18.6, -15.4], [18.8, -20.6], [20.4, -22], [21.8, -21], [23.4, -22], [24.6, -20.4], [24.8, -15.4]]), 3]], felt)
+    s.rect(19, -17 + r, 6, 1, tone('red', 1))
+  },
+}
+
+/** Poussière : pistolero de western spaghetti, original. Veste indigo courte, cartouchières croisées, chapeau couleur de sable. */
+const drifter: Costume = {
+  sleeve: 'indigo', cuff: 'leather', skin: 'tawny', rise: 3,
+  legs: (s) => {
+    // Pantalon gris à bande rouille, hautes bottes, poussière jusqu'aux genoux
+    legs(s, (x, y) => (y > 46 && (x === 12 || x === 27) ? rampOf('rust') : rampOf('slate')))
+    shoes(s, 'brown', 59)
+    for (const dx of [12.8, 0]) {
+      const x = Math.round(dx)
+      s.stamp(7 + x, 73, ['.l.', 'lml', '.l.'], keys('steel'))
+      for (let j = 64; j < 78; j++) for (let i = 10; i < 19; i++) { const c = s.get(i + x, j); if (c && c !== INK && hash(i + x, j, 14) < (j - 62) / 34) s.px(i + x, j, tone('duster', 0)) }
+    }
+  },
+  body: (s) => {
+    const coat = rampOf('indigo')
+    // Large ceinture d'étoffe rouille, dont un pan flotte
+    sculpt(s, [[[[12.2, 35], [26.6, 35], [27, 43], [12, 43]], 3]], rampOf('rust'))
+    for (const y of [38, 41]) for (let x = 13; x < 26; x++) s.px(x, y, tone('rust', 2))
+    hang(s, [[12.4, 40], [16.6, 40], [16, 48], [14, 60], [9.6, 60], [11, 48]], 2, rampOf('rust'), [], (x) => 54 + (x % 2))
+    // Veste coupée à la taille, délavée aux épaules
+    hang(s, [[12.6, 21.4], [18, 19], [24.6, 20], [28, 23], [27.6, 29], [26.4, 36], [27, 46], [12, 46], [12.6, 36], [11.2, 28], [10.8, 23.6]], 7, coat, BACKBONE.slice(0, 3), () => 37)
+    for (let x = 12; x < 28; x++) for (let y = 21; y < 25; y++) { const c = s.get(x, y); if (c && c !== INK && hash(x, y, 15) > 0.55 + (y - 21) * 0.1) s.px(x, y, tone('duster', 1)) }
+    // Deux cartouchières en croix
+    for (const way of [1, -1]) for (let i = 0; i < 15; i++) {
+      const x = way > 0 ? 12 + i : 26 - i, y = 22 + i
+      s.px(x, y - 1, INK).px(x, y, tone('leather', 1)).px(x, y + 1, tone('leather', 2)).px(x, y + 2, INK)
+      if (i % 2) s.px(x, y, tone('gold', 0)).px(x, y + 1, tone('gold', 1))
+    }
+    // Étui bas sur la cuisse
+    sculpt(s, [[[[23.6, 43], [28, 42.4], [29.4, 47], [28.4, 54], [25, 54]], 2.2]], rampOf('leather'))
+    s.rect(24, 46, 5, 1, tone('steel', 0))
+  },
+  head: (s, r) => {
+    face(s, r, 'tawny', 'dark')
+    // Mâchoire mal rasée, bouche serrée sur une allumette, œil réduit à une fente
+    const skin = rampOf('tawny'), stubble = tone('dark', 0)
+    s.stamp(20, 14 + r, ['cbbbbk', 'ccbbbk', 'cxcxkkk', 'xcxcxk', '.kxkk.'], { b: skin[1], c: skin[2], x: stubble, k: INK })
+    s.stamp(21, 10 + r, ['ddddddd', 'kkkkkkk', 'ckwkkbk', 'cbdddbk'], { k: INK, w: tone('white', 0), b: skin[1], c: skin[2], d: skin[4] })
+    for (const [x, y] of [[26, 16], [27, 16], [28, 15], [29, 15]] as const) s.px(x, y + r, tone('straw', 0))
+    s.px(30, 14 + r, tone('red', 1))
+    // Col relevé
+    sculpt(s, [[shift([[14, 21.6], [14.4, 16.4], [17, 15.4], [18.6, 18.4], [23, 18.6], [25.4, 20.6], [22, 22.2], [17, 22.4]], 0, r), 2.2]], rampOf('indigo'))
+    // Haut chapeau pincé, bord large qui plonge devant, bande en peau de serpent
+    const felt = (x: number, y: number): Ramp => (hash(x, y, 16) > 0.93 ? dim(rampOf('tan')) : rampOf('tan'))
+    sculpt(s, [[shift([[14, 8], [13.8, 2], [15.4, -1.6], [18.4, -0.4], [21.6, -2.6], [24.8, -0.6], [25.8, 8], [20, 9]], 0, r), 5]], felt, { bumps: [[18.6, 1.4, 1.2, 3, -2.2]] })
+    for (let x = 14; x < 26; x++) for (let y = 5; y < 7; y++) s.px(x, y + r, (x + y) % 3 ? tone('snake', 2) : tone('black', 1))
+    sculpt(s, [[shift([[4.6, 5.6], [8.4, 7.2], [14, 7], [26, 7], [31.4, 8], [36, 11.4], [32, 11.4], [26, 10], [14, 10], [8, 9.2]], 0, r), 2.2]], felt)
+  },
+}
+
+export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin, marshal, steam, giraffe, drifter } as const satisfies Record<string, Costume>
 export type CostumeId = keyof typeof COSTUMES
