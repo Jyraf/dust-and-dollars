@@ -7,13 +7,15 @@ import { catchEvent, resolveHeist, catchTumbleweed, pickEvent } from '../src/cor
 import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
 import { resolveRaid } from '../src/core/engine/raids'
-import { RAID } from '../src/content/raid'
+import { STAGES } from '../src/content/raid'
 import { eventDurationMultiplier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
 import type { GameState } from '../src/core/state/types'
 
 /** Temps de réaction d'un joueur ordinaire face à un chef de gang (ms). */
 const REACTION_MS = [250, 400] as const
+/** Le siège est payé une fois par heure de jeu, une étape à la fois. */
+const RAID_EVERY_MS = 3_600_000
 /** Sacs ramassés en 15 s dans le train : de 4,5 à 7,5 clics par seconde. */
 const HEIST_BAGS = [68, 112] as const
 
@@ -24,15 +26,15 @@ export class SimEvents {
   /** Délais restants, en ms de jeu à fréquence ×1. */
   private eventMs: number
   private tumbleweedMs: number
-  private raidMs = RAID.everyMs
+  private raidMs = RAID_EVERY_MS
   private raids = 0
 
   /** `catchRate` : part des événements que le joueur voit et attrape à temps. */
   constructor(
     private catchRate: number,
     seed: number,
-    /** Amis présents à un combat en coop gagné chaque heure de jeu ; absent = aucun combat. */
-    private raidFriends?: number,
+    /** Dégâts infligés au siège en coop par heure de jeu ; un quart d'heure de tir en fait environ 22 500. */
+    private raidDamage = 0,
   ) {
     this.rng = createRng(seed)
     this.eventMs = between(this.rng, EVENT_TIMING.delayMs)
@@ -51,9 +53,9 @@ export class SimEvents {
     this.tumbleweedMs -= dtMs
     this.raidMs -= dtMs
     if (this.raidMs <= 0) {
-      this.raidMs += RAID.everyMs
-      // Trois heures de jeu par jour : une malle tous les trois combats.
-      if (this.raidFriends !== undefined) next = resolveRaid(next, { startedAt: ++this.raids * RAID.everyMs, won: true, damage: 1, friends: this.raidFriends }, Math.ceil(this.raids / 3))?.state ?? next
+      this.raidMs += RAID_EVERY_MS
+      // Trois heures de jeu par jour : au plus une malle.
+      next = resolveRaid(next, [{ stage: this.raids % STAGES, damage: this.raidDamage, doneAt: ++this.raids }], Math.ceil(this.raids / 3))?.state ?? next
     }
     if (this.eventMs <= 0) {
       const def = pickEvent(this.rng)

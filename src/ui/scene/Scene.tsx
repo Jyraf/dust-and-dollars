@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
 import type { Canvas } from '../../assets/sprites/canvas'
-import { H, moodOf, near, W } from '../../assets/street/scene'
+import { H, HIDEOUT, moodOf, near, W } from '../../assets/street/scene'
 import { PLACES } from '../../assets/street/buildings'
 import { figure, hostagePost, tiedFigure } from '../../assets/street/figures'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
@@ -39,7 +39,7 @@ import { at, COACH_LANE, standing, u } from './stage'
 import { duskTint, StreetView } from './StreetView'
 import { Townsfolk } from './Townsfolk'
 import { useTutorialTarget } from '../tutorial/Tutorial'
-import { useStreet } from './useStreet'
+import { useHideout, useStreet } from './useStreet'
 import { Built, WorkSite } from './WorkSite'
 
 /**
@@ -63,10 +63,15 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const raid = useRaid((s) => s.fighting)
   const raidHits = useRaid((s) => (s.fighting ? s.damage : 0))
   const tiers = useMemo(() => Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(buildings[def.id] ?? 0)])), [buildings])
-  const { shown, pixels, works } = useStreet(tiers, town, scenery)
+  const { shown, pixels: street, works } = useStreet(tiers, town, scenery)
+  // Le siège se passe loin de la ville, au repaire des bandits.
+  const gone = useRaid((s) => s.enteredAt > 0)
+  const siege = useRaid((s) => s.fighting || s.known)
+  const hideout = useHideout(siege)
+  const pixels = raid ? hideout : street
   const next = useGame((s) => BUILDINGS.find((def) => !tiers[def.id] && isForSale(s.game, def))?.id)
   const visible = shown?.tiers ?? {}
-  const mood = moodOf(shown ?? { mood: town, scenery })
+  const mood = moodOf(raid ? HIDEOUT : shown ?? { mood: town, scenery })
 
   const night = useNight()
   const aimed = useTutorialTarget('bandit')
@@ -217,19 +222,19 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         className={`fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : duel?.target.kind === 'legend' && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
         style={{ '--px': PIXEL, '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
-        {pixels && <StreetView pixels={pixels} railTier={visible.railroad ?? 0} night={night} />}
-        <Labels tiers={visible} />
+        {pixels && <StreetView pixels={pixels} railTier={raid ? 0 : visible.railroad ?? 0} night={night} />}
+        {!raid && <Labels tiers={visible} />}
         {/* Face à une légende, les passants courent se cacher. */}
-        <div className={duel?.target.kind === 'legend' || raid ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>
+        {!raid && <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>}
         {/* La diligence dorée roule ici : devant les bâtiments, derrière Billy et le bandit (EventsLayer). */}
         <div id={COACH_LANE} />
-        {works.map((id) => <WorkSite key={id} id={id} />)}
-        {built.map((id) => <Built key={id} id={id} />)}
-        {next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
-        <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>
+        {!raid && works.map((id) => <WorkSite key={id} id={id} />)}
+        {!raid && built.map((id) => <Built key={id} id={id} />)}
+        {!raid && next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
+        {!raid && <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>}
         {heist && <HeistTrain heist={heist} />}
         <Companion layer="back" />
-        <div className="absolute" style={at(HITCH_PLACE.x, HITCH_PLACE.y - HITCH.height, HITCH.width)}><HitchedHorse /></div>
+        {!raid && <div className="absolute" style={at(HITCH_PLACE.x, HITCH_PLACE.y - HITCH.height, HITCH.width)}><HitchedHorse /></div>}
 
         {duel ? (
           <DuelCast duel={duel} />
@@ -271,6 +276,9 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       {/* Il neige sur les Rocheuses, et bien plus fort quand le Trappeur blanc arrive. */}
       {duel?.target.kind === 'legend' && LEGENDS[duel.target.stationId].blink ? <Snow heavy /> : mood.land === 'rockies' && <Snow />}
 
+      {/* Le temps du trajet, à l'aller comme au retour */}
+      <div key={raid ? 'siege' : 'town'} aria-hidden className={gone ? 'fx-travel pointer-events-none absolute inset-0 z-[5] bg-[#1c0f10]' : 'hidden'} />
+
       {/* Compteur à gauche, fiche du bandit à droite */}
       {!duel && !heist && !raid && (
         <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2 max-sm:inset-x-1 max-sm:top-1 max-sm:gap-1">
@@ -278,9 +286,9 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
           <BanditCard />
         </div>
       )}
-      {!coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
+      {!raid && !coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
       {!raid && <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>}
-      <MuteButton />
+      {!raid && <MuteButton />}
       {glory && <div aria-hidden className="fx-glory pointer-events-none absolute inset-0 mix-blend-overlay" />}
       {layer}
     </div>

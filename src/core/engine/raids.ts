@@ -1,5 +1,5 @@
 import { RAID_REWARD } from '../../content/events'
-import { RAID } from '../../content/raid'
+import { STAGES } from '../../content/raid'
 import { SKINS_BY_ID } from '../../content/skins'
 import type { Decimal } from '../numbers/decimal'
 import type { GameState, RaidsState } from '../state/types'
@@ -7,43 +7,43 @@ import { creditEventGain, eventGain } from './events'
 import { skinUnlocked } from './skins'
 import { addChests } from './trinkets'
 
-/** Récompenses du combat en coop (GDD §9.12). */
-export interface RaidOutcome {
-  /** Heure de l'alerte : identifie le combat. */
-  startedAt: number
-  won: boolean
+/** Récompenses du siège en coop (GDD §9.12). */
+export interface RaidStageDue {
+  stage: number
+  /** Dégâts du joueur à cette étape. */
   damage: number
-  /** Ceux qui ont tiré au moins une fois, sans compter le joueur. */
-  friends: number
+  /** Heure (serveur) où elle a cédé. */
+  doneAt: number
 }
 export interface RaidReward {
+  /** Étapes payées d'un coup. */
+  stages: number
   gain: Decimal
   medals: number
   chest: boolean
-  record: boolean
 }
 
 const withRaids = (state: GameState, patch: Partial<RaidsState>): GameState => ({ ...state, permanent: { ...state.permanent, raids: { ...state.permanent.raids, ...patch } } })
 
-/** Verse les récompenses, une seule fois par combat, et seulement à qui a tiré ; `null` s'il n'y a rien à verser. */
-export function resolveRaid(state: GameState, { startedAt, won, damage, friends }: RaidOutcome, day: number): { state: GameState; reward: RaidReward } | null {
+/** Verse les étapes passées, une seule fois chacune, et seulement à qui y a tiré ; `null` s'il n'y a rien à verser. */
+export function resolveRaid(state: GameState, dues: readonly RaidStageDue[], day: number): { state: GameState; reward: RaidReward } | null {
   const { raids } = state.permanent
-  // Une récompense par heure, même en passant d'un groupe à l'autre.
-  if (damage <= 0 || (raids.last > 0 && startedAt < raids.last + RAID.everyMs)) return null
-  const bonus = 1 + RAID_REWARD.friendBonus * Math.min(RAID_REWARD.friendsMax, friends)
-  const gain = eventGain(state, won ? RAID_REWARD.win : RAID_REWARD.lose).mul(won ? bonus : 1)
-  const medals = won ? RAID_REWARD.medals.win : RAID_REWARD.medals.lose
+  const fresh = dues.filter((due) => due.doneAt > raids.last && due.damage > 0)
+  if (!fresh.length) return null
+  const damage = fresh.reduce((sum, due) => sum + due.damage, 0)
+  const gain = eventGain(state, RAID_REWARD.gain).mul(damage / RAID_REWARD.perDamage)
+  const medals = fresh.reduce((sum, due) => sum + (RAID_REWARD.medals[due.stage] ?? 0), 0)
+  const won = fresh.filter((due) => due.stage === STAGES - 1).length
   // Un changement de fuseau peut faire reculer le jour : pas de deuxième malle pour autant.
-  const chest = won && day > raids.chestDay
+  const chest = won > 0 && day > raids.chestDay
   const paid = withRaids(creditEventGain(state, gain), {
-    last: startedAt,
+    last: Math.max(...fresh.map((due) => due.doneAt)),
     chestDay: chest ? day : raids.chestDay,
     medals: raids.medals + medals,
-    won: raids.won + (won ? 1 : 0),
-    lost: raids.lost + (won ? 0 : 1),
-    bestDamage: Math.max(raids.bestDamage, damage),
+    won: raids.won + won,
+    damage: raids.damage + damage,
   })
-  return { state: chest ? addChests(paid, RAID_REWARD.chests) : paid, reward: { gain, medals, chest, record: damage > raids.bestDamage } }
+  return { state: chest ? addChests(paid, RAID_REWARD.chests) : paid, reward: { stages: fresh.length, gain, medals, chest } }
 }
 
 /** Échange des médailles contre un skin. */

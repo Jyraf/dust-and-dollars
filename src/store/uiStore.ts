@@ -7,7 +7,7 @@ export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests'
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -35,6 +35,8 @@ interface UiStore {
   /** Le chantier de la Ligne du Pacifique vient d'ouvrir. */
   pushLine: () => void
   pushContracts: (ids: readonly string[]) => void
+  /** Étapes du siège passées sans le joueur : ce qu'il y gagne. */
+  pushSiege: (text: string) => void
   /** Tous les skins essayables (debug), jusqu'au prochain chargement. */
   allSkins: boolean
   toggleAllSkins: () => void
@@ -75,6 +77,7 @@ export const useUi = create<UiStore>((set) => ({
   pushSkins: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'skin', ids.slice(0, 3)) })),
   pushLine: () => set((s) => ({ toasts: withToasts(s.toasts, 'line', ['']) })),
   pushContracts: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'contract', ids) })),
+  pushSiege: (text) => set((s) => ({ toasts: withToasts(s.toasts, 'siege', [text]) })),
   allSkins: false,
   toggleAllSkins: () => set((s) => ({ allSkins: !s.allSkins })),
   timeShiftMs: 0,

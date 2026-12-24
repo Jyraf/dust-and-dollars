@@ -35,7 +35,7 @@ import {
 } from '../core/engine/events'
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { advanceContracts, dayNumber } from '../core/engine/contracts'
-import { buySkin, resolveRaid, type RaidOutcome, type RaidReward } from '../core/engine/raids'
+import { buySkin, resolveRaid, type RaidReward, type RaidStageDue } from '../core/engine/raids'
 import { deposit, isLineOpen, resolveLegend, withStation, type Currency } from '../core/engine/line'
 import { LINE, STATIONS } from '../content/line'
 import { buyNode, foundTown } from '../core/engine/prestige'
@@ -110,8 +110,8 @@ interface GameStore {
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
   /** Encaisse le butin de l'attaque du train. */
   resolveHeist: (bags: number) => { gain: Decimal; record: boolean }
-  /** Récompenses du combat en coop, une fois par combat ; une répétition (debug) les montre sans les verser. */
-  resolveRaid: (outcome: RaidOutcome, rehearsal?: boolean) => RaidReward | null
+  /** Récompenses du siège en coop, une fois par étape ; une répétition (debug) les montre sans les verser. */
+  resolveRaid: (dues: readonly RaidStageDue[], rehearsal?: boolean) => RaidReward | null
   buySkin: (id: string) => void
   debugMedals: () => void
   /** Verse une part de la bourse à la gare en chantier (GDD §10.8). */
@@ -351,10 +351,10 @@ export const useGame = create<GameStore>((set, get) => ({
     return { gain, record }
   },
 
-  resolveRaid: (outcome, rehearsal = false) => {
+  resolveRaid: (dues, rehearsal = false) => {
     const { game } = get()
     const from = rehearsal ? { ...game, permanent: { ...game.permanent, raids: { ...game.permanent.raids, last: 0 } } } : game
-    const paid = resolveRaid(from, outcome, dayNumber(Date.now()))
+    const paid = resolveRaid(from, dues, dayNumber(Date.now()))
     if (paid && !rehearsal) {
       set({ game: commit(paid.state) })
       get().save()

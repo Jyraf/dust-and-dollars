@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { drawStreet, type StreetPixels, type StreetSpec } from '../../assets/street/scene'
+import { drawStreet, HIDEOUT, type StreetPixels, type StreetSpec } from '../../assets/street/scene'
 import { reducedMotion } from '../effects/motion'
 
 /** Durée minimale d'un chantier : le dessin est parfois plus rapide, mais on veut voir les travaux. */
@@ -32,6 +32,18 @@ export function renderStreet(spec: StreetSpec): Promise<StreetPixels> {
     current.addEventListener('error', onError)
     current.postMessage({ id, spec })
   }).catch(() => drawStreet(spec))
+}
+
+/** Le repaire des bandits, dessiné d'avance dès que le joueur a un groupe. */
+export function useHideout(wanted: boolean): StreetPixels | null {
+  const [pixels, setPixels] = useState<StreetPixels | null>(null)
+  useEffect(() => {
+    if (!wanted || pixels) return
+    let alive = true
+    void renderStreet(HIDEOUT).then((drawn) => alive && setPixels(drawn))
+    return () => { alive = false }
+  }, [wanted, pixels])
+  return pixels
 }
 
 interface Street {

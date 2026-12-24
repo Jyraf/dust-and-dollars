@@ -8,7 +8,7 @@
     { "binding": "DB", "database_name": "dust-and-dollars", "database_id": "e891529a-2d99-4d31-a678-0867c0d0d112", "migrations_dir": "migrations" }
   ],
   // 60 requêtes par minute et par adresse : un joueur normal en fait une ou deux.
-  // Un combat en coop en fait trente : sa limite laisse la place à plusieurs joueurs sous le même toit.
+  // Un siège en coop en fait trente : sa limite laisse la place à plusieurs joueurs sous le même toit.
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
     { "name": "RAID_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } }

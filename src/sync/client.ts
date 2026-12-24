@@ -1,5 +1,5 @@
 import type { Rival, Score } from './league'
-import type { RaidReply } from './raid'
+import type { RaidBody, RaidReply } from './raid'
 
 /** Appels au serveur de synchro (GDD §15.10). Sans adresse configurée, la synchro n'est pas proposée. */
 const URL_BASE = (import.meta.env.VITE_SYNC_URL ?? '').replace(/\/$/, '')
@@ -62,13 +62,14 @@ export const fetchRivals = (group: string) => callLeague(group, 'GET')
 export const sendScore = (group: string, player: string, score: Score) => callLeague(`${group}.${player}`, 'PUT', score)
 export const leaveLeague = (group: string, player: string) => callLeague(`${group}.${player}`, 'DELETE')
 
-/** Combat en coop (GDD §9.12). Sans `body`, on regarde ; avec, on participe. */
-export async function callRaid(auth: string, body?: { start?: true; damage: number }): Promise<RaidReply> {
+/** Siège en coop (GDD §9.12). Avec un nombre, on regarde depuis cette dernière étape payée ; avec un `RaidBody`, on participe. */
+export async function callRaid(auth: string, body: RaidBody | number): Promise<RaidReply> {
+  const watching = typeof body === 'number'
   try {
-    const response = await fetch(`${URL_BASE}/v1/raid`, {
-      method: body ? 'PUT' : 'GET',
+    const response = await fetch(`${URL_BASE}/v1/siege${watching ? `?since=${body}` : ''}`, {
+      method: watching ? 'GET' : 'PUT',
       headers: { Authorization: `Bearer ${auth}`, 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      body: watching ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(6_000),
     })
     if (response.status === 403) return { type: 'member' }

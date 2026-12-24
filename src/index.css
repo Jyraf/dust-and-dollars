@@ -399,7 +399,9 @@ body {
 }
 .fx-tap { animation: tap 120ms ease-out; }
 
-/* Combat en coop (GDD §9.12) */
+/* Siège en coop (GDD §9.12) */
+@keyframes travel { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+.fx-travel { animation: travel 900ms steps(8) both; }
 @keyframes raid-in {
   0% { transform: translateX(calc(270 * var(--px))); }
   12% { transform: translate(calc(230 * var(--px)), calc(-4 * var(--px))); }
@@ -430,12 +432,6 @@ body {
 .fx-raid-flag { transform-origin: left; animation: raid-flag 1s steps(4) infinite; }
 @keyframes raid-boom { 0% { transform: scale(0.2); opacity: 1; } 60% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
 .fx-raid-boom { background: radial-gradient(circle, #fff3c4 24%, #ffd24a 25% 42%, #e06a1f 43% 58%, #7a2a1a 59% 68%, transparent 69%); animation: raid-boom 420ms steps(6) both; }
-@keyframes raid-flee {
-  0% { transform: scaleX(1); }
-  12% { transform: scaleX(-1); }
-  100% { transform: translateX(calc(330 * var(--px))) scaleX(-1); }
-}
-.fx-raid-flee { animation: raid-flee 2.6s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
 @keyframes raid-charge { from { transform: scale(0.2); opacity: 0.4; } to { transform: scale(1.25); opacity: 1; } }
 .fx-raid-charge { background: radial-gradient(circle, #fff3c4 20%, #ff8a3a 21% 48%, #d93a2088 49% 68%, transparent 69%); animation: raid-charge 1.1s steps(8) both; }
 @keyframes raid-blast { 0% { transform: scale(0.3); opacity: 1; } 40% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
@@ -672,7 +668,7 @@ body {
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
   .fx-heist-in, .fx-heist-out, .fx-heist-shake, .fx-tap { animation: none; }
-  .fx-loot { display: none; }
+  .fx-loot, .fx-travel { display: none; }
   .fx-tumble, .fx-wiggle, .fx-stroll, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }

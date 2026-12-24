@@ -73,7 +73,26 @@ const rockies: Skyline = (x, y, _w, horizon) => {
   return null
 }
 
-export const SKYLINES = { canyon, plains, rockies }
+/** Le repaire des bandits : deux parois presque verticales, un passage étroit, un peu de lointain au fond. */
+const RAVINE = ['#c4623c', '#a84a30', '#b8583a', '#8c3a2a', '#b05034', '#96402c', '#7c3026'].map(hex)
+const hideout: Skyline = (x, y, w, horizon) => {
+  for (const [i, near, haze] of [[1, 1, 0], [0, 0, 0.42]] as const) {
+    const s = 41 + i * 12, wide = near ? 88 : 46, gap = Math.abs(x - w * 0.37) - wide - smooth(x / 7, s) * 10
+    if (!near && y > horizon - 26 - Math.round(smooth(x / 14, s + 3) * 4) * 3) return lerp(hex('#c4785a'), hex('#a85e50'), smooth(x / 5, s + 4))
+    if (gap < 0) continue
+    // Un à-pic en marches, puis un plateau dentelé sous le ciel
+    const height = Math.round((Math.min(near ? 126 : 104, (near ? 58 : 40) + gap * (near ? 3.4 : 2.2)) + smooth(x / 19, s + 1) * 14) / 5) * 5
+    const top = horizon - height
+    if (y < top) continue
+    const crack = smooth(x / 5 + smooth(y / 14, s + 2) * 1.6, s + 5), band = RAVINE[Math.floor((y + smooth(x / 34, s) * 9) / 11) % RAVINE.length]!
+    const k = y - top < 2 ? 1.25 : crack > 0.8 ? 0.62 : crack > 0.66 ? 0.8 : crack < 0.18 ? 1.12 : (y + i * 4) % 22 < 2 ? 1.1 : 1
+    // Plus sombre en bas : le soleil n'y descend pas
+    return lerp(mul(band, k * (1.04 - (0.3 * (y - top)) / 150)), hex('#e0946a'), haze)
+  }
+  return null
+}
+
+export const SKYLINES = { canyon, plains, rockies, hideout }
 export type Land = keyof typeof SKYLINES
 
 /** Bisons qui broutent, vus de loin ; la tête à gauche. */

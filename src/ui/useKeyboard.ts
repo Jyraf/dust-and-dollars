@@ -113,7 +113,7 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
         return
       }
       if (useRaid.getState().fighting) {
-        if (e.key === 'Escape' || e.key === 'Enter') useRaid.getState().close()
+        if (e.key === 'Escape' || (e.key === 'Enter' && useRaid.getState().won)) useRaid.getState().leave()
         return
       }
       if (e.key.toLowerCase() === 'g') {

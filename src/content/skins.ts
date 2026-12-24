@@ -30,7 +30,7 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'banker', condition: 'ingots', value: 1_000 },
   { id: 'ghost', condition: 'towns', value: 10 },
   { id: 'gold', condition: 'trinketsMaxed', value: TRINKETS.length },
-  // Échangés contre des médailles du combat en coop (GDD §9.12) : `value` est le prix.
+  // Échangés contre des médailles du siège en coop (GDD §9.12) : `value` est le prix.
   { id: 'marshal', condition: 'medals', value: 15 },
   { id: 'steam', condition: 'medals', value: 45 },
 ]

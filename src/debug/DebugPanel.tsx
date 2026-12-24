@@ -117,6 +117,7 @@ function Modifiers() {
 
 /** Panneau debug (GDD §15.7). Visible en développement, ou en production après avoir tapé « yeehaw ». */
 export function DebugPanel() {
+  const rehearsing = useRaid((s) => s.rehearsing)
   const [open, setOpen] = useState(false)
   const [details, setDetails] = useState(false)
   const speed = useGame((s) => s.speed)
@@ -192,6 +193,8 @@ export function DebugPanel() {
         <Button onClick={() => useUi.getState().shiftTime(DAY_MS / 4)}>{t('debug.time')}</Button>
         <Button onClick={() => useDuel.getState().startBossDuel()}>{t('debug.duel')}</Button>
         <Button onClick={() => useRaid.getState().rehearse()}>{t('debug.raid')}</Button>
+        {rehearsing && <Button onClick={() => useRaid.getState().skipStage()}>{t('debug.raidSkip')}</Button>}
+        {rehearsing && <Button onClick={() => useRaid.getState().endRehearsal()}>{t('debug.raidEnd')}</Button>}
         <Button onClick={actions.debugMedals}>{t('debug.medals')}</Button>
         <Button onClick={() => actions.debugGolden()}>{t('debug.golden')}</Button>
         <Button onClick={() => actions.debugChests(10)}>{t('debug.chests')}</Button>

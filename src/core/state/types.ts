@@ -176,16 +176,17 @@ export interface ContractsState {
   total: number
 }
 
-/** Combats en coop (GDD §9.12). */
+/** Sièges en coop (GDD §9.12). */
 export interface RaidsState {
-  /** Alerte du dernier combat réglé (heure du serveur) : ses récompenses ne tombent qu'une fois. */
+  /** Heure (serveur) de la dernière étape payée : ses récompenses ne tombent qu'une fois. */
   last: number
   /** Jour de la dernière malle gagnée. */
   chestDay: number
   medals: number
+  /** Sièges gagnés. */
   won: number
-  lost: number
-  bestDamage: number
+  /** Dégâts infligés en tout. */
+  damage: number
   /** Skins échangés contre des médailles (1). */
   skins: Record<string, number>
 }

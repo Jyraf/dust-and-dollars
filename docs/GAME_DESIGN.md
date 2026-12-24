@@ -615,7 +615,7 @@ Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueu
 
 - **Six classements** : fortune amassée, duel le plus rapide, villes fondées, affiches, bandits abattus, succès. À égalité, même rang. Le premier de chaque porte un titre (« Le plus riche », « La gâchette la plus rapide »…), dès que le groupe compte deux joueurs.
 - **Photo de profil** : la tête de Billy dans la tenue du joueur, skin compris ; en tenue normale, on voit son équipement. Un joueur dont le jeu n'est pas à jour a un Billy sans équipement.
-- **Aucun bonus de jeu** : le classement ne donne que la gloire. Le groupe sert aussi au combat en coop, qui, lui, rapporte (9.12).
+- **Aucun bonus de jeu** : le classement ne donne que la gloire. Le groupe sert aussi au siège en coop, qui, lui, rapporte (9.12).
 - **Mise à jour** : à l'ouverture du panneau et toutes les 5 minutes quand on regarde le jeu.
 - **Vie privée** : le groupe voit le nom, la ville, les scores et la dernière activité. Quitter le groupe efface la ligne. Un joueur absent 90 jours est retiré.
 - **Triche** : le jeu calcule ses scores lui-même, donc un bricoleur peut mentir. On l'accepte entre amis. Le serveur refuse seulement les valeurs absurdes, et 🐞 signale qui a ouvert le mode debug.
@@ -704,31 +704,45 @@ Trois frères, **un par manche**. Signal « DÉGAINEZ ! » normal : la difficult
 - 7 fois sur 10, il réapparaît avec autre chose en main (piège à loup, gourde). Il tire en 740 ms, 40 ms de moins par touche reçue.
 - Entrée en scène dans le blizzard : sa silhouette disparaît et réapparaît, chaque fois plus près.
 
-### 9.12 Combat en coop
+### 9.12 Siège en coop
 
-Une fois par heure, un groupe de Rivaux (9.8) attaque ensemble un ennemi. Demandé par le joueur (une heure plutôt qu'une semaine). Deux ennemis se relaient, choisis par lui à la place d'un éléphant mécanique qui ne lui plaisait pas :
+Un ennemi énorme que tout le groupe de Rivaux (9.8) use ensemble, **sans chrono ni rendez-vous**. Jusqu'à la v1.28, c'était un combat de 90 s, une fois par heure : trop court et trop rare selon le joueur, qui voulait « un long combat que tu peux reprendre quand tu veux », sans pause entre deux.
 
-- **Le Fort Sans-Loi** : il sort de terre ; des bandits surgissent à ses cinq ouvertures. Vaincu, il s'écroule.
-- **Le gang au complet** : un des 13 chefs du Mur des primes, tiré au sort, debout sur un chariot blindé à mitrailleuse. Vaincu, le chariot explose ; sinon il s'enfuit.
+- **Au repaire des bandits** : le siège se passe loin de la ville, dans un canyon en cul-de-sac (grottes, passerelles, pont de corde, camp), de jour comme de nuit. Un court fondu fait le trajet. Demandé par le joueur : la ville derrière le fort n'avait pas de sens.
+- **On entre et on sort quand on veut** : pastille au bas de la rue, ou panneau Rivaux ; bouton doré « Revenir en ville » pendant le combat. Les dégâts restent, des jours s'il le faut. Pendant qu'on se bat, événements et compagnon attendent ; après 3 min sans un tir, on rentre en ville tout seul.
+- **Dès que l'ennemi tombe, n'importe qui lance le suivant.** Le fort et le gang se relaient ; un des 13 chefs du Mur des primes, tiré au sort, commande.
+- **Quatre étapes**, et l'ennemi se casse à vue d'œil :
 
-**Déroulement**
-1. **Alerte** : n'importe quel membre la sonne dans le panneau Rivaux. Les autres, s'ils ont le jeu ouvert, entendent la cloche et voient « Rejoindre » (délai de 30 s au plus, 1 min onglet masqué ; le titre de l'onglet prévient aussi).
-2. **Rassemblement** (2 min) : la partie continue, les présents s'alignent dans la rue, dans leur tenue.
-3. **Combat** (90 s) : chaque clic ou Espace est un tir, sans limite. La **cible jaune** change de place toutes les 3 s et vaut **5 tirs**. Quatre à six **salves** : après 1,1 s d'avertissement, tirer pendant 1,5 s laisse sonné 3 s. On peut encore rejoindre en cours de route.
+| Étape | Fort Sans-Loi | Le gang au complet | Vie par combattant | Médailles |
+|---|---|---|---|---|
+| 1 | Palissade | Roues | 9 000 | 2 |
+| 2 | Tours | Blindage | 10 500 | 2 |
+| 3 | Porte | Mitrailleuse | 12 000 | 2 |
+| 4 | Le chef, dans le portail béant | Le chef, sur l'épave | 13 500 | 6 |
 
-**Vie** : 800 par combattant, moins pour un retardataire (au prorata du temps restant). Un inscrit qui ne vient pas cesse de compter après 10 s. Tout le monde frappe pareil, riche ou fauché. Repère : un joueur seul, 5 clics/s, 60 % sur la cible, gagne en 50 s environ ; à Espace seul, il perd.
+**Combat** : chaque clic ou Espace est un tir, sans limite, et tout le monde frappe pareil, riche ou fauché. La **cible jaune** change de place toutes les 3 s et vaut **5 tirs, 6 dès qu'un ami est présent**. Une **salve** toutes les 17 s en moyenne : après 1,1 s d'avertissement, tirer pendant 1,5 s laisse sonné 3 s. Les canons se taisent 4 s à l'arrivée et après chaque étape. Les amis présents sont dans la rue, dans leur tenue ; une cloche annonce un renfort.
 
-| | Dollars | Médailles | Malle |
-|---|---|---|---|
-| Victoire | max(30 min de production, 1 500 primes), +10 % par ami qui a tiré (5 au plus) | 3 | 1, à la première victoire du jour |
-| Défaite | max(5 min, 250 primes) | 1 | — |
+**Vie** : 45 000 par combattant attendu, soit une demi-heure de tir, durée voulue par le joueur (repère : 7 clics/s, 70 % sur la cible, salves évitées, 22 à 27 dégâts/s ; un cliqueur très rapide mettra moins). Elle est fixée au lancement et ne bouge plus.
+- *Combattants attendus* : ceux qui ont fait au moins 5 % des dégâts du siège précédent ; au tout premier, les membres du groupe vus ces 3 derniers jours.
+- *De plus en plus coriace* : +5 % par siège, jusqu'à moitié plus.
 
-- Il faut avoir tiré au moins une fois. Une récompense par heure au plus, même en changeant de groupe. Qui ferme le jeu avant la fin touche sa part en revenant, tant que personne n'a sonné l'alerte suivante.
-- Les **médailles** s'échangent contre deux skins (9.9). Stats : combats gagnés, record de dégâts, médailles.
-- **Simulation**, combat gagné toutes les heures avec 2 amis : dix villes 4 à 6 % plus vite pour un joueur type (21,5 → 20,3 h et 23,4 → 22,4 h sur deux parties), 14 % pour un actif (15,3 → 13,1 h).
-- **Réseau** : le serveur garde l'alerte et les dégâts de chacun, et décide de la victoire. Le jeu envoie son total toutes les 2 s, montre ses propres tirs tout de suite, et garde les tirs pendant une coupure. Salves et cibles sont calculées à partir de l'heure de l'alerte : tout le monde voit les mêmes sans rien échanger.
+**Récompenses**, étape par étape, à tous ceux qui y ont tiré, **même absents quand elle tombe** (notification au retour) :
+- Dollars au prorata des dégâts : max(30 min de production, 1 500 primes) pour 22 500 dégâts, un quart d'heure de tir.
+- Médailles du tableau, échangées contre deux skins (9.9) : 12 par siège, cinq sièges pour tout avoir.
+- 1 malle à la première victoire du jour.
+
+**Simulation** (dix villes, deux parties par profil ; d'une partie à l'autre, le hasard pèse autant que le siège) :
+
+| Siège par heure de jeu | Type | Actif |
+|---|---|---|
+| Aucun | 21,5 et 23,9 h | 15,3 et 13,0 h |
+| 5 min | 21,4 et 22,7 h | 15,0 et 13,4 h |
+| 15 min | 20,8 et 20,0 h | 14,6 et 13,1 h |
+| Sans arrêt | 19,4 et 20,0 h | 16,4 et 12,3 h |
+
+- **Réseau** : le serveur garde les étapes passées et les dégâts de chacun à chaque étape. Le jeu envoie son total toutes les 2 s (5 s sans tirer), montre ses propres tirs tout de suite et garde ceux d'une coupure tant que la page reste ouverte. Hors du combat, il regarde une fois par minute, toutes les 15 s si un ami se bat. Salves et cibles se calculent à partir de l'heure : tout le monde voit les mêmes sans rien échanger. Quitter le groupe retire ses dégâts du siège en cours.
 - **Triche** : le serveur écarte seulement plus de 100 dégâts par seconde ; les récompenses sont calculées par le jeu. Accepté entre amis.
-- **Code** : règles partagées dans `content/raid.ts`, `RAID_REWARD` dans `content/events.ts`, `core/engine/raids.ts`, `store/raidStore.ts`, `RaidCast.tsx`, `RaidOverlay.tsx`, `RaidBanner.tsx`, `RaidCard.tsx`, `server/src/raid.ts`. Debug : « Combat en coop » lance une répétition de 8 s d'attente avec trois faux équipiers, sans récompense.
+- **Code** : règles partagées dans `content/raid.ts`, `RAID_REWARD` dans `content/events.ts`, `core/engine/raids.ts`, `store/raidStore.ts`, `RaidCast.tsx`, `RaidOverlay.tsx`, `StageBar.tsx`, `RaidBanner.tsx`, `RaidCard.tsx`, `server/src/raid.ts`. Debug : « Essai du siège » lance une répétition sans récompense, à la vraie durée, avec trois faux équipiers ; elle garde ses dégâts quand on repart en ville. « Étape suivante » saute une étape, « Arrêter l'essai » la termine. Décor : `assets/street/hideout.ts`, paroi `hideout` dans `skyline.ts`.
 
 ## 10. Prestige : « Fonder une nouvelle ville »
 
@@ -1345,7 +1359,7 @@ Facultative : sans elle, le jeu n'envoie rien. Elle n'apparaît dans les Options
 - **Échanges** : l'appareil qu'on regarde envoie sa partie à l'ouverture, toutes les minutes et en partant. Un onglet masqué n'envoie plus rien.
 - **Conflits** : chaque envoi cite la version dont il part ; le serveur refuse s'il en a une plus récente et la renvoie. Si le joueur n'a rien fait ici depuis le dernier échange, la partie en ligne est reprise sans question. Sinon, une fenêtre compare les deux (ville, fortune, succès, temps de jeu) et il choisit. La partie remplacée ici reste récupérable (« Annuler le dernier import »).
 - **Sécurités** : un envoi sans réponse est reconnu au suivant ; une partie d'une version plus récente du jeu n'est jamais écrasée ; « Tout effacer » délie l'appareil au lieu de vider la partie en ligne ; le code n'est jamais dans la partie exportée. Le rappel de sauvegarde (15.5) se tait sur un appareil relié.
-- **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go. Le combat en coop (9.12) a sa propre limite, 300 requêtes par minute et par adresse, pour plusieurs joueurs sous le même toit ; un combat coûte une cinquantaine de requêtes par joueur.
+- **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go. Le siège en coop (9.12) a sa propre limite, 300 requêtes par minute et par adresse, pour plusieurs joueurs sous le même toit ; un quart d'heure de siège coûte environ 450 requêtes et autant d'écritures par joueur.
 - **Code** : règles dans `src/sync/`, déroulement dans `store/syncStore.ts`, écrans `SyncDialog.tsx` et `SyncOptions.tsx`.
 
 ## 16. Roadmap
@@ -1455,3 +1469,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.26** : face-à-face des regards avant les duels ordinaires (9.4, 9.5), grande scène de western et balle au ralenti pour les duels de légende (9.11). |
 | 2026-12-24 | **v1.27** : combat en coop toutes les heures (9.12), deux skins à médailles (9.9). Le serveur gagne une route et deux tables (15.10). |
 | 2026-12-24 | **v1.28** : gares 2 et 3 de la Ligne (10.8). La Fratrie et le Trappeur blanc (9.11), deux compagnons à la fois (6.7), le Télégraphe (4.1), deux décors. Premiers prix trop hauts (la gare 2 arrivait 38 h après la première) ; Télégraphe affaibli après simulation (production ÷3, +1 % au lieu de +2 %). Debug : trois boutons pour la Ligne. |
+| 2026-12-24 | **v1.29** : le combat en coop devient un long siège en quatre étapes, d'une demi-heure, au repaire des bandits, à reprendre quand on veut et à relancer aussitôt (9.12). Le serveur change de route et gagne trois tables (15.10). |

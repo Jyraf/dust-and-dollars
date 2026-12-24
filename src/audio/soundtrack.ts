@@ -3,7 +3,7 @@ import { LEGEND, LEGENDS } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
-import { myFighter, useRaid } from '../store/raidStore'
+import { friendsHere, useRaid } from '../store/raidStore'
 import { useGame } from '../store/gameStore'
 import { useUi } from '../store/uiStore'
 import { reducedMotion } from '../ui/effects/motion'
@@ -93,14 +93,15 @@ export function startSoundtrack(): () => void {
   })
 
   const stopRaid = useRaid.subscribe((now, before) => {
-    if (now.phase === 'gather' && before.phase !== 'gather' && !myFighter(now.raid)) play('alarm')
-    if (now.fighting && !before.fighting && !now.result) play('raidStart')
-    if (!now.fighting) return
-    if (now.damage > before.damage && before.fighting) play(now.damage - before.damage > 1 ? 'crit' : 'shot')
+    if (now.fighting && !before.fighting) play('raidStart')
+    if (!now.fighting || !before.fighting) return
+    // Un ami arrive en renfort.
+    if (now.raid?.id === before.raid?.id && friendsHere(now.raid) > friendsHere(before.raid)) play('alarm')
+    if (now.damage > before.damage && now.raid?.id === before.raid?.id) play(now.damage - before.damage > 1 ? 'crit' : 'shot')
     if (now.stunnedUntil > before.stunnedUntil) play('ricochet')
-    if (now.result && !before.result) {
-      play(now.result.won ? 'chestBurst' : 'lose')
-      if (now.result.won) play('win')
+    if (now.news && now.news !== before.news) {
+      play('chestBurst')
+      play(now.won ? 'win' : 'achievement')
     }
   })
 

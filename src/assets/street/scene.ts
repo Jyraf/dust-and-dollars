@@ -2,6 +2,7 @@
 import { Canvas, hash, toHex, type Rgb } from '../sprites/canvas'
 import { FONT } from '../sprites/relief'
 import { building, fence, PLACES, SIZES } from './buildings'
+import { HIDEOUT_LIGHTS, hideoutCanvas } from './hideout'
 import { MINE_SIZE, mineCanvas, TUNNEL, tunnelCanvas } from './mountain'
 import { BISON, BISON_CALF, hillTop as grassTop, SKYLINES, type Land } from './skyline'
 import { GLOW, hex, lerp, lettering, mul, paint, SUN, trace, type Group, type Prim, type V } from './engine'
@@ -30,7 +31,10 @@ export const SCENERIES: Record<string, Mood> = {
   canyon: { sky: ['#2f7fb8', '#4794c4', '#66abcd', '#8dc3d2', '#b8d8cf', '#e2dfbd', '#f8d9a0'], cloud: ['#fffaf0', '#fdeed2', '#f6d2ae', '#dba890'], sand: '#d08a58', far: ['#d9a49a', '#b07f8c'], hill: ['#cf6238', '#8c3226'], light: [1.03, 0.98, 0.95], seed: 4, land: 'canyon' },
   plains: { sky: ['#2f86c8', '#4a9cd4', '#6cb2dc', '#92c6e0', '#b8dae2', '#dce8d6', '#f6ecc0'], cloud: ['#ffffff', '#f8f6ec', '#e6e8e0', '#b4c6cc'], sand: '#d8b264', far: ['#a9bd72', '#86a05a'], hill: ['#b99a58', '#7a6638'], light: [1.02, 1.02, 0.95], seed: 47, land: 'plains' },
   rockies: { sky: ['#5f86ae', '#7698bc', '#90adca', '#abc2d8', '#c4d6e4', '#dbe6ee', '#eef3f6'], cloud: ['#ffffff', '#f2f6fa', '#dde6ee', '#a8bacb'], sand: '#e4ebf2', far: ['#b8c8d8', '#8fa4ba'], hill: ['#8e9cae', '#54627a'], light: [0.95, 0.99, 1.06], seed: 61, land: 'rockies' },
+  hideout: { sky: ['#5c3a5e', '#844660', '#b0565a', '#d56e4e', '#ec8c4c', '#f8ac58', '#ffcc7c'], cloud: ['#ffe0b0', '#fbbc88', '#e88a68', '#a85a5e'], sand: '#b87548', far: ['#c4785a', '#a85e50'], hill: ['#a84a30', '#7c3026'], light: [1.05, 0.94, 0.86], seed: 77, land: 'hideout' },
 }
+/** Le repaire des bandits, où se passe le siège en coop (GDD §9.12). */
+export const HIDEOUT: StreetSpec = { tiers: {}, mood: 0, scenery: 'hideout' }
 export const moodOf = ({ mood: n, scenery }: Pick<StreetSpec, 'mood' | 'scenery'>): Mood => SCENERIES[scenery ?? ''] ?? MOODS[n % MOODS.length]!
 let mood = MOODS[0]!
 let land: Land | undefined
@@ -43,7 +47,7 @@ function mesa(x: number, y: number, top: number, light: string, dark: string, se
   return mul(c, y - top < 2 ? 1.18 : strata > 0.66 ? 0.88 : strata < 0.3 ? 1.07 : 1)
 }
 /** La montagne de la mine et du tunnel : flancs raides, puis un sommet bien au-dessus du viaduc. */
-const hillTop = (cx: number) => { const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
+const hillTop = (cx: number) => { if (land === 'hideout') return 999; const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
 /** Couleur du lointain, et ce que c'est : la nuit, les étoiles ne brillent que dans le ciel. */
 type Far = 'sky' | 'cloud' | 'rock'
 function background(x: number, y: number): [Rgb, Far] {
@@ -160,7 +164,7 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
   land = mood.land
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
-  const groups = [fence(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
+  const groups = [...(land === 'hideout' ? [] : [fence()]), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
   // Les enseignes sont tracées vides, puis leurs lettres sont posées par-dessus
   const signs = groups.flatMap((g) => g.prims.filter((p) => p.mat === 'sign').map((p): Sign => { const { text } = p; p.text = ''; return { g, p, text } }))
   const N = W * H, out = new Canvas(W, H), depth = new Float32Array(N), ids = new Int32Array(N), glow = new Uint8Array(N), sky = new Uint8Array(N), color: Rgb[] = new Array(N), kinds: (Far | undefined)[] = new Array(N)
@@ -228,6 +232,16 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
       far(x, grassTop(i, x + 6, HORIZON) - rows.length + 3, rows, pal)
     }
   }
+  if (land === 'hideout') hideoutCanvas(W, H, HORIZON).cells.forEach((c, i) => {
+    if (!c) return
+    out.cells[i] = c
+    if (sky[i]) kinds[i] = 'rock'
+    if (HIDEOUT_LIGHTS.has(c)) {
+      glow[i] = 1
+      const x0 = i % W, y0 = Math.floor(i / W)
+      for (let b = -14; b <= 14; b++) for (let a = -14; a <= 14; a++) if (x0 + a >= 0 && x0 + a < W && y0 + b >= 0 && y0 + b < H) lamp[i + b * W + a] = Math.max(lamp[i + b * W + a]!, 1 - Math.hypot(a, b) / 14.5)
+    }
+  })
   if (has.has('railroad')) {
     const y0 = RAILS.y
     for (let x = 0; x < RAILS.end; x++) {
@@ -260,7 +274,7 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
     const c = hex(out.cells[i]!), k = Math.ceil(lamp[i]! ** 1.4 * 6) / 6
     let n: Rgb
     if (glow[i]) n = [c[0] * 1.03, c[1] * 0.97, c[2] * 0.82]
-    else if (sky[i] && !rim[i]) n = nightFar(i % W, Math.floor(i / W), c, kinds[i] ?? 'rock')
+    else if (sky[i] && !rim[i] && !(k && land === 'hideout' && kinds[i] === 'rock')) n = nightFar(i % W, Math.floor(i / W), c, kinds[i] ?? 'rock')
     else { const m = moonlit(c); n = [m[0] + c[0] * k * 0.72, m[1] + c[1] * k * 0.5, m[2] + c[2] * k * 0.2] }
     const behind = sky[i]! > 0
     if (behind) { put(back, i, c); put(nightBack, i, n) }

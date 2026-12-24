@@ -178,7 +178,7 @@ function StatsPanel() {
         <Stat label={t('stats.trainsRobbed')} value={formatNumber(perm.trainsRobbed)} />
         <Stat label={t('stats.bestHeist')} value={formatNumber(perm.bestHeist)} />
         <Stat label={t('stats.raidsWon')} value={formatNumber(game.permanent.raids.won)} />
-        <Stat label={t('stats.bestRaid')} value={formatNumber(game.permanent.raids.bestDamage)} />
+        <Stat label={t('stats.raidDamage')} value={formatNumber(game.permanent.raids.damage)} />
         <Stat label={t('stats.medals')} value={formatNumber(game.permanent.raids.medals)} />
         <Stat label={t('stats.contracts')} value={formatNumber(game.permanent.contracts.total)} />
         <Stat label={t('stats.chests')} value={formatNumber(game.permanent.trinkets.opened)} />

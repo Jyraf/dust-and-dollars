@@ -165,7 +165,7 @@ const SOUNDS = {
     }
   },
   whistle: () => [[0, 0.35], [0.5, 1.1]].forEach(([at, dur]) => { [370, 466, 554].forEach((f) => note(f * 0.97, { at, dur, gain: 0.045, to: f, attack: 0.06, type: 'triangle' })); noise(2600, { at, dur, gain: 0.03, attack: 0.05, type: 'bandpass' }) }),
-  /** Combat en coop (GDD §9.12) : la cloche d'alerte, l'arrivée de l'ennemi, ses canons. */
+  /** Siège en coop (GDD §9.12) : la cloche des renforts, l'arrivée de l'ennemi, ses canons. */
   alarm: () => [0, 0.28, 0.56, 1, 1.28, 1.56].forEach((at) => { note(660, { at, dur: 0.5, gain: 0.13, type: 'sine' }); note(1333, { at, dur: 0.35, gain: 0.06, type: 'sine' }); note(1822, { at, dur: 0.2, gain: 0.04, type: 'sine' }) }),
   raidStart: () => { for (const at of [0, 0.45, 0.9, 1.35]) { note(80, { at, dur: 0.4, gain: 0.4, to: 30, type: 'sine' }); noise(500, { at, dur: 0.22, gain: 0.35, to: 80 }) }; for (const f of [147, 156, 233]) note(f, { at: 1.6, dur: 1.3, gain: 0.07, to: f * 1.5, type: 'sawtooth', attack: 0.15, wobble: 7 }) },
   cannon: () => { for (const at of [0, 0.17, 0.34]) { note(120, { at, dur: 0.5, gain: 0.32, to: 32, type: 'sine' }); noise(1600, { at, dur: 0.45, gain: 0.36, to: 90 }) } },

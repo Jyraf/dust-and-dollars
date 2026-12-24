@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { getBandit, getBilly, getSprite, Sprite } from '../../assets/sprites'
 import { Canvas } from '../../assets/sprites/canvas'
-import { FORT_HOLES, RAID_ART_SIZE, RAID_MUZZLES, RAID_SPOTS } from '../../assets/sprites/raid'
+import { RAID_ART_SIZE, RAID_MUZZLES, RAID_SMOKE, RAID_SPOTS, WAGON_DROP, type RaidSpot } from '../../assets/sprites/raid'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
-import { BOSSES } from '../../content/bosses'
-import { cannons, fightStart, RAID, raidChief, raidEnemy, weakSpot } from '../../content/raid'
-import { useRaid } from '../../store/raidStore'
+import { raidEnemy, STAGES, weakSpot, weakTurn } from '../../content/raid'
+import { gunsNow, useRaid } from '../../store/raidStore'
 import type { RaidFighter } from '../../sync/raid'
 import { lookOf } from '../../sync/league'
+import { chiefOf } from './raidText'
 import { at, standing, u } from './stage'
 import { useServerClock } from './useServerClock'
 
@@ -15,7 +15,9 @@ import { useServerClock } from './useServerClock'
 const LEFT = 258, TOP = 136
 /** La bande autour du chariot : milieu, pieds, allure ; les derniers sont devant. */
 const GANG = [{ x: 78, y: 98, look: [2, 5] }, { x: 154, y: 98, look: [6, 1] }] as const
-const CHIEF = { x: 116, y: 99, h: 92 } as const
+const CHIEF = { gang: { x: 116, y: 99, h: 92 }, fort: { x: 103, y: 167, h: 82 } } as const
+/** Durée des explosions quand une étape cède. */
+const BLAST_MS = 1_600
 /** Tête et épaules du bandit qui surgit au fort. */
 const BUST = { width: 30, height: 25 } as const
 /** Places des coéquipiers derrière Billy : pieds, taille. Les plus loin d'abord. */
@@ -26,86 +28,91 @@ export const MATES_SHOWN = PLACES.length
 /** Élément à toucher pour les cinq tirs d'un coup (RaidOverlay). */
 export const WEAK_SPOT = 'raid-weak-spot'
 const SPOT = 24
+/** De la ligne d'où surgit un bandit à sa tête. */
+const HEAD = 12
 
-/** Le chef qui mène le gang à ce combat. */
-export const chiefOf = (startedAt: number): string => BOSSES[raidChief(startedAt, BOSSES.length)].id
-
-/** L'ennemi : arrivée, salves, point faible, puis casse, siège levé ou fuite (GDD §9.12). */
+/** L'ennemi : arrivée, salves, point faible, et ce qu'il en reste à chaque étape (GDD §9.12). */
 export function RaidBoss() {
-  const { raid, result, damage } = useRaid()
+  const { raid, news, won, damage, calmUntil } = useRaid()
   const now = useServerClock(100)
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (damage > 0) body.current?.animate([{ filter: 'none' }, { filter: 'brightness(1.4)', offset: 0.3 }, { filter: 'none' }], 110)
   }, [damage])
   if (!raid) return null
-  const enemy = raidEnemy(raid.startedAt), spots = RAID_SPOTS[enemy], muzzles = RAID_MUZZLES[enemy]
-  const elapsed = now - fightStart(raid.startedAt)
-  const guns = result ? 'calm' : cannons(raid.startedAt, elapsed)
-  const turn = Math.floor(elapsed / RAID.weakMs), spot = weakSpot(raid.startedAt, elapsed, spots.length)
-  const [wx, wy] = spots[spot]
-  const live = !result && !raid.wonAt && elapsed < RAID.fightMs
-  const move = result?.won ? 'fx-raid-wreck' : enemy === 'fort' ? 'fx-raid-rise' : result ? 'fx-raid-flee' : 'fx-raid-in'
+  const enemy = raidEnemy(raid.number), hurt = Math.min(raid.stage, STAGES - 1)
+  const drop = enemy === 'gang' && hurt ? WAGON_DROP : 0
+  const spots = RAID_SPOTS[enemy][hurt], muzzles = RAID_MUZZLES[enemy][hurt]
+  const guns = won ? 'calm' : gunsNow(raid, calmUntil, now)
+  const turn = weakTurn(now), spot = spots[weakSpot(raid.id, turn, spots.length)]
+  const live = !won && raid.stage < STAGES
+  const blast = !!news && Date.now() - news.at < BLAST_MS
+  const move = won ? 'fx-raid-wreck' : enemy === 'fort' ? 'fx-raid-rise' : 'fx-raid-in'
+  const chief = getSprite(`boss.${chiefOf(raid)}`)
   return (
-    <div className="absolute" style={{ ...at(LEFT, TOP, RAID_ART_SIZE.width), height: u(RAID_ART_SIZE.height) }}>
+    <div key={raid.id} className="absolute" style={{ ...at(LEFT, TOP, RAID_ART_SIZE.width), height: u(RAID_ART_SIZE.height) }}>
       <span className="absolute left-[4%] top-[97%] h-[7%] w-[94%] rounded-[50%] bg-[#3a1820]/45" />
       {/* Rien ne dépasse sous le sol : le fort sort de terre et s'y effondre. */}
       <div className="absolute inset-0 [clip-path:inset(-100%_-100%_-2%_-150%)]">
         <div className={move} style={{ '--sink': enemy === 'fort' ? '58%' : '14%' } as CSSProperties}>
-          <div ref={body} className={live && enemy === 'gang' ? 'fx-raid-idle' : ''}>
-            {enemy === 'fort' ? <Fort hole={live ? spot : -1} turn={turn} startedAt={raid.startedAt} /> : <Gang startedAt={raid.startedAt} beaten={!!result?.won} />}
+          <div ref={body} className={live && enemy === 'gang' && !hurt ? 'fx-raid-idle' : ''}>
+            {enemy === 'fort' ? <Fort hurt={hurt} spot={live && spot.pop ? spot : null} turn={turn} seed={raid.id} chief={chief} beaten={won} />
+              : <div className="relative" style={{ top: u(drop) }}><Gang hurt={hurt} chief={chief} beaten={won} /></div>}
           </div>
         </div>
       </div>
-      {guns === 'warning' && muzzles.map(([x, y]) => <span key={y} aria-hidden className="fx-raid-charge absolute rounded-full" style={{ ...at(x - 9, y - 10, 20), height: u(20) }} />)}
-      {guns === 'firing' && muzzles.map(([x, y], i) => <div key={y} aria-hidden className="fx-raid-blast absolute" style={{ ...at(x - 38, y - 14, 40), animationDelay: `${i * 160}ms` }}><Sprite id="raid.blast" className="w-full" /></div>)}
-      {live && (
-        <div key={turn} id={WEAK_SPOT} className="fx-pop-in absolute" style={at(wx - SPOT / 2, wy - SPOT / 2, SPOT)}>
-          <Sprite id="raid.target" className="fx-raid-target w-full" />
-        </div>
-      )}
-      {guns === 'firing' && [0, 1, 2, 3].map((i) => {
-        const [x, y] = muzzles[i % 2]
-        return (
-          <div key={i} aria-hidden className="fx-raid-ball absolute" style={{ ...at(x - 8, y - 6, 11), '--dx': u(-60 - i * 38), '--dy': u(152 - y + (i % 3) * 8), animationDelay: `${i * 170}ms` } as CSSProperties}>
-            <Sprite id="raid.ball" className="w-full" />
+      <div className="absolute inset-x-0" style={{ top: u(drop) }}>
+        {RAID_SMOKE[enemy][hurt].map(([x, y], i) => <span key={`${x}.${y}`} aria-hidden className="fx-smoke absolute rounded-full bg-[#8a7a70]/70" style={{ ...at(x - 6, y - 12, 12), height: u(11), animationDelay: `${i * -0.7}s` }} />)}
+        {guns === 'warning' && muzzles.map(([x, y]) => <span key={y} aria-hidden className="fx-raid-charge absolute rounded-full" style={{ ...at(x - 9, y - 10, 20), height: u(20) }} />)}
+        {guns === 'firing' && muzzles.map(([x, y], i) => <div key={y} aria-hidden className="fx-raid-blast absolute" style={{ ...at(x - 38, y - 14, 40), animationDelay: `${i * 160}ms` }}><Sprite id="raid.blast" className="w-full" /></div>)}
+        {live && (
+          <div key={turn} id={WEAK_SPOT} className="fx-pop-in absolute" style={at(spot.x - SPOT / 2, spot.y - (spot.pop ? HEAD : 0) - SPOT / 2, SPOT)}>
+            <Sprite id="raid.target" className="fx-raid-target w-full" />
           </div>
-        )
-      })}
-      {result?.won && (
-        <>
+        )}
+        {guns === 'firing' && [0, 1, 2, 3].map((i) => {
+          const [x, y] = muzzles[i % muzzles.length]
+          return (
+            <div key={i} aria-hidden className="fx-raid-ball absolute" style={{ ...at(x - 8, y - 6, 11), '--dx': u(-60 - i * 38), '--dy': u(Math.max(4, 152 - drop - y) + (i % 3) * 8), animationDelay: `${i * 170}ms` } as CSSProperties}>
+              <Sprite id="raid.ball" className="w-full" />
+            </div>
+          )
+        })}
+      </div>
+      {(won || blast) && (
+        <div key={raid.stage}>
           {/* Explosions, fumée, puis les sacs qui volent vers la bande */}
           {[[60, 110], [130, 80], [175, 60], [105, 130]].map(([x, y], i) => <div key={x} aria-hidden className="fx-raid-boom absolute rounded-full" style={{ ...at(x - 24, y - 24, 48), height: u(48), animationDelay: `${i * 190}ms` }} />)}
-          {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden className="fx-smoke absolute rounded-full bg-[#8a7a70]/80" style={{ ...at(30 + i * 28, 120, 16), height: u(15), animationDelay: `${i * -0.5}s` }} />)}
-          {Array.from({ length: 16 }, (_, i) => (
+          {won && [0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden className="fx-smoke absolute rounded-full bg-[#8a7a70]/80" style={{ ...at(30 + i * 28, 120, 16), height: u(15), animationDelay: `${i * -0.5}s` }} />)}
+          {Array.from({ length: won ? 16 : 7 }, (_, i) => (
             <div key={i} aria-hidden className="fx-loot absolute" style={{ ...at(70 + ((i * 29) % 70), 100, 13), '--dx': u(-60 - ((i * 47) % 170)), '--dy': u(44 + ((i * 13) % 24)), animationDelay: `${300 + i * 90}ms` } as CSSProperties}>
               <Sprite id="fx.loot" className="w-full" />
             </div>
           ))}
-        </>
+        </div>
       )}
     </div>
   )
 }
 
-/** Le fort : un bandit surgit à l'ouverture visée, jamais le même. */
-function Fort({ hole, turn, startedAt }: { hole: number; turn: number; startedAt: number }) {
+/** Le fort : un bandit surgit à l'endroit visé, jamais le même. La porte tombée, le chef sort en personne. */
+function Fort({ hurt, spot, turn, seed, chief, beaten }: { hurt: number; spot: RaidSpot | null; turn: number; seed: number; chief: Canvas; beaten: boolean }) {
   const bandit = useMemo(() => {
-    const n = turn + (startedAt % 7)
+    const n = (turn + seed) % 1_000
     const full = getBandit(['chickenThief', 'trainRobber'][n % 2], (n * 3) % 10, (n * 7) % 10)
     const bust = new Canvas(BUST.width, BUST.height)
     // Cadré sur la tête, au milieu du dessin
     const left = Math.round((full.width - BUST.width) / 2)
     for (let y = 0; y < BUST.height; y++) for (let x = 0; x < BUST.width; x++) bust.px(x, y, full.get(x + left, y))
     return bust
-  }, [turn, startedAt])
-  const [x, y] = FORT_HOLES[Math.max(0, hole)]
+  }, [turn, seed])
   return (
     <>
-      <div className="absolute" style={at(196, -30, 36)}><Sprite id="raid.flag" className="fx-raid-flag w-full" /></div>
-      <Sprite id="raid.fort" className="relative w-full" />
-      {hole >= 0 && (
-        <div className="absolute overflow-hidden" style={{ ...at(x - BUST.width / 2, y - BUST.height, BUST.width), height: u(BUST.height) }}>
+      {hurt < 2 && <div className="absolute" style={at(196, -30, 36)}><Sprite id="raid.flag" className="fx-raid-flag w-full" /></div>}
+      <Sprite id={`raid.fort.${hurt}`} className="relative w-full" />
+      {hurt === STAGES - 1 && <div className={`absolute ${beaten ? 'fx-ko' : 'fx-pop-in'}`} style={standing(CHIEF.fort.x, CHIEF.fort.y, CHIEF.fort.h, chief)}><PixelSprite canvas={chief} className="w-full" /></div>}
+      {spot && (
+        <div className="absolute overflow-hidden" style={{ ...at(spot.x - BUST.width / 2, spot.y - BUST.height, BUST.width), height: u(BUST.height) }}>
           <div key={turn} className="fx-raid-pop"><PixelSprite canvas={bandit} className="w-full" /></div>
         </div>
       )}
@@ -114,23 +121,22 @@ function Fort({ hole, turn, startedAt }: { hole: number; turn: number; startedAt
 }
 
 /** Le gang au complet : un chef différent à chaque fois, debout sur son chariot blindé. */
-function Gang({ startedAt, beaten }: { startedAt: number; beaten: boolean }) {
-  const chief = getSprite(`boss.${chiefOf(startedAt)}`)
+function Gang({ hurt, chief, beaten }: { hurt: number; chief: Canvas; beaten: boolean }) {
   return (
     <>
       {GANG.map(({ x, y, look }) => {
         const canvas = getBandit('trainRobber', look[0], look[1])
         return <div key={x} className={`absolute ${beaten ? 'fx-ko' : ''}`} style={standing(x, y, 58, canvas)}><PixelSprite canvas={canvas} className="w-full" /></div>
       })}
-      <div className={`absolute ${beaten ? 'fx-ko' : ''}`} style={standing(CHIEF.x, CHIEF.y, CHIEF.h, chief)}><PixelSprite canvas={chief} className="w-full" /></div>
-      <Sprite id="raid.wagon" className="relative w-full" />
+      <div className={`absolute ${beaten ? 'fx-ko' : ''}`} style={standing(CHIEF.gang.x, CHIEF.gang.y, CHIEF.gang.h, chief)}><PixelSprite canvas={chief} className="w-full" /></div>
+      <Sprite id={`raid.gang.${hurt}`} className="relative w-full" />
     </>
   )
 }
 
-/** Les amis alignés dans la rue, du rassemblement à la fin du combat. */
+/** Les amis qui se battent en ce moment, alignés dans la rue. */
 export function RaidMates() {
-  const { raid, phase, fighting } = useRaid()
+  const { raid, fighting } = useRaid()
   // Ceux dont les dégâts viennent de monter tirent à l'écran.
   const known = useRef<Record<string, number>>({})
   const [busy, setBusy] = useState<readonly string[]>([])
@@ -139,12 +145,12 @@ export function RaidMates() {
     setBusy(list.filter((f) => f.damage > (known.current[f.id] ?? f.damage)).map((f) => f.id))
     known.current = Object.fromEntries(list.map((f) => [f.id, f.damage]))
   }, [raid])
-  if (!raid || (!fighting && phase !== 'gather')) return null
-  const mates = raid.fighters.filter((f) => !f.me).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, MATES_SHOWN)
+  if (!raid || !fighting) return null
+  const mates = raid.fighters.filter((f) => f.here && !f.me).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, MATES_SHOWN)
   return (
     <>
       {mates.map((mate, i) => ({ mate, spot: FILL[i] })).sort((a, b) => a.spot - b.spot).map(({ mate, spot }) => (
-        <Mate key={mate.id} mate={mate} spot={spot} shooting={phase === 'fight' && busy.includes(mate.id)} />
+        <Mate key={mate.id} mate={mate} spot={spot} shooting={raid.stage < STAGES && busy.includes(mate.id)} />
       ))}
     </>
   )
