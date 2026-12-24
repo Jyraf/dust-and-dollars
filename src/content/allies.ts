@@ -47,7 +47,7 @@ const globalAlly = (
 ): AllyDef => ({ id, condition, thresholds, effect: { type, values }, i18nKey: `allies.${id}` })
 
 export const ALLIES: readonly AllyDef[] = [
-  ...BUILDINGS.map((b): AllyDef => {
+  ...BUILDINGS.filter((b) => BUILDING_ALLY_IDS[b.id]).map((b): AllyDef => {
     const id = BUILDING_ALLY_IDS[b.id]
     return {
       id,

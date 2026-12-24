@@ -1,7 +1,7 @@
 import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
-import { quotePurchase } from '../formulas/buildings'
+import { isForSale, quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
 import { goldenSecondsBonus, trinketValue } from '../formulas/modifiers'
 import { CHESTS } from '../../content/trinkets'
@@ -85,7 +85,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
 /** Achat de bâtiments selon le mode ×1 / ×10 / ×100 / Max. Renvoie l'état inchangé si inabordable. */
 export function buyBuilding(state: GameState, buildingId: string, mode: BuyMode): GameState {
   const def = BUILDINGS_BY_ID[buildingId]
-  if (!def) return state
+  if (!def || !isForSale(state, def)) return state
   const quote = quotePurchase(state, def, mode)
   if (!quote.affordable) return state
   const owned = state.run.buildings[def.id] ?? 0

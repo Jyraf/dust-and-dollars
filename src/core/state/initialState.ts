@@ -81,7 +81,7 @@ export function createPermanentState(now: number): PermanentState {
       flawlessRescues: 0,
     },
     allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0 }])),
-    companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0 },
+    companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0, second: { id: '', chargeMs: 0, treasureMs: 0, shots: 0 } },
     trinkets: { chests: 0, opened: 0, dry: 0, levels: Object.fromEntries(TRINKETS.map((d) => [d.id, 0])), slots: Array.from({ length: TRINKET_SLOTS }, () => '') },
     line: Object.fromEntries(STATIONS.map((s) => [s.id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 }])),
     contracts: { day: 0, base: {}, done: {}, total: 0 },

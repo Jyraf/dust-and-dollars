@@ -2,7 +2,7 @@ import { Sprite } from '../../assets/sprites'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
-import { activeCompanion, companionSpeed } from '../../core/formulas/modifiers'
+import { companionSlots, companionSpeed, workingCompanions } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
@@ -12,12 +12,13 @@ const seconds = (ms: number): string => (ms / 1000).toLocaleString('fr-FR', { ma
 /** Onglet Compagnons (GDD §6.7) : l'expérience, commune à tous, puis chaque animal. */
 export function CompanionsTab() {
   const townsFounded = useGame((s) => s.game.layer1.townsFounded)
-  const active = useGame((s) => activeCompanion(s.game))
+  const two = useGame((s) => companionSlots(s.game) > 1)
+  const active = useGame((s) => workingCompanions(s.game)[0])
   return (
     <div className="flex-1 overflow-y-auto p-2">
       {active && <Experience def={active} />}
       <p className="mb-2 text-xs italic text-ink/70">
-        {t(townsFounded < COMPANION.fromTowns ? 'companions.intro' : 'companions.hint')}
+        {t(townsFounded < COMPANION.fromTowns ? 'companions.intro' : two ? 'companions.hintTwo' : 'companions.hint')}
       </p>
       {COMPANIONS.map((def) => (
         <Row key={def.id} def={def} />
@@ -72,7 +73,10 @@ function Row({ def }: { def: CompanionDef }) {
   const game = useGame((s) => s.game)
   const select = useGame((s) => s.selectCompanion)
   const known = hasCompanion(game, def.id)
-  const active = game.permanent.companion.active === def.id
+  const team = workingCompanions(game)
+  const active = team.includes(def)
+  // À deux, on peut en envoyer un se reposer ; le dernier au travail reste.
+  const canRest = active && team.length > 1
   const { value, goal } = companionProgress(game, def)
   return (
     <article className={`mb-2 flex gap-2 ui-card rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
@@ -91,11 +95,11 @@ function Row({ def }: { def: CompanionDef }) {
             <p className="font-bold">{talentText(def)}</p>
             <button
               type="button"
-              disabled={active}
+              disabled={active && !canRest}
               onClick={() => select(def.id)}
               className={`mt-1 w-full rounded py-0.5 font-western font-bold ${active ? 'bg-gold text-wood' : 'bg-bar text-gold hover:brightness-110'}`}
             >
-              {t(active ? 'companions.working' : 'companions.choose')}
+              {t(canRest ? 'companions.rest' : active ? 'companions.working' : 'companions.choose')}
             </button>
           </>
         ) : def.secret ? (

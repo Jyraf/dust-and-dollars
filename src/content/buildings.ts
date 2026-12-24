@@ -10,6 +10,7 @@ export type SpecialtyType =
   | 'offlineCap'
   | 'duelGain'
   | 'buildingCost'
+  | 'production'
 
 export interface Specialty {
   type: SpecialtyType
@@ -32,6 +33,8 @@ export interface BuildingDef {
   sprite: string
   /** Ce qu'il apporte à toute la ville, en plus de sa production. */
   specialty: Specialty
+  /** Gare de la Ligne du Pacifique qui l'ouvre ; en vente partout sinon. */
+  station?: string
 }
 
 export const BUILDINGS: readonly BuildingDef[] = [
@@ -45,6 +48,8 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: 'bank', baseCost: 300e6, baseProduction: 42_000, i18nKey: 'buildings.bank', sprite: 'building.bank', specialty: { type: 'offlineCap', value: 0.5, every: 20 } },
   { id: 'sheriff', baseCost: 4.5e9, baseProduction: 240_000, i18nKey: 'buildings.sheriff', sprite: 'building.sheriff', specialty: { type: 'duelGain', value: 0.1, every: 20 } },
   { id: 'railroad', baseCost: 70e9, baseProduction: 1.5e6, i18nKey: 'buildings.railroad', sprite: 'building.railroad', specialty: { type: 'buildingCost', value: 0.015, every: 20 } },
+  // Pas d'otage pour celui-ci : sa production tient déjà compte de ce qu'un allié apporterait.
+  { id: 'telegraph', baseCost: 1.1e12, baseProduction: 1e8, i18nKey: 'buildings.telegraph', sprite: 'building.telegraph', specialty: { type: 'production', value: 0.01, every: 20 }, station: 'rockies' },
 ]
 
 export const BUILDINGS_BY_ID: Record<string, BuildingDef> = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]))

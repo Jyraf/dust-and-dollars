@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { CONTRACT_FAMILIES, CONTRACTS_BY_ID } from '../../content/contracts'
 import { LEGEND, LINE, ROUTE, STATIONS, STATIONS_BY_ID } from '../../content/line'
 import { t } from '../../i18n'
@@ -11,6 +12,9 @@ import type { GameState } from '../state/types'
 import { advanceContracts, contractProgress, contractsOf, dayNumber } from './contracts'
 import { canFaceLegend, currentStation, deposit, depositAmount, isBuilt, legendReactionMs, missing, resolveLegend } from './line'
 import { foundTown } from './prestige'
+import { buyBuilding } from './actions'
+import { isForSale } from '../formulas/buildings'
+import { workingCompanions } from '../formulas/modifiers'
 
 const COST = STATIONS_BY_ID.canyon.cost
 function game(patch: (s: GameState) => void = () => {}): GameState {
@@ -82,8 +86,40 @@ describe('Ligne du Pacifique (GDD §10.8)', () => {
     expect(totalProduction(after).div(totalProduction(before)).toNumber()).toBeCloseTo(2)
     expect(after.permanent.settings.scenery).toBe('canyon')
     expect(after.permanent.trinkets.chests - before.permanent.trinkets.chests).toBe(LINE.chests)
-    expect(currentStation(after)).toBeUndefined()
+    expect(currentStation(after)?.id).toBe('plains')
     expect(resolveLegend(after, 'canyon', { type: 'win', reactionMs: 1 }, 6)).toBe(after)
+  })
+
+  const open = (state: GameState, id: string) => {
+    const { cost } = STATIONS_BY_ID[id]
+    return resolveLegend({ ...state, permanent: { ...state.permanent, line: { ...state.permanent.line, [id]: { ...state.permanent.line[id], ...cost } } } }, id, { type: 'win', reactionMs: 400 }, 5)
+  }
+
+  it('les Grandes Plaines envoient un deuxième compagnon au travail', () => {
+    const state = built()
+    state.permanent.companion = { ...state.permanent.companion, active: 'raccoon', unlocked: { armadillo: 1, raccoon: 1 } }
+    expect(workingCompanions(state).map((c) => c.id)).toEqual(['raccoon'])
+    expect(workingCompanions(open(state, 'plains')).map((c) => c.id)).toEqual(['raccoon', 'armadillo'])
+  })
+
+  it('le Télégraphe n’est en vente qu’une fois la gare des Rocheuses ouverte, et reste acquis en changeant de ville', () => {
+    const before = open(built(), 'plains')
+    before.run.dollars = new Decimal('1e30')
+    expect(isForSale(before, BUILDINGS_BY_ID.telegraph)).toBe(false)
+    expect(buyBuilding(before, 'telegraph', 1).run.buildings.telegraph ?? 0).toBe(0)
+    const after = open(before, 'rockies')
+    after.run.dollars = new Decimal('1e30')
+    expect(currentStation(after)).toBeUndefined()
+    expect(isForSale(after, BUILDINGS_BY_ID.telegraph)).toBe(true)
+    expect(buyBuilding(after, 'telegraph', 1).run.buildings.telegraph).toBe(1)
+    after.run.stats.earned = new Decimal('1e30')
+    expect(isForSale(foundTown(after, 9, createRng(2)), BUILDINGS_BY_ID.telegraph)).toBe(true)
+  })
+
+  it('chaque frère a son temps de réaction, et ne s’échauffe pas ; le Trappeur blanc, si', () => {
+    const state = game()
+    expect(new Set([0, 1, 2].map((hits) => legendReactionMs(state, 'plains', hits))).size).toBe(3)
+    expect(legendReactionMs(state, 'rockies', 0) - legendReactionMs(state, 'rockies', 2)).toBe(LEGEND.reactionPerHit * 2)
   })
 })
 

@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { reducedMotion } from '../effects/motion'
 import { BillyEyes, DuelLooks } from './DuelLooks'
+import { Snow } from './Snow'
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
 
@@ -21,7 +22,7 @@ export function DuelIntro({ duel }: { duel: Duel }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
       {intro === 'looks' && <DuelLooks foe={target.sprite} from={0} until={DUEL.intro.fullMs} second={DUEL.intro.secondMs} squint={DUEL.intro.squintMs} answer={DUEL.intro.answerMs} />}
-      {intro === 'full' && <LegendShots foe={target.sprite} />}
+      {intro === 'full' && <LegendShots foe={target.kind === 'legend' ? `legend.${target.stationId}` : target.sprite} station={target.kind === 'legend' ? target.stationId : ''} />}
       <div className="fx-legend-bar absolute inset-x-0 top-0 h-[13%] bg-black [--from:-100%]" />
       <div className="fx-legend-bar absolute inset-x-0 bottom-0 h-[13%] bg-black [--from:100%]" />
       {target.kind === 'legend' && <LegendName stationId={target.stationId} from={intro === 'full' ? LEGEND.intro.nameMs : 0} />}
@@ -39,36 +40,45 @@ const Backdrop = ({ id, from, ms }: { id: string; from: number; ms: number }) =>
   <div className="fx-legend-push absolute inset-0" style={{ ...delay(from), animationDuration: `${ms}ms` }}><Sprite id={id} className="h-full! w-full object-cover!" /></div>
 )
 
-function LegendShots({ foe }: { foe: string }) {
+/** Les bottes qui tombent, l'une après l'autre : place, taille et retard. La Fratrie en a trois. */
+const BOOTS: Record<string, readonly { left: string; width: string; ms: number }[]> = { plains: [{ left: '24%', width: '34%', ms: 0 }, { left: '54%', width: '44%', ms: LEGEND.intro.stepMs }, { left: '82%', width: '22%', ms: LEGEND.intro.stepMs * 2 }] }
+const ONE_BOOT = [{ left: '50%', width: '62%', ms: 0 }]
+
+function LegendShots({ foe, station }: { foe: string; station: string }) {
+  const cold = station === 'rockies', trio = station === 'plains'
   const { sunMs, bootMs, handMs, lookMs, squintMs, answerMs, cutsMs, blackMs, nameMs } = LEGEND.intro
   return (
     <>
       {/* 1. La rue se vide, le ciel rougit (les passants s'enfuient dans Scene). */}
       <div className="fx-legend-shot absolute inset-0 mix-blend-multiply" style={{ animationDuration: `${blackMs}ms` }}>
-        <div className="fx-legend-dusk absolute inset-0 bg-linear-to-b from-[#ff5a2a] to-[#7a1040]" style={{ animationDuration: `${sunMs}ms` }} />
+        <div className={`fx-legend-dusk absolute inset-0 bg-linear-to-b ${cold ? 'from-[#5a7ca8] to-[#b8d0e4]' : 'from-[#ff5a2a] to-[#7a1040]'}`} style={{ animationDuration: `${sunMs}ms` }} />
       </div>
       {/* 2. Une silhouette sort du soleil. */}
       <Shot from={sunMs} until={bootMs}>
-        <Backdrop id="cinema.sun" from={sunMs} ms={bootMs - sunMs} />
+        <Backdrop id={`cinema.sun.${station}`} from={sunMs} ms={bootMs - sunMs} />
         <div className="absolute inset-x-0 bottom-[17%] flex justify-center">
-          <div className="fx-legend-stride w-[38%] max-w-72" style={{ ...delay(sunMs), animationDuration: `${bootMs - sunMs}ms` }}>
-            <div className="fx-legend-sway brightness-0"><Sprite id={foe} className="w-full" /></div>
+          {/* Le Trappeur blanc n'avance pas : il disparaît, et réapparaît plus près. */}
+          <div className={`${cold ? 'fx-legend-haunt' : 'fx-legend-stride'} ${trio ? 'w-[66%] max-w-[34rem]' : 'w-[38%] max-w-72'}`} style={{ ...delay(sunMs), animationDuration: `${bootMs - sunMs}ms` }}>
+            <div className={`brightness-0 ${cold ? 'opacity-80' : 'fx-legend-sway'}`}><Sprite id={foe} className="w-full" /></div>
           </div>
         </div>
       </Shot>
       {/* 3. La botte tombe, l'éperon tourne. */}
       <Shot from={bootMs} until={handMs}>
-        <Backdrop id="cinema.dirt" from={bootMs} ms={handMs - bootMs} />
-        <div className="fx-legend-thud absolute inset-0" style={delay(bootMs + 180)}>
-          <div className="fx-legend-stomp absolute bottom-[20%] left-1/2 w-[62%] max-w-[30rem]" style={delay(bootMs)}>
-            <Sprite id={`${foe}.boot`} className="w-full" />
-            <div className="fx-legend-spur absolute left-[-9%] top-[69%] w-[21%]" style={delay(bootMs + 180)}><Sprite id={`${foe}.spur`} className="w-full" /></div>
+        <Backdrop id={`cinema.dirt.${station}`} from={bootMs} ms={handMs - bootMs} />
+        {(BOOTS[station] ?? ONE_BOOT).map(({ left, width, ms }) => (
+          <div key={left} className="fx-legend-thud absolute inset-0" style={delay(bootMs + ms + 180)}>
+            <div className="fx-legend-stomp absolute bottom-[20%] max-w-[30rem]" style={{ ...delay(bootMs + ms), left, width }}>
+              <Sprite id={`${foe}.boot`} className="w-full" />
+              <div className="fx-legend-spur absolute left-[-9%] top-[69%] w-[21%]" style={delay(bootMs + ms + 180)}><Sprite id={`${foe}.spur`} className="w-full" /></div>
+            </div>
           </div>
-        </div>
+        ))}
         {[-190, -120, -60, 70, 130, 200].map((dx, i) => (
-          <span key={dx} className="fx-legend-puff absolute bottom-[17%] left-1/2 aspect-square w-[11%] rounded-full bg-[#e8b888]" style={{ ...delay(bootMs + 180), '--dx': `${dx}%`, '--dy': `${i % 2 ? -90 : -50}%` } as CSSProperties} />
+          <span key={dx} className={`fx-legend-puff absolute bottom-[17%] left-1/2 aspect-square w-[11%] rounded-full ${cold ? 'bg-white' : 'bg-[#e8b888]'}`} style={{ ...delay(bootMs + 180), '--dx': `${dx}%`, '--dy': `${i % 2 ? -90 : -50}%` } as CSSProperties} />
         ))}
       </Shot>
+      {cold && <div className="fx-legend-shot absolute inset-0" style={{ ...delay(sunMs), animationDuration: `${lookMs - sunMs}ms` }}><Snow heavy /></div>}
       {/* 4. Sa main tremble au-dessus de l'étui. */}
       <Shot from={handMs} until={lookMs}>
         <Backdrop id={`${foe}.hand`} from={handMs} ms={lookMs - handMs} />

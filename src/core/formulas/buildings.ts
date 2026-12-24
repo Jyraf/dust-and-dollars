@@ -2,7 +2,7 @@ import { BALANCE } from '../../content/balance'
 import { BUILDINGS, type BuildingDef } from '../../content/buildings'
 import { Decimal } from '../numbers/decimal'
 import type { BuyMode, GameState } from '../state/types'
-import { buildingAllyMultiplier, costModifier, productionMultiplier } from './modifiers'
+import { buildingAllyMultiplier, costModifier, isBuilt, productionMultiplier } from './modifiers'
 
 /** Coût total de `amount` unités quand on en possède déjà `owned`. */
 export function buildingCost(def: BuildingDef, owned: number, amount: number, modifier = 1): Decimal {
@@ -87,9 +87,13 @@ export function totalProduction(state: GameState): Decimal {
 
 export type BuildingVisibility = 'hidden' | 'silhouette' | 'revealed'
 
+/** En vente : tous, sauf ceux qu'une gare de la Ligne doit d'abord ouvrir. */
+export const isForSale = (state: GameState, def: BuildingDef): boolean => !def.station || isBuilt(state, def.station)
+
 /** Déblocage progressif (GDD §4.4). */
 export function buildingVisibility(state: GameState, def: BuildingDef, index: number): BuildingVisibility {
   const owned = state.run.buildings[def.id] ?? 0
+  if (!isForSale(state, def)) return 'hidden'
   if (index === 0 || owned > 0) return 'revealed'
   const earned = state.run.stats.earned
   if (earned.gte(def.baseCost)) return 'revealed'

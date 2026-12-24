@@ -11,7 +11,9 @@ import { DECORATIONS, EVENT_ART } from './events'
 import { billyGaze, costumeGaze } from './gazes'
 import { HEIST_ART } from './heist'
 import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
+import { BROTHERS_ART } from './legendBrothers'
 import { LEGEND_ART } from './legends'
+import { TRAPPER_ART } from './legendTrapper'
 import { RAID_ART } from './raid'
 import { PixelSprite } from './PixelSprite'
 import type { SkinId } from '../../content/skins'
@@ -22,7 +24,7 @@ import { TRINKET_ART } from './trinkets'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...CINEMA_ART, ...RAID_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...BROTHERS_ART, ...TRAPPER_ART, ...CINEMA_ART, ...RAID_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })

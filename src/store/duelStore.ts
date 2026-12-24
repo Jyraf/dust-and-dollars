@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { kidnapperSprite } from '../content/bosses'
 import { DUEL } from '../content/events'
-import { LEGEND, type Gesture } from '../content/line'
+import { LEGEND, LEGENDS, shooterOf, type Gesture } from '../content/line'
 import { bossReactionMs, canRescue, heatedReactionMs, rescueReactionMs, rescueRules, type DuelOutcome } from '../core/engine/duels'
 import { canFaceLegend, legendReactionMs } from '../core/engine/line'
 import { pickBoss } from '../core/engine/wall'
@@ -30,6 +30,8 @@ export interface Duel {
   feint?: number
   /** Fausse piste d'une légende : le geste qu'elle fait en ce moment. */
   gesture?: Gesture
+  /** Le Trappeur blanc a disparu dans la neige. */
+  hidden?: boolean
   /** Ce qui vient de se passer, pendant la pause. */
   round?: 'hit' | 'shot' | 'early'
   outcome?: DuelOutcome
@@ -86,43 +88,62 @@ export const useDuel = create<DuelStore>((set, get) => {
 
   const wait = (duel: Duel, [min, max]: readonly [number, number]) => {
     startedAt = performance.now()
-    set({ duel: { ...duel, phase: 'waiting', round: undefined, feint: undefined, gesture: undefined } })
+    set({ duel: { ...duel, phase: 'waiting', round: undefined, feint: undefined, gesture: undefined, hidden: false } })
+    window.clearTimeout(feintTimer)
+    const { target } = duel
+    const times = target.kind === 'legend' ? LEGENDS[target.stationId].blink?.appearances : undefined
+    if (target.kind === 'legend' && times) {
+      blink(target.stationId, times[0] + Math.floor(Math.random() * (times[1] - times[0] + 1)))
+      return
+    }
     const delay = min + Math.random() * (max - min)
     timer = window.setTimeout(signal, delay)
-    window.clearTimeout(feintTimer)
     // Le faux signal laisse au moins une demi-seconde avant le vrai.
     const room = delay - GRACE_MS - DUEL.feintMs - 500
-    const { target } = duel
-    if (target.kind === 'legend') fidget(startedAt + delay)
+    if (target.kind === 'legend') fidget(startedAt + delay, target.stationId, duel.hits)
     if (target.kind === 'rescue' && target.targetLevel >= DUEL.feintFromLevel && room > 0 && Math.random() < DUEL.feintChance) {
       feintTimer = window.setTimeout(() => {
-        showFeint(Math.floor(Math.random() * 1_000))
-        feintTimer = window.setTimeout(() => showFeint(undefined), DUEL.feintMs)
+        show({ feint: anyFeint() })
+        feintTimer = window.setTimeout(() => show({ feint: undefined }), DUEL.feintMs)
       }, GRACE_MS + Math.random() * room)
     }
   }
 
-  /** La légende bouge pour rien, une ou plusieurs fois, puis reste calme juste avant de dégainer. */
-  const fidget = (signalTime: number) => {
+  /** La légende bouge ou crie pour rien, une ou plusieurs fois, puis reste calme juste avant de dégainer. */
+  const fidget = (signalTime: number, id: string, hits: number) => {
+    const { gestures } = LEGENDS[id], { feints } = shooterOf(id, hits)
+    if (!gestures.length && !feints) return
     const [min, max] = LEGEND.calmMs
     const calm = min + Math.random() * (max - min)
     if (performance.now() + calm + LEGEND.gestureMs + LEGEND.settleMs > signalTime) return
     feintTimer = window.setTimeout(() => {
-      showGesture(LEGEND.gestures[Math.floor(Math.random() * LEGEND.gestures.length)])
+      show(feints ? { feint: anyFeint() } : { gesture: gestures[Math.floor(Math.random() * gestures.length)] })
       feintTimer = window.setTimeout(() => {
-        showGesture(undefined)
-        fidget(signalTime)
+        show({ feint: undefined, gesture: undefined })
+        fidget(signalTime, id, hits)
       }, LEGEND.gestureMs)
     }, calm)
   }
-  const showGesture = (gesture: Gesture | undefined) => {
+  const anyFeint = () => Math.floor(Math.random() * 1_000)
+  /** Change ce qu'on voit pendant l'attente ; sans effet une fois la manche jouée. */
+  const show = (patch: Pick<Partial<Duel>, 'feint' | 'gesture' | 'hidden'>) => {
     const { duel } = get()
-    if (duel?.phase === 'waiting') set({ duel: { ...duel, gesture } })
+    if (duel?.phase === 'waiting') set({ duel: { ...duel, ...patch } })
   }
 
-  const showFeint = (feint: number | undefined) => {
-    const { duel } = get()
-    if (duel?.phase === 'waiting') set({ duel: { ...duel, feint } })
+  /** Le Trappeur blanc : vu, caché, vu… Il ne dégaine qu'en réapparaissant, et montre parfois autre chose que son fusil. */
+  const blink = (id: string, left: number) => {
+    const { gestures, blink: rhythm } = LEGENDS[id]
+    if (!rhythm) return
+    timer = window.setTimeout(() => {
+      show({ gesture: undefined, hidden: true })
+      const [min, max] = rhythm.hiddenMs
+      timer = window.setTimeout(() => {
+        if (left <= 1) return signal()
+        show({ hidden: false, gesture: Math.random() < rhythm.gestureChance ? gestures[Math.floor(Math.random() * gestures.length)] : undefined })
+        blink(id, left - 1)
+      }, min + Math.random() * (max - min))
+    }, rhythm.seenMs)
   }
 
   /** Manche jouée, duel pas fini : petite pause, puis on recommence. */
@@ -131,11 +152,13 @@ export const useDuel = create<DuelStore>((set, get) => {
     window.clearTimeout(feintTimer)
     const { duel } = get()
     if (!duel) return
-    const next: Duel = { ...duel, ...patch, phase: 'round' }
+    const next: Duel = { ...duel, ...patch, hidden: false, phase: 'round' }
     set({ duel: next })
-    const legend = next.target.kind === 'legend'
-    const opponentMs = legend ? baseMs - LEGEND.reactionPerHit * next.hits : heatedReactionMs(baseMs, next.hits)
-    timer = window.setTimeout(() => wait({ ...next, opponentMs }, legend ? LEGEND.waitMs : DUEL.nextWaitMs), DUEL.roundPauseMs)
+    const { target, hits } = next
+    const [opponentMs, waitMs] = target.kind === 'legend'
+      ? [legendReactionMs(useGame.getState().game, target.stationId, hits), shooterOf(target.stationId, hits).waitMs]
+      : [heatedReactionMs(baseMs, hits), DUEL.nextWaitMs]
+    timer = window.setTimeout(() => wait({ ...next, opponentMs }, waitMs), DUEL.roundPauseMs)
   }
 
   /** Billy prend une balle : la Veste l'encaisse, ou le duel est perdu. */
@@ -151,7 +174,7 @@ export const useDuel = create<DuelStore>((set, get) => {
     if (!duel) return
     signalAt = performance.now()
     window.clearTimeout(feintTimer)
-    set({ duel: { ...duel, phase: 'draw', gesture: undefined } })
+    set({ duel: { ...duel, phase: 'draw', gesture: undefined, feint: undefined, hidden: false } })
     timer = window.setTimeout(() => shot(false), duel.opponentMs)
   }
 
@@ -165,7 +188,7 @@ export const useDuel = create<DuelStore>((set, get) => {
     if (duel.target.kind === 'boss') gain = game.resolveBossDuel(outcome, duel.target.bossId)
     else if (duel.target.kind === 'legend') game.resolveLegend(duel.target.stationId, outcome)
     else game.resolveRescue(duel.target.allyId, outcome)
-    set({ duel: { ...duel, phase: 'over', outcome, gain } })
+    set({ duel: { ...duel, phase: 'over', hidden: false, outcome, gain } })
   }
 
   return {
@@ -189,7 +212,7 @@ export const useDuel = create<DuelStore>((set, get) => {
       if (get().duel || eventsPaused || !canFaceLegend(game, stationId)) return
       // La Veste encaisse une balle, comme lors d'un sauvetage.
       const shields = equipmentLevel(game, 'vest') >= DUEL.vestShieldLevel ? 1 : 0
-      begin({ kind: 'legend', sprite: `legend.${stationId}`, stationId }, legendReactionMs(game, stationId), LEGEND.rounds, shields, LEGEND.waitMs, game.permanent.line[stationId].defeats > 0 ? 'short' : 'full')
+      begin({ kind: 'legend', sprite: `legend.${stationId}`, stationId }, legendReactionMs(game, stationId), LEGEND.rounds, shields, shooterOf(stationId, 0).waitMs, game.permanent.line[stationId].defeats > 0 ? 'short' : 'full')
     },
 
     draw: () => {

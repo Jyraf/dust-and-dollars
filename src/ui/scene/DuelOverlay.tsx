@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ALLIES_BY_ID } from '../../content/allies'
 import { DUEL } from '../../content/events'
-import { STATIONS_BY_ID } from '../../content/line'
+import { LEGENDS, STATIONS_BY_ID } from '../../content/line'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
@@ -15,6 +15,10 @@ export function DuelOverlay() {
   const { target, phase, round } = duel
   const rescue = target.kind === 'rescue'
   const legend = target.kind === 'legend'
+  /** Aucun signal : l'écran ne change pas au moment de tirer, tout est dans son geste. */
+  const quiet = legend && !LEGENDS[target.stationId].signal
+  /** Celui qui tire à cette manche, quand ils sont plusieurs. */
+  const shooter = legend && LEGENDS[target.stationId].shooters.length > 1 && phase !== 'over' ? tList(`line.stations.${target.stationId}.shooters`)[duel.hits] : undefined
   const title = t(rescue ? 'duel.rescueTitle' : legend ? 'duel.legendTitle' : 'duel.title')
   const name = legend ? t(`line.stations.${target.stationId}.legend`) : rescue ? kidnapperText(ALLIES_BY_ID[target.allyId], target.targetLevel).name : t(`bosses.${target.bossId}.name`)
 
@@ -34,33 +38,32 @@ export function DuelOverlay() {
       {legend && duel.hits > 0 && <div key={duel.hits} className="fx-legend-flash pointer-events-none absolute inset-0 z-30 bg-white" />}
       <header className={`${phase === 'intro' ? 'invisible' : ''} relative z-20 bg-bar px-3 py-2 text-center text-paper`}>
         <h2 className="font-western text-lg tracking-widest text-gold">{title}</h2>
-        <p className="font-western">{name}</p>
+        <p className="font-western">{name}{shooter && ` : ${shooter}`}</p>
         <p className="text-xs text-paper/70">{t('duel.opponentSpeed', { ms: duel.opponentMs })}</p>
         {(rescue || legend) && <Score duel={duel} />}
       </header>
 
       <div className="relative min-h-0 flex-1">
       {/* Tension : la scène rougit en attendant le signal, puis s'éclaire. */}
-      <div className={`pointer-events-none absolute inset-0 ${legend ? '' : phase === 'waiting' ? 'bg-wanted/40' : phase === 'draw' ? 'bg-sun/30' : ''}`} />
+      <div className={`pointer-events-none absolute inset-0 ${quiet ? '' : phase === 'waiting' ? 'bg-wanted/40' : phase === 'draw' ? 'bg-sun/30' : ''}`} />
 
       <div className="absolute inset-x-0 top-0 z-10 flex h-[46%] items-center justify-center p-3 text-center [text-shadow:2px_2px_0_#2a1614]" aria-live="assertive">
         {phase === 'waiting' && duel.feint !== undefined && (
           <p className="fx-pop-in font-western text-4xl font-bold text-gold">{tList('duel.feints')[duel.feint % tList('duel.feints').length]}</p>
         )}
-        {/* Face à une légende, l'écran ne change pas au moment de tirer : tout est dans son geste. */}
-        {legend && (phase === 'waiting' || phase === 'draw') && <p className="rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(`line.stations.${target.stationId}.instruction`)}</p>}
-        {!legend && phase === 'waiting' && duel.feint === undefined && (
+        {quiet && (phase === 'waiting' || phase === 'draw') && <p className="rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(`line.stations.${target.stationId}.instruction`)}</p>}
+        {!quiet && phase === 'waiting' && duel.feint === undefined && (
           <div>
             <p className="fx-wiggle font-western text-6xl font-bold text-paper">{t('duel.waiting')}</p>
-            <p className="mt-4 rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(rescue && target.targetLevel >= DUEL.feintFromLevel ? 'duel.instructionFeints' : 'duel.instruction')}</p>
+            <p className="mt-4 rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(legend ? `line.stations.${target.stationId}.instruction` : rescue && target.targetLevel >= DUEL.feintFromLevel ? 'duel.instructionFeints' : 'duel.instruction')}</p>
           </div>
         )}
-        {!legend && phase === 'draw' && <p className="fx-pop-in font-western text-4xl font-bold text-gold">{t('duel.signal')}</p>}
+        {!quiet && phase === 'draw' && <p className="fx-pop-in font-western text-4xl font-bold text-gold">{t('duel.signal')}</p>}
         {phase === 'round' && round && (
           <div className="fx-pop-in">
             <p className={`font-western text-4xl font-bold ${round === 'hit' ? 'text-gold' : 'text-paper'}`}>{t(`duel.round.${round}`)}</p>
             <p className="mt-3 rounded bg-wood/85 px-3 py-1 text-sm text-paper">
-              {round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t('duel.shieldUsed')}
+              {round === 'hit' && shooter ? t('duel.nextShooter', { name: shooter }) : round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t('duel.shieldUsed')}
             </p>
           </div>
         )}

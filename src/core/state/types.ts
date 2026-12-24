@@ -140,6 +140,8 @@ export interface CompanionState {
   chargeMs: number
   treasureMs: number
   shots: number
+  /** Le second compagnon au travail, avec ses propres compteurs (gare des Grandes Plaines). */
+  second: { id: string; chargeMs: number; treasureMs: number; shots: number }
 }
 
 /** Malles et accessoires (GDD §5.9). */

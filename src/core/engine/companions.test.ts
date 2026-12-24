@@ -67,6 +67,22 @@ describe('déblocage et choix', () => {
     expect(selectCompanion(state, 'coyote').permanent.companion.active).toBe('coyote')
   })
 
+  it('à deux places : le plus ancien laisse la sienne, et choisir un compagnon au travail l’envoie se reposer', () => {
+    const two = game('armadillo', (s) => { s.permanent.line.plains = { ...s.permanent.line.plains, builtAt: 1 } })
+    const working = (s: GameState) => [s.permanent.companion.active, s.permanent.companion.second.id]
+    const full = selectCompanion(two, 'raven')
+    expect(working(full)).toEqual(['armadillo', 'raven'])
+    expect(working(selectCompanion(full, 'coyote'))).toEqual(['raven', 'coyote'])
+    expect(working(selectCompanion(full, 'raven'))).toEqual(['armadillo', ''])
+    expect(working(selectCompanion(full, 'armadillo'))).toEqual(['raven', ''])
+  })
+
+  it('à deux, ils tirent chacun leur tour et gagnent deux fois plus d’expérience', () => {
+    const xp = (s: GameState) => advanceCompanion(s, PACE, false, never).state.permanent.companion.xp
+    const one = game('armadillo'), two = selectCompanion(game('armadillo', (s) => { s.permanent.line.plains = { ...s.permanent.line.plains, builtAt: 1 } }), 'raccoon')
+    expect(xp(two)).toBe(xp(one) * 2)
+  })
+
   it('refuse un compagnon pas encore obtenu', () => {
     const state = game('armadillo', (s) => { s.permanent.companion.unlocked = { armadillo: 1 } })
     expect(selectCompanion(state, 'raven')).toBe(state)

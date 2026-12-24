@@ -33,7 +33,7 @@ function Button({ onClick, active = false, disabled = false, children }: { onCli
   )
 }
 
-const Row = ({ children }: { children: ReactNode }) => <div className="flex gap-1">{children}</div>
+const Row = ({ children }: { children: ReactNode }) => <div className="flex flex-wrap gap-1">{children}</div>
 
 /** Menu d'actions : choisir une option la déclenche, puis le menu revient à son libellé. */
 function DebugSelect({ label, options, onPick }: { label: string; options: { id: string; name: string }[]; onPick: (id: string) => void }) {
@@ -179,6 +179,9 @@ export function DebugPanel() {
         <Button onClick={actions.debugCompanions}>{t('debug.companions')}</Button>
         <Button onClick={actions.debugCompanionLevel}>{t('debug.companionLevel')}</Button>
       </Row>
+      <Row>
+        {(['pay', 'open', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugLine(action)}>{t(`debug.line.${action}`)}</Button>)}
+      </Row>
       <DebugSelect
         label={t('debug.events')}
         options={[...EVENTS.map((e) => ({ id: e.id as string, name: t(`events.${e.id}.name`) })), { id: TUMBLEWEED, name: t('events.tumbleweed') }]}
@@ -192,7 +195,6 @@ export function DebugPanel() {
         <Button onClick={actions.debugMedals}>{t('debug.medals')}</Button>
         <Button onClick={() => actions.debugGolden()}>{t('debug.golden')}</Button>
         <Button onClick={() => actions.debugChests(10)}>{t('debug.chests')}</Button>
-        <Button onClick={actions.debugLine}>{t('debug.line')}</Button>
         <Button onClick={() => useUi.getState().toggleAllSkins()}>{t('debug.skins')}</Button>
       </Row>
       <Row>

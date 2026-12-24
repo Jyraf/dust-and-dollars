@@ -18,6 +18,7 @@ import { addChests, gloryReady, openChest, startGlory, wearTrinket } from '../sr
 import { buyBuilding, buyEquipment, dynamiteGain, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
+import type { CompanionDef } from '../src/content/companions'
 import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
 import { checkKidnappings } from '../src/core/engine/allies'
 import { canFaceLegend, currentStation, deposit, isLineOpen, missing, resolveLegend } from '../src/core/engine/line'
@@ -26,7 +27,7 @@ import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
 import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
-import { activeCompanion, buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue } from '../src/core/formulas/modifiers'
+import { buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
@@ -109,7 +110,8 @@ export interface SimResult {
   /** Instantanés toutes les 10 minutes. */
   snapshots: { atMs: number; earned: Decimal; production: Decimal; clickIncome: Decimal }[]
   /** Ouverture de la gare du Grand Canyon (ms) ; 0 = pas ouverte. */
-  stationMs: number
+  /** Ouverture de chaque gare de la Ligne. */
+  stationsMs: Record<string, number>
 }
 
 /** Série moyenne : il tire par rafales d'environ 3 tirs par seconde, et la laisse retomber entre deux. */
@@ -174,10 +176,11 @@ function creditClicks(state: GameState, clicks: number, dtMs: number): GameState
   }
 }
 
-/** Revenu moyen du compagnon ($/s) : le tatou, premier arrivé, qu'il garde toute la partie. */
+/** Revenu moyen des compagnons ($/s) : le tatou, premier arrivé, qu'il garde toute la partie, puis un second avec la gare 2. */
 export function companionIncome(state: GameState): Decimal {
-  const def = activeCompanion(state)
-  if (!def) return new Decimal(0)
+  return workingCompanions(state).reduce((sum, def) => sum.add(incomeOf(state, def)), new Decimal(0))
+}
+function incomeOf(state: GameState, def: CompanionDef): Decimal {
   const chance = critChance(state)
   const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
   const boost = (1 + sure * (BALANCE.critMultiplier - 1)) / (1 + chance * (BALANCE.critMultiplier - 1))
@@ -190,7 +193,7 @@ function creditCompanion(state: GameState, dtMs: number): GameState {
   if (amount.lte(0)) return state
   const { run, permanent } = state
   const { companion } = permanent
-  const xp = companion.xp + dtMs / companionInterval(activeCompanion(state)!, companionLevel(state), false, companionSpeed(state))
+  const xp = companion.xp + workingCompanions(state).reduce((sum, def) => sum + dtMs / companionInterval(def, companionLevel(state), false, companionSpeed(state)), 0)
   return {
     ...state,
     run: { ...run, dollars: run.dollars.add(amount), stats: { ...run.stats, earned: run.stats.earned.add(amount), earnedFromCompanion: run.stats.earnedFromCompanion.add(amount) } },
@@ -324,7 +327,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   let awayMs = 0
   let nextBreakMs = session?.playMs ?? Infinity
   let rescueCount = 0
-  let stationMs = 0
+  const stationsMs: Record<string, number> = {}
   const luck = createRng(seed + 100)
   /** Bandits en or abattus depuis la dernière malle, en moyenne. */
   let goldens = 0
@@ -351,7 +354,8 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       if (gain.gte(10) && gain.gte(state.layer1.ingotsEarned)) {
         const last = state
         state = checkCompanions(foundTown(state, now, rng), 1).state
-        if (line) state = deposit(state, 'canyon', 'ingots', 1)
+        const site = currentStation(state)
+        if (line && site) state = deposit(state, site.id, 'ingots', 1)
         state = spendIngots(state, last, cps)
         if (achievements) state = checkAchievements(state, 0).state
         towns.push({
@@ -375,11 +379,12 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       if (cps >= GLORY_CPS && gloryReady({ ...state, run: { ...state.run, streak: BALANCE.streakShots } })) state = { ...startGlory({ ...state, run: { ...state.run, streak: BALANCE.streakShots } }) }
     }
     const currentIncome = income(state, cps)
-    if (line && isLineOpen(state) && currentStation(state)) {
-      if (state.run.dollars.add(currentIncome.mul(1_200)).gte(missing(state, 'canyon', 'dollars'))) state = deposit(state, 'canyon', 'dollars', 1)
-      if (canFaceLegend(state, 'canyon')) {
-        state = resolveLegend(state, 'canyon', { type: 'win', reactionMs: 500 }, now)
-        stationMs = now
+    const site = currentStation(state)
+    if (line && isLineOpen(state) && site) {
+      if (state.run.dollars.add(currentIncome.mul(1_200)).gte(missing(state, site.id, 'dollars'))) state = deposit(state, site.id, 'dollars', 1)
+      if (canFaceLegend(state, site.id)) {
+        state = resolveLegend(state, site.id, { type: 'win', reactionMs: 500 }, Math.max(1, now))
+        stationsMs[site.id] = now
       }
     }
     if (now >= nextSnapshot) {
@@ -427,5 +432,5 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     now += step
   }
 
-  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationMs }
+  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationsMs }
 }

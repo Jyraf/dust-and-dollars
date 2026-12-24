@@ -3,6 +3,7 @@ import { Canvas, hash, toHex, type Rgb } from '../sprites/canvas'
 import { FONT } from '../sprites/relief'
 import { building, fence, PLACES, SIZES } from './buildings'
 import { MINE_SIZE, mineCanvas, TUNNEL, tunnelCanvas } from './mountain'
+import { BISON, BISON_CALF, hillTop as grassTop, SKYLINES, type Land } from './skyline'
 import { GLOW, hex, lerp, lettering, mul, paint, SUN, trace, type Group, type Prim, type V } from './engine'
 
 export const W = 520, H = 312, HORIZON = 152, F = 350, EYE = 3
@@ -17,7 +18,7 @@ const blob = (x: number, y: number, s: number) => { const j = Math.floor(y), t =
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 /** Ambiance d'une ville : chaque nouvelle ville change de lumière, de sable et de montagnes. */
-export interface Mood { sky: readonly string[]; cloud: readonly [string, string, string, string]; sand: string; far: readonly [string, string]; hill: readonly [string, string]; light: Rgb; seed: number }
+export interface Mood { sky: readonly string[]; cloud: readonly [string, string, string, string]; sand: string; far: readonly [string, string]; hill: readonly [string, string]; light: Rgb; seed: number; /** Paysage d'une gare de la Ligne. */ land?: Land }
 export const MOODS: readonly Mood[] = [
   { sky: ['#3f8cb4', '#519cbc', '#68adc4', '#84bfca', '#a6d0cc', '#cddcc4', '#ecdfb8'], cloud: ['#fffaf0', '#fdeed2', '#f2d6b4', '#d9b8a4'], sand: '#dfa65c', far: ['#dca884', '#bd8272'], hill: ['#d9824a', '#9c5236'], light: [1, 1, 1], seed: 4 },
   { sky: ['#b8452e', '#cf5a30', '#e37334', '#f08d3e', '#f8a950', '#fdc56c', '#ffdf94'], cloud: ['#ffe9b8', '#ffd08a', '#f8a868', '#c96a50'], sand: '#d98f4e', far: ['#c8704a', '#974a3e'], hill: ['#c8603a', '#863a30'], light: [1.06, 0.93, 0.82], seed: 13 },
@@ -26,11 +27,13 @@ export const MOODS: readonly Mood[] = [
 ]
 /** Décors gagnés avec les gares (GDD §10.8). La rue et la mine restent, le lointain change. */
 export const SCENERIES: Record<string, Mood> = {
-  canyon: { sky: ['#2f7fb8', '#4794c4', '#66abcd', '#8dc3d2', '#b8d8cf', '#e2dfbd', '#f8d9a0'], cloud: ['#fffaf0', '#fdeed2', '#f6d2ae', '#dba890'], sand: '#d08a58', far: ['#d9a49a', '#b07f8c'], hill: ['#cf6238', '#8c3226'], light: [1.03, 0.98, 0.95], seed: 4 },
+  canyon: { sky: ['#2f7fb8', '#4794c4', '#66abcd', '#8dc3d2', '#b8d8cf', '#e2dfbd', '#f8d9a0'], cloud: ['#fffaf0', '#fdeed2', '#f6d2ae', '#dba890'], sand: '#d08a58', far: ['#d9a49a', '#b07f8c'], hill: ['#cf6238', '#8c3226'], light: [1.03, 0.98, 0.95], seed: 4, land: 'canyon' },
+  plains: { sky: ['#2f86c8', '#4a9cd4', '#6cb2dc', '#92c6e0', '#b8dae2', '#dce8d6', '#f6ecc0'], cloud: ['#ffffff', '#f8f6ec', '#e6e8e0', '#b4c6cc'], sand: '#d8b264', far: ['#a9bd72', '#86a05a'], hill: ['#b99a58', '#7a6638'], light: [1.02, 1.02, 0.95], seed: 47, land: 'plains' },
+  rockies: { sky: ['#5f86ae', '#7698bc', '#90adca', '#abc2d8', '#c4d6e4', '#dbe6ee', '#eef3f6'], cloud: ['#ffffff', '#f2f6fa', '#dde6ee', '#a8bacb'], sand: '#e4ebf2', far: ['#b8c8d8', '#8fa4ba'], hill: ['#8e9cae', '#54627a'], light: [0.95, 0.99, 1.06], seed: 61, land: 'rockies' },
 }
 export const moodOf = ({ mood: n, scenery }: Pick<StreetSpec, 'mood' | 'scenery'>): Mood => SCENERIES[scenery ?? ''] ?? MOODS[n % MOODS.length]!
 let mood = MOODS[0]!
-let canyon = false
+let land: Land | undefined
 let SKY = mood.sky.map(hex)
 
 /** Mesa : strates horizontales, face gauche au soleil, ravines. */
@@ -41,26 +44,6 @@ function mesa(x: number, y: number, top: number, light: string, dark: string, se
 }
 /** La montagne de la mine et du tunnel : flancs raides, puis un sommet bien au-dessus du viaduc. */
 const hillTop = (cx: number) => { const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
-/** Couches de roche du Grand Canyon, de haut en bas : les mêmes sur toutes les falaises. */
-const STRATA = ['#f0c8a0', '#dd9468', '#c9623e', '#e2a478', '#b84e34', '#d67c50', '#a63f2e', '#ca6a44', '#8f3428', '#b9563a'].map(hex)
-/** Trois rangs de falaises en gradins, du plus loin au plus proche : [hauteur au centre, sur les bords, brume, graine]. */
-const CLIFFS = [[102, 118, 0.55, 5], [80, 138, 0.2, 17], [18, 108, 0, 29]] as const
-function cliff(x: number, y: number): Rgb | null {
-  for (let i = CLIFFS.length - 1; i >= 0; i--) {
-    const [low, high, haze, s] = CLIFFS[i]!
-    // Hautes sur les bords du cadre, ouvertes au milieu ; le bord avance et recule en gradins.
-    const side = Math.min(1, Math.abs(x - W * 0.46) / (W * 0.5)), rough = smooth(x / 26, s) * 0.34 + smooth(x / 9, s + 2) * 0.1 - 0.2
-    const height = Math.round(((low + (high - low) * Math.max(0, Math.min(1, side ** 1.1 + rough * (0.5 + side)))) / 11)) * 11
-    const top = HORIZON - height - Math.round(smooth(x / 3, s + 4) * 1.4)
-    if (y < top) continue
-    const band = STRATA[Math.floor((y + smooth(x / 40, s) * 5 + i * 4) / 6) % STRATA.length]!
-    // Ravines étroites, décalées d'une strate à l'autre : sans quoi la roche ressemble à un plaid.
-    const shelf = Math.floor((y + i * 5) / 19), gully = smooth(x / 6 + shelf * 3.7, s + 1 + shelf), ledge = (y + i * 5) % 19
-    const lit = y - top < 2 ? 1.2 : ledge < 2 ? 1.14 : gully > 0.74 ? 0.74 : ledge > 16 ? 0.84 : gully < 0.2 ? 1.08 : 1
-    return lerp(mul(band, lit), hex('#c9b0c4'), haze)
-  }
-  return null
-}
 /** Couleur du lointain, et ce que c'est : la nuit, les étoiles ne brillent que dans le ciel. */
 type Far = 'sky' | 'cloud' | 'rock'
 function background(x: number, y: number): [Rgb, Far] {
@@ -72,12 +55,12 @@ function background(x: number, y: number): [Rgb, Far] {
   if (cloud > 0.49) kind = 'cloud'
   if (cloud > 0.49) c = hex(mood.cloud[under < 0.49 ? 3 : cloud > 0.6 ? 0 : cloud > 0.54 ? 1 : 2])
   const far = HORIZON - 14 - Math.round(smooth(x / 30, mood.seed) * 5) * 6
-  const wall = canyon ? cliff(x, y) : null
+  const wall = land ? SKYLINES[land](x, y, W, HORIZON) : null
   if (wall || y >= far || y >= hillTop(cx)) kind = 'rock'
   if (wall) c = wall
   else if (y >= far) c = mesa(x, y, far, mood.far[0], mood.far[1], mood.seed)
   const hill = hillTop(cx)
-  if (y >= hill) c = mesa(x, y, hill, mood.hill[0], mood.hill[1], 7)
+  if (y >= hill) c = land === 'rockies' && y - hill < 8 + smooth(x / 3, 12) * 22 ? hex(smooth(x / 7 + y / 9, 15) > 0.6 ? '#b4c8dc' : '#f4f8fc') : mesa(x, y, hill, mood.hill[0], mood.hill[1], 7)
   return [c, kind]
 }
 
@@ -98,11 +81,33 @@ function nightFar(x: number, y: number, day: Rgb, kind: Far): Rgb {
 }
 
 function ground(q: V, foot: number): Rgb {
-  const k = blob(q[0] / 1.6, q[2] / 2.4, 31), base = hex(mood.sand)
+  const k = blob(q[0] / 1.6, q[2] / 2.4, 31)
+  let base = hex(mood.sand)
+  // La prairie déborde sur la rue : touffes d'herbe hors des ornières
+  if (land === 'plains') {
+    const lawn = Math.abs(q[0]) / 6 + blob(q[0] / 1.1, q[2] / 1.8, 53) * 0.75
+    if (lawn > 0.82) base = hex(hash(Math.floor(q[0] * 9), Math.floor(q[2] * 3), 5) > 0.7 ? '#cdbb58' : lawn > 1 ? '#96a04a' : '#b0ac54')
+  }
+  if (land === 'rockies' && k > 0.58) base = hex('#cddbe8')
   if ([-1.5, 1.5].some((r) => Math.abs(q[0] - r - Math.sin(q[2] / 5) * 0.25) < 0.2 + smooth(q[2] * 2, 6) * 0.08)) return mul(base, 0.84)
   const size = 2 ** Math.ceil(Math.log2(foot * 1.8)), deep = 2 ** Math.ceil(Math.log2(foot * q[2] * 0.5))
   const g = q[2] > 40 ? 0.5 : hash(Math.floor(q[0] / size), Math.floor(q[2] / deep), 3)
   return mul(base, g > 0.96 ? 1.14 : g < 0.05 ? 0.82 : k > 0.64 ? 1.06 : k < 0.33 ? 0.93 : 1)
+}
+
+/** Le sol trop loin pour la rue (les 12 lignes sous l'horizon) : il relie le pied du paysage à la rue, piste comprise. */
+const FAR_GROUND: Partial<Record<Land, readonly string[]>> = {
+  plains: ['#d2b450', '#c4b450', '#b4b04e', '#a4a84a', '#9aa448'],
+  rockies: ['#c4d4e0', '#d2e0ea', '#dfeaf1', '#d8e6ee', '#dcebf2'],
+}
+function farGround(x: number, y: number): Rgb {
+  const down = (y - HORIZON) / 12, sand = mul(hex(mood.sand), 0.95), tints = land && FAR_GROUND[land]
+  const grain = hash(x >> 1, y, 5), speck = grain > 0.88 ? 1.09 : grain < 0.12 ? 0.9 : 1
+  // Sable : du ton du lointain à celui de la rue, au soleil, en tramage
+  if (!tints) return mul(hex(mood.sand), (down + 0.15 > (BAYER[(x & 3) + 4 * (y & 3)]! + 0.5) / 16 ? 1.07 : 0.97) * speck)
+  if (Math.abs(x - W / 2) < 3 + down * 7 + smooth(y / 2, 4) * 3) return mul(sand, speck)
+  const band = Math.floor(down * 4 + smooth(x / 11, 8) * 1.4 + (BAYER[(x & 3) + 4 * (y & 3)]! / 16 - 0.5))
+  return mul(hex(tints[Math.max(0, Math.min(4, band))]!), speck)
 }
 
 /** Ce qu'il faut pour dessiner la rue : le palier visuel de chaque bâtiment (0 = absent) et l'ambiance. */
@@ -152,7 +157,7 @@ interface End { x: number; y: number; h: number }
 
 export function drawStreet(spec: StreetSpec): StreetPixels {
   mood = moodOf(spec)
-  canyon = mood === SCENERIES.canyon
+  land = mood.land
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
   const groups = [fence(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
@@ -163,10 +168,15 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, d: V = [(x + 0.5 - W / 2) / F, (HORIZON - y - 0.5) / F, 1]
     const hit = trace(groups, o, d, false), tg = d[1] < 0 ? EYE / -d[1] : 1e9
-    if ((!hit || hit.t > tg) && tg > 90) { if (y < HORIZON) [color[i], kinds[i]] = background(x, y); else color[i] = mul(hex(mood.sand), 0.95); depth[i] = 1e6; sky[i] = 1; continue }
+    if ((!hit || hit.t > tg) && tg > 90) { if (y < HORIZON) [color[i], kinds[i]] = background(x, y); else color[i] = farGround(x, y); depth[i] = 1e6; sky[i] = 1; continue }
     const solid = hit && hit.t < tg ? hit : null, t = solid ? solid.t : tg, q: V = [d[0] * t, EYE + d[1] * t, t]
     let n: V = [0, 1, 0], c: Rgb
     if (solid) { const { g, n: m } = solid; n = [m[0] * g.c - m[2] * g.s, m[1], m[0] * g.s + m[2] * g.c]; c = paint(solid.p, solid.q, m, t / F) } else c = ground(q, t / F)
+    // Neige sur tout ce qui regarde le ciel : toits, auvents, tonneaux ; les trottoirs sont à moitié balayés
+    if (land === 'rockies' && solid && n[1] > 0.35 && !GLOW.has(solid.p.mat)) {
+      const swept = q[1] < 0.3 && blob(q[0] / 0.9, q[2] / 0.9, 77) > 0.42
+      if (!swept) c = hex(blob(q[0] / 0.7, q[2] / 0.7, 71) > 0.62 ? '#d3e0ec' : '#f4f8fc')
+    }
     depth[i] = t; ids[i] = solid ? solid.p.id : 0
     if (!solid || !GLOW.has(solid.p.mat)) c = [c[0] * mood.light[0], c[1] * mood.light[1], c[2] * mood.light[2]]
     if (solid && GLOW.has(solid.p.mat)) { glow[i] = 1; color[i] = c; continue }
@@ -211,6 +221,13 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
   const far = (x: number, y: number, rows: string[], pal: Record<string, string>) => rows.forEach((r, j) => [...r].forEach((ch, i) => dab(x + i, y + j, pal[ch])))
   const dab = (a: number, b: number, c: string | undefined) => { if (c && a >= 0 && a < W && b >= 0 && sky[b * W + a] && !rim[b * W + a] && depth[b * W + a]! >= 1e6) { out.px(a, b, c); kinds[b * W + a] = 'rock'; if (c === '#ffc23a' || c === '#fffbe0') glow[b * W + a] = 1 } }
   const inlay = (x: number, y: number, art: Canvas) => art.cells.forEach((c, n) => dab(x + (n % art.width), y + Math.floor(n / art.width), c))
+  if (land === 'plains') {
+    const pal = { h: '#4a2e22', b: '#7a5236', d: '#33201a', t: '#4a2e22', w: '#f0e2c0' }
+    for (const [i, x, small] of [[1, 118, 1], [1, 160, 1], [1, 171, 1], [1, 236, 1], [2, 128, 0], [2, 146, 1], [2, 178, 0], [2, 198, 0], [2, 215, 1], [2, 248, 0], [2, 266, 1], [2, 436, 0], [2, 418, 1]] as const) {
+      const rows = small ? BISON_CALF : BISON
+      far(x, grassTop(i, x + 6, HORIZON) - rows.length + 3, rows, pal)
+    }
+  }
   if (has.has('railroad')) {
     const y0 = RAILS.y
     for (let x = 0; x < RAILS.end; x++) {

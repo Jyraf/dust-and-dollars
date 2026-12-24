@@ -1,7 +1,7 @@
 import { ALLIES, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { BALANCE } from '../../content/balance'
 import { BUILDINGS, type BuildingDef, type SpecialtyType } from '../../content/buildings'
-import { COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
+import { COMPANION, COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { STATIONS } from '../../content/line'
@@ -74,19 +74,27 @@ export const equipmentCostModifier = (state: GameState): number => 1 - specialty
 export const companionSpeed = (state: GameState): number => (1 + specialty(state, 'companionSpeed')) * (1 + trinketValue(state, 'companionSpeed'))
 /** Durée à l'écran des événements et durée des bonus (Q5). */
 export const eventDurationMultiplier = (state: GameState): number => multiplyNodes(state, 'eventDurationMult')
-/** Le compagnon au travail, s'il y en a un. */
-export const activeCompanion = (state: GameState): CompanionDef | undefined => COMPANIONS_BY_ID[state.permanent.companion.active]
+/** Gare ouverte sur la Ligne du Pacifique (GDD §10.8). */
+export const isBuilt = (state: GameState, station: string): boolean => (state.permanent.line[station]?.builtAt ?? 0) > 0
+
+/** Combien de compagnons peuvent travailler ensemble. */
+export const companionSlots = (state: GameState): 1 | 2 => (isBuilt(state, COMPANION.secondStation) ? 2 : 1)
+/** Les compagnons au travail : le plus ancien, puis le second. */
+export function workingCompanions(state: GameState): CompanionDef[] {
+  const { active, second } = state.permanent.companion
+  return [active, companionSlots(state) > 1 ? second.id : ''].map((id) => COMPANIONS_BY_ID[id]).filter((def) => def !== undefined)
+}
+const talents = (state: GameState) => workingCompanions(state).map((def) => def.talent)
+export const hasTalent = (state: GameState, type: CompanionDef['talent']['type']): boolean => talents(state).some((talent) => talent.type === type)
 
 function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult'): number {
-  const talent = activeCompanion(state)?.talent
-  return talent?.type === type ? talent.value : 1
+  return talents(state).reduce((all, talent) => (talent.type === type ? all * talent.value : all), 1)
 }
 /** Gain de tous les tirs, prime et part de production (vautour). */
 export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult')
 /** Temps laissé en plus par tous les adversaires de duel (moufette), en ms. */
 function duelSlow(state: GameState): number {
-  const talent = activeCompanion(state)?.talent
-  return talent?.type === 'duelSlow' ? talent.value : 0
+  return talents(state).reduce((all, talent) => (talent.type === 'duelSlow' ? all + talent.value : all), 0)
 }
 /** Durée des bonus : Q5, le Saloon, la Montre et l'opossum (qui ne change pas le temps à l'écran). */
 export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult') * (1 + specialty(state, 'buffDuration')) * (1 + trinketValue(state, 'buffDuration'))
@@ -177,11 +185,11 @@ export function achievementMultiplier(state: GameState): number {
 /** Gares ouvertes de la Ligne du Pacifique (GDD §10.8). */
 export function lineProductionMultiplier(state: GameState): number {
   let result = 1
-  for (const { id, prodMult } of STATIONS) if (state.permanent.line[id]?.builtAt > 0) result *= prodMult
+  for (const { id, prodMult } of STATIONS) if (isBuilt(state, id)) result *= prodMult
   return result
 }
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Gourde × Lanterne. */
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne. */
 export function productionMultiplier(state: GameState): number {
   return (
     multiplyEquipment(state, 'prodMult') *
@@ -192,6 +200,7 @@ export function productionMultiplier(state: GameState): number {
     streakMultiplier(state) *
     wallProductionMultiplier(state) *
     lineProductionMultiplier(state) *
+    (1 + specialty(state, 'production')) *
     (1 + trinketValue(state, 'production')) *
     lanternMultiplier(state)
   )

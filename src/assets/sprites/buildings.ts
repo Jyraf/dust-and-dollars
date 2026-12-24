@@ -32,6 +32,31 @@ const COW = [
 const STAR = ['....y....', '....y....', '...yYy...', 'yyyYYYyyy', '.yYYYYYy.', '..yYYYy..', '..yYyYy..', '.yYy.yYy.', '.yy...yy.']
 
 const BUILDING_ART: Record<string, BuildingArt> = {
+  telegraph: {
+    roof: '#7a3a34',
+    draw(r, roof, tier) {
+      // Cabane bleue, guichet éclairé
+      r.area(10, 24, 56, 33, 0, r.boards('#4f86a0', 5, 3)).shingles(38, 6, 26, 70, 19, 5, roof)
+      r.sign(38, 26, 'MORSE', 6, '#ffe9a8', '#26506a', '#26506a', '#17303f')
+      r.pane(15, 42, 16, 7, 0).door(44, 41, 13, 16, 0, '#8a4a2a').area(12, 50, 22, 2, 7, r.beam('#e0b27a')).area(4, 57, 72, 1, 8, r.beam('#b98a58'))
+      // Poteaux, isolateurs de verre et fils qui pendent
+      for (const x of [84, 118]) {
+        r.post(x, 4, 3, 53, 8, '#a06a40')
+        for (const y of tier >= 3 ? [9, 17] : [9]) {
+          r.area(x - 7, y, 17, 2, 10, r.beam('#c98f58'))
+          for (const d of [-6, -1, 7]) r.area(x + d, y - 3, 2, 3, 11, () => rgb('#8fe0d0'), 0.2)
+        }
+      }
+      for (const [x0, y0, x1, y1] of [[55, 16, 79, 7], [92, 7, 113, 7]]) for (let x = x0; x <= x1; x++) {
+        const u = (x - x0) / (x1 - x0)
+        r.put(x, Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 4), rgb('#2a1c18'), 12)
+      }
+      // Éclair : les nouvelles vont vite
+      r.stamp(97, 26, 9, ['....yyyy', '...yYYy.', '..yYYy..', '.yYYYyy.', 'yyyyYYy.', '...yYy..', '..yYy...', '..yy....', '.yy.....', '.y......'], { y: '#c98f1c', Y: '#ffe07a' }, 0.4)
+      if (tier >= 2) r.lantern(37, 40, 4)
+      if (tier >= 3) r.barrel(100, 46)
+    },
+  },
   prospector: {
     roof: '#d8c39a',
     draw(r, roof, tier) {

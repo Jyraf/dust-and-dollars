@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { SKINS } from '../../content/skins'
 import { BOSSES, BOSS_LOOKS, KIDNAPPER_LOOKS } from '../../content/bosses'
-import { STATIONS } from '../../content/line'
+import { LEGENDS, STATIONS } from '../../content/line'
 import { getGaze, getSprite, isMissing } from './index'
 
 const LEVELS = { pants: 0, boots: 0, vest: 0, belt: 0, scarf: 0, hat: 0, revolver: 0 }
@@ -25,5 +25,9 @@ it('chaque adversaire de duel a son regard, ouvert et plissé, et chaque légend
     for (const part of ['eyes', 'squint']) expect(isMissing(`${foe}.${part}`), `${foe}.${part}`).toBe(false)
     expect(getSprite(`${foe}.eyes`).cells.join()).not.toBe(getSprite(`${foe}.squint`).cells.join())
   }
-  for (const { id } of STATIONS) for (const part of ['boot', 'spur', 'hand', 'handTense', 'bare', 'hatOnly']) expect(isMissing(`legend.${id}.${part}`), part).toBe(false)
+  // Toutes les poses qu'un tireur peut prendre dans la rue
+  for (const { shooters, gestures } of Object.values(LEGENDS)) for (const { sprite } of shooters) for (const part of ['', '.draw', '.bare', '.hatOnly', ...gestures.map((g) => `.${g}`)]) {
+    expect(isMissing(sprite + part), sprite + part).toBe(false)
+  }
+  for (const { id } of STATIONS) for (const part of ['boot', 'spur', 'hand', 'handTense']) expect(isMissing(`legend.${id}.${part}`), part).toBe(false)
 })

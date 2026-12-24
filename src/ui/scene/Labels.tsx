@@ -15,7 +15,7 @@ const EARN_CYCLE_S = 5
 const ANCHORS: Record<string, readonly [number, number]> = {
   generalStore: near('generalStore', 0.6, -1.7, 2.35), bank: near('bank', 0.2, -1.5, 2.2), undertaker: near('undertaker', 0.6, -1.3, 2.6),
   sheriff: near('sheriff', -0.2, -1.7, 2.6), stagecoach: near('stagecoach', 0, -1.3, 2.7), ranch: near('ranch', 0, -0.4, 2.2),
-  saloon: near('saloon', 0, -1.6, 2.75), prospector: near('prospector', 0.2, -0.3, 1.1), goldMine: [W / 2 + 86, 82], railroad: [W / 2, RAILS.y + 6],
+  saloon: near('saloon', 0, -1.6, 2.75), prospector: near('prospector', 0.2, -0.3, 1.1), telegraph: near('telegraph', -0.2, -0.5, 1.2), goldMine: [W / 2 + 86, 82], railroad: [W / 2, RAILS.y + 6],
 }
 
 /** Quantité possédée et gains discrets de chaque bâtiment. `tiers` : la rue affichée. */

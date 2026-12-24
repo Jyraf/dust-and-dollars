@@ -21,14 +21,14 @@ function poncho(s: Sheet) {
 }
 
 /** Bras gauche ou droit : la manche, claire pour se lire même la nuit sur un petit écran, sort du poncho, puis la main. */
-const sleeve = (s: Sheet, from: readonly [number, number], elbow: readonly [number, number], to: readonly [number, number]) => s.limb([from, elbow, to], 3.8, 'white', { shade: 1 })
+export const sleeve = (s: Sheet, from: readonly [number, number], elbow: readonly [number, number], to: readonly [number, number]) => s.limb([from, elbow, to], 3.8, 'white', { shade: 1 })
 const hand = (s: Sheet, x: number, y: number) => s.disc(x, y, 3, 3.4, 'tawny', { shade: 1 }).stamp(x - 2, y + 1, ['d.d.d'], keys('tawny'))
 
 /** Cornet acoustique en laiton : le pavillon s'ouvre vers le haut. */
 const HORN = ['kkkkkkkkkk', 'kddddddddk', 'kllmmmmmdk', '.kllmmmdk.', '..klmmdk..', '..klmmk...', '...klmk...', '...klmk...', '....kmk...', '....kmk...', '.....kk...']
 
 /** Son revolver, long et nickelé, canon vers la gauche. */
-const GUN = ['.kkkkkkkkkkkkkk...', 'kllllllllllllmkk.', 'kmmmmmmkllmdkmmk.', '.kkkkkkkmmddkmdk.', '.......kkkkkkwwk.', '..........kwwwk..', '..........kwwk...', '...........kk....']
+export const GUN = ['.kkkkkkkkkkkkkk...', 'kllllllllllllmkk.', 'kmmmmmmkllmdkmmk.', '.kkkkkkkmmddkmdk.', '.......kkkkkkwwk.', '..........kwwwk..', '..........kwwk...', '...........kk....']
 
 /** Chapeau, et la plume de vautour passée dans le ruban. */
 function deafHat(s: Sheet) {

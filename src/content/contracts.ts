@@ -17,7 +17,7 @@ export const CONTRACT_FAMILIES: readonly (readonly ContractDef[])[] = [
   [
     { id: 'kills', goal: 1_500, value: stat('kills') },
     { id: 'crits', goal: 250, value: stat('crits') },
-    { id: 'companion', goal: 300, value: (s) => s.permanent.companion.shots },
+    { id: 'companion', goal: 300, value: (s) => s.permanent.companion.shots + s.permanent.companion.second.shots },
   ],
   [
     { id: 'buildings', goal: 200, value: stat('buildingsBought') },

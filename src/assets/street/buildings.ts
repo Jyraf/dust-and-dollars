@@ -19,17 +19,40 @@ function row(buildings: readonly (readonly [id: string, half: number, before: nu
   }))
 }
 /** Emplacement : pied de façade, orientation. Deux rangées face à face, le saloon ferme la rue. */
-export const PLACES: Record<string, Place> = { ...row(LEFT, -1), ...row(RIGHT, 1), saloon: [0, 38, 0], prospector: [-3.75, 25, ROW.angle] }
+export const PLACES: Record<string, Place> = { ...row(LEFT, -1), ...row(RIGHT, 1), saloon: [0, 38, 0], prospector: [-3.75, 25, ROW.angle], telegraph: [5.6, 26.3, -ROW.angle] }
 /** Enseignes suspendues au-dessus du trottoir, face au joueur : de biais, celles des façades ne se lisent pas. */
 const HANGING: Record<string, readonly [text: string, x: number, y: number, width: number, height: number, back: string, ink: string]> = {
   bank: ['BANQUE', -2.95, 3.6, 2.1, 0.85, '#efe5cc', '#5a3a22'], undertaker: ['RIP', -1.6, 3.5, 1.3, 0.95, '#2e2834', '#f1dfae'],
   stagecoach: ['RELAIS', 1.9, 3.45, 2, 0.85, '#7a2a1c', '#ffd98a'], ranch: ['RANCH', 1.6, 3.5, 2.25, 1, '#f4e8d0', '#a02c22'],
+  telegraph: ['MORSE', 0.9, 2.15, 1.9, 0.8, '#26506a', '#ffe9a8'],
 }
 /** Où commence l'enseigne : contre le mur, ou plus loin quand une colonne ou un toit voisin la cacherait. */
-const HANGING_FROM: Record<string, number> = { bank: -1.35, ranch: -0.85 }
+const HANGING_FROM: Record<string, number> = { bank: -1.35, ranch: -0.85, telegraph: -0.55 }
 /** Demi-largeur et hauteur, pour l'échafaudage. */
 export const SIZES: Record<string, readonly [half: number, height: number]> = {
-  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2.6, 3.2],
+  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2.6, 3.2], telegraph: [1.3, 4.4],
+}
+/** Poteaux du télégraphe le long du trottoir de droite : place dans le repère de la cabane, du plus proche au plus lointain. */
+const POLES = [16, 8.3, 1.75, -8.4] as const
+/** Un poteau : ses traverses et ses isolateurs de verre. */
+function pole(b: Builder, x: number, z: number, h: number, arms: number, trim: string) {
+  b.box(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1, 'wood', '#a06a40')
+  for (let i = 0; i < arms; i++) {
+    const y = h - 0.45 - i * 0.7
+    b.box(x - 0.08, x + 0.08, y, y + 0.16, z - 0.85, z + 0.85, 'wood', trim)
+    for (const d of [-0.72, -0.3, 0.3, 0.72]) b.box(x - 0.07, x + 0.07, y + 0.16, y + 0.4, z + d - 0.07, z + d + 0.07, 'plain', '#8fe0d0')
+  }
+}
+/** Fils qui pendent d'un poteau au suivant, et leurs lampions au grand luxe. */
+function wires(b: Builder, z: number, h: number, tier: number) {
+  POLES.slice(1).forEach((to, i) => {
+    const from = POLES[i]!, n = 9
+    for (const d of [-0.72, 0.72]) for (let k = 0; k < n; k++) {
+      const at = (v: number) => h - 0.1 - Math.sin(v * Math.PI) * 0.55, u = (k + 0.5) / n, x = from + (to - from) * u, half = Math.abs(to - from) / n / 2
+      b.box(x - half, x + half, at(u) - 0.035, at(u) + 0.035, z + d - 0.03, z + d + 0.03, 'plain', '#2a1c18')
+      if (tier >= 6 && d < 0 && k % 2 === 0) b.box(x - 0.13, x + 0.13, at(u) - 0.32, at(u) - 0.06, z + d - 0.13, z + d + 0.13, 'lamp', ['#ffd860', '#ff8a5a', '#a8e07a', '#7ac8f0'][(k / 2 + i) % 4]!)
+    }
+  })
 }
 
 interface Look { tier: number; roof: (color: string) => string; trim: (color: string) => string; /** Couleur des murs : `lux` au tout dernier palier. */ wall: (color: string, lux: string) => string }
@@ -156,6 +179,18 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     for (const x of [-1.9, 1.9]) b.window(x, 1.4, 0.5, 0.9, 'curtain', { cloth: '#ffe08a', frame: W })
     b.box(-2.5, -1.6, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048').box(1.6, 2.5, 0, 0.7, -1.1, -0.4, 'straw', '#e0b048')
   },
+  telegraph(b, { tier, roof, trim, wall }) {
+    // Une cabane de planches bleues, son guichet éclairé et le poteau d'où part la ligne
+    b.box(-1.1, 1.1, 0, 2.9, 0, 1.9, 'boardsV', wall('#4f86a0', '#f4ead0')).gable(-1.1, 1.1, 2.9, 3.8, 0, 1.9, 'z', 'boardsV', wall('#457890', '#e6d8b4')).roof(-1.4, 1.4, 2.65, 4.05, -0.4, 1.9, roof('#7a3a34'), trim(PALE))
+    for (const x of [-1.1, 1.1]) b.box(x - 0.08, x + 0.08, 0, 2.9, -0.08, 0.08, 'wood', trim(PALE))
+    b.box(-1.3, 1.3, 0, 0.2, -0.9, 0, 'boardsV', '#b98a58').window(-0.35, 1.15, 0.95, 1, 'shop').box(-0.95, 0.25, 0.92, 1.06, -0.4, 0, 'wood', trim('#e0b27a')).box(0.35, 0.95, 0.2, 2.1, -0.1, 0, 'door', '#8a4a2a', '#ffd87a')
+    // L'éclair, emblème du métier
+    b.box(-0.02, 0.24, 3.25, 3.62, -0.1, 0, 'plain', '#ffd24a').box(-0.24, 0.02, 2.98, 3.33, -0.1, 0, 'plain', '#ffd24a')
+    pole(b, POLES[2], 0.4, tier >= 7 ? 7.6 : 6.4, tier >= 3 ? 2 : 1, trim('#c98f58'))
+    if (tier >= 2) b.flag(0.4, 3.9)
+    if (tier >= 3) b.lantern(0.65, 2.3, -0.3).crate(-1.6, -0.2, 0.5, 0)
+    if (tier >= 4) b.cone(-1.7, 0.9, 0, 0.55, 0.42, 0.42, 'barrel', '#a5683a').cone(-1.7, 0.9, 0.55, 0.62, 0.3, 0.3, 'plain', '#2a1c18')
+  },
   prospector(b, { tier, roof, trim, wall }) {
     // Chariot bâché garé le long du trottoir, l'arrière ouvert vers le joueur
     const cloth = wall(roof('#f2e8d0'), '#d8483a'), wood = '#a8683a'
@@ -224,6 +259,11 @@ const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
     }
     if (tier >= 8) b.statue(1.9, -2, 0.95)
   },
+  telegraph(b, { tier, roof, wall }) {
+    b.garland(-1.2, 1.2, 2.65, -0.5, 0.2, 0.16)
+    if (tier >= 7) b.turret(0.45, 1.2, 3.5, 0.9, 1.5, wall('#457890', '#e6d8b4'), roof('#7a3a34'))
+    if (tier >= 8) b.statue(2.1, -0.7, 0.8).orb(POLES[2], 0.4, 7.6, 0.2)
+  },
   prospector(b, { tier }) {
     b.garland(-2, 2, 2.1, -0.12, 0.3, 0.17)
     if (tier >= 7) b.cone(-3.1, -1, 0, 0.45, 0.7, 0.35, 'plain', '#f0b93a').cone(-3.1, -1, 0.45, 0.75, 0.35, 0.05, 'plain', '#ffe28a').orb(-2, 0.87, 3.1, 0.16).orb(2, 0.87, 3.1, 0.16)
@@ -242,6 +282,11 @@ export function building(id: string, tier: number, place = PLACES[id]): Group | 
   const b = new Builder()
   draw(b, look(tier))
   if (tier >= 6) EXTRAS[id]?.(b, look(tier))
+  if (id === 'telegraph' && place === PLACES[id]) {
+    const h = tier >= 7 ? 7.6 : 6.4
+    for (const x of POLES) if (x !== POLES[2]) pole(b, x, 0.4, h, tier >= 3 ? 2 : 1, tier >= 5 ? '#ffd968' : '#c98f58')
+    wires(b, 0.4, h, tier)
+  }
   const sign = place === PLACES[id] ? HANGING[id] : undefined
   if (sign) {
     const [text, x, y, width, height, back, ink] = sign, z = HANGING_FROM[id] ?? -0.15

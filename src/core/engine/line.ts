@@ -1,7 +1,8 @@
-import { LEGEND, LINE, STATIONS, STATIONS_BY_ID } from '../../content/line'
-import { rescueReactionBonus } from '../formulas/modifiers'
+import { LEGEND, LEGENDS, LINE, shooterOf, STATIONS, STATIONS_BY_ID } from '../../content/line'
+import { isBuilt, rescueReactionBonus } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { GameState, StationState } from '../state/types'
+import { hireSecond } from './companions'
 import { countDuel, type DuelOutcome } from './duels'
 import { addChests } from './trinkets'
 
@@ -9,7 +10,7 @@ import { addChests } from './trinkets'
 export type Currency = 'dollars' | 'ingots'
 
 export const isLineOpen = (state: GameState): boolean => state.layer1.townsFounded >= LINE.unlockTowns
-export const isBuilt = (state: GameState, id: string): boolean => (state.permanent.line[id]?.builtAt ?? 0) > 0
+export { isBuilt }
 /** La gare en chantier : la première qui n'est pas ouverte. */
 export const currentStation = (state: GameState) => STATIONS.find((s) => !isBuilt(state, s.id))
 
@@ -45,9 +46,11 @@ export function deposit(state: GameState, id: string, currency: Currency, share:
 export const canFaceLegend = (state: GameState, id: string): boolean =>
   isLineOpen(state) && currentStation(state)?.id === id && missing(state, id, 'dollars').lte(0) && missing(state, id, 'ingots').lte(0)
 
-export function legendReactionMs(state: GameState, id: string): number {
+/** Temps de réaction de la légende après `hits` touches. */
+export function legendReactionMs(state: GameState, id: string, hits = 0): number {
   const defeats = state.permanent.line[id]?.defeats ?? 0
-  return Math.min(LEGEND.reactionMax, LEGEND.reactionMs + LEGEND.reactionPerDefeat * defeats) + rescueReactionBonus(state)
+  const heat = LEGENDS[id].shooters.length > 1 ? 0 : LEGEND.reactionPerHit * hits
+  return Math.min(LEGEND.reactionMax, shooterOf(id, hits).reactionMs + LEGEND.reactionPerDefeat * defeats) + rescueReactionBonus(state) - heat
 }
 
 /** Victoire : la gare ouvre, pour toujours. Défaite : rien n'est perdu, et la légende fatigue un peu. */
@@ -56,5 +59,5 @@ export function resolveLegend(state: GameState, id: string, outcome: DuelOutcome
   const counted = countDuel(state, outcome)
   if (outcome.type !== 'win') return withStation(counted, id, { defeats: counted.permanent.line[id].defeats + 1 })
   const { permanent } = withStation(counted, id, { builtAt: now })
-  return addChests({ ...counted, permanent: { ...permanent, settings: { ...permanent.settings, scenery: id } } }, LINE.chests)
+  return hireSecond(addChests({ ...counted, permanent: { ...permanent, settings: { ...permanent.settings, scenery: id } } }, LINE.chests))
 }

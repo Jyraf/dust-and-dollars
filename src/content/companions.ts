@@ -2,7 +2,7 @@ import { ALLIES } from './allies'
 import { BOSSES } from './bosses'
 
 /**
- * Compagnons (GDD §6.7) : un seul actif à la fois, il tire tout seul pendant que le jeu est ouvert.
+ * Compagnons (GDD §6.7) : un seul actif à la fois, deux avec la gare des Grandes Plaines ; il tire tout seul pendant que le jeu est ouvert.
  * Ajouter un compagnon = une ligne ici, ses textes (`companions.<id>`) et ses dessins (`companion.<id>` et `.attack`).
  */
 export type CompanionId = 'armadillo' | 'raccoon' | 'opossum' | 'giraffe' | 'coyote' | 'buffalo' | 'raven' | 'vulture' | 'skunk' | 'hen'
@@ -62,6 +62,8 @@ export const COMPANION = {
   xp: [300, 1_500, 5_000, 12_000, 25_000, 48_000, 90_000, 160_000],
   /** Aucun compagnon avant d'avoir fondé ce nombre de villes. */
   fromTowns: 1,
+  /** Gare de la Ligne qui en laisse travailler deux. */
+  secondStation: 'plains',
 } as const
 
 export const COMPANION_MAX_LEVEL = COMPANION.intervalMs.length

@@ -137,6 +137,9 @@ Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! »
 | 8 | Banque | 300 millions | 42 000 | « Sûre et inviolable. Sauf le mardi. » |
 | 9 | Bureau du shérif | 4,5 milliards | 240 000 | « Encaisse les amendes, et parfois les bandits. » |
 | 10 | Chemin de fer | 70 milliards | 1,5 million | « Relie la ville à d'autres villes qui vous doivent de l'argent. » |
+| 11 | Télégraphe | 1 100 milliards | 100 millions | « Les mauvaises nouvelles arrivent enfin plus vite que les bandits. STOP. » |
+
+Le **Télégraphe** n'est en vente (et visible) qu'une fois la gare des Rocheuses ouverte (10.8), puis dans toutes les villes. Il n'a **pas d'allié**, donc pas d'enlèvement : le mur des primes et la poule en or, déjà complets chez certains joueurs, ne bougent pas.
 
 ### 4.2 Coût
 
@@ -168,7 +171,7 @@ Les multiplicateurs globaux (section 7) s'appliquent ensuite à la somme.
 
 ### 4.6 Spécialités
 
-Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité gagne un niveau par tranche complète : 50 exemplaires, ou 20 pour les trois plus chers, dont on possède moins.
+Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité gagne un niveau par tranche complète : 50 exemplaires, ou 20 pour les quatre plus chers, dont on possède moins.
 
 | Bâtiment | Spécialité, par niveau | Tranche |
 |---|---|---|
@@ -182,6 +185,7 @@ Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité 
 | Banque | +30 min de plafond hors-ligne | 20 |
 | Bureau du shérif | gains des duels de chefs +10 % | 20 |
 | Chemin de fer | bâtiments 1,5 % moins chers | 20 |
+| Télégraphe | toute la ville produit 1 % de plus | 20 |
 
 - Les niveaux s'ajoutent entre eux ; les deux remises se composent (`(1 − r)^niveau`). Pas de niveau maximum.
 - Tout repart de zéro dans une nouvelle ville, avec les bâtiments.
@@ -401,7 +405,7 @@ Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester
 
 ### 6.7 Compagnons
 
-Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la fois**, et on le voit dans la rue. Données : `src/content/companions.ts` ; règles : `src/core/engine/companions.ts`.
+Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la fois, deux après la gare des Grandes Plaines** (10.8), et on les voit dans la rue. Données : `src/content/companions.ts` ; règles : `src/core/engine/companions.ts`.
 
 | Compagnon | Attaque | Talent | Déblocage |
 |---|---|---|---|
@@ -419,6 +423,7 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 - **Tir** : même gain qu'un tir de Billy (prime + part de production, critiques compris). Toutes les 2 s au niveau 1, jusqu'à 0,5 s au niveau 9 : 2 / 1,7 / 1,4 / 1,2 / 1 / 0,85 / 0,7 / 0,6 / 0,5 s. Quand il tire très vite, son attaque n'est jouée qu'un tir sur deux ou trois (`src/ui/scene/attack.ts`), et ses gains s'affichent groupés.
 - **Expérience** : un point par bandit qu'il abat, **commune à tous les compagnons** et permanente ; rien à acheter. Niveaux 2 à 9 à 300 / 1 500 / 5 000 / 12 000 / 25 000 / 48 000 / 90 000 / 160 000 points : niveau 2 en 10 min, niveau 9 après 35 à 40 h environ. Changer d'animal ou de ville ne fait rien perdre. Le passage de niveau s'annonce dans la rue, avec un son.
 - **Changement** : quand on veut, sans attente (les 5 minutes prévues au départ ont été retirées à la demande du joueur). Le prochain tir et la prochaine trouvaille repartent de zéro. Le premier animal obtenu se met au travail tout seul.
+- **À deux** : chacun tire à son rythme et leurs talents s'ajoutent, sans malus. En choisir un troisième envoie le plus ancien se reposer ; choisir un compagnon au travail l'envoie se reposer. À l'ouverture de la gare, un deuxième animal se met au travail tout seul. L'expérience commune monte donc deux fois plus vite.
 - **Aucun compagnon avant la 2ᵉ ville**, même si une condition est déjà remplie. Animaux et niveau sont permanents ; les parties en cours reçoivent aussitôt ceux qu'elles méritent.
 - **Jeu ouvert seulement** : rien pendant une absence, ni pendant un duel.
 - **Ses bandits ne comptent pas** : ni dans le classement, ni dans les succès, ni pour l'Armurier, et ils n'usent pas l'avis de recherche (dont il ne profite pas). Le classement mesure ce que fait le joueur.
@@ -472,7 +477,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - Chaque succès obtenu donne **+1 % de production** (additif : 100 succès = ×2), affiché dans l'onglet Succès (« Ta légende rapporte +87 % »). Les succès secrets comptent aussi.
 - Les succès ne débloquent plus les alliés : ce sont les enlèvements qui s'en chargent (section 6).
 - Notification en bas de l'écran (4 s) au déblocage. Succès secrets affichés « ??? » tant qu'ils ne sont pas obtenus.
-- Définis en données (`content/achievements.ts`) : `{ id, catégorie, nom, description, condition(état) → booléen, secret? }`. Les séries (seuils, par bâtiment, paliers de dollars, niveaux de bandit) sont **générées**. Les textes sont dans `i18n/fr.ts`. Total : **131 succès**.
+- Définis en données (`content/achievements.ts`) : `{ id, catégorie, nom, description, condition(état) → booléen, secret? }`. Les séries (seuils, par bâtiment, paliers de dollars, niveaux de bandit) sont **générées**. Les textes sont dans `i18n/fr.ts`. Total : **136 succès**, dont 5 pour le Télégraphe.
 - **Vérification** : après chaque changement d'état (tick, tir, achat). Une sauvegarde plus ancienne obtient au chargement les succès déjà mérités.
 - **Notifications** (proposition) : au plus 3 à la fois ; au-delà, les 2 premières puis « … et N autres succès ». Un clic sur une notification ouvre l'onglet Succès.
 - **Onglet Succès** : bonus total en tête, puis une grille de badges par catégorie. Chaque badge montre un **logo** (crâne, cible, bâtiment, sac de dollars, allié ligoté…) et le **palier** en abrégé (« 250 », « 5 k », « 1 Md ») : on comprend sans survoler. Cadre doré et couleurs s'il est obtenu, gris sinon, « ? » pour un secret ; la notification reprend le logo (`ui/achievements/logo.ts`, `sprites/badges.ts`) ; nom, description et date d'obtention en info-bulle.
@@ -480,14 +485,14 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
 - « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
 
-### 8.2 Liste (131 succès)
+### 8.2 Liste (136 succès)
 
 | Catégorie | Seuils | Nombre | Notes |
 |---|---|---|---|
 | Bandits tués (total) | 1, 250, 5 000, 15 000, 50 000, 250 000, 2,5 millions | 7 | |
 | Coups critiques | 10, 100, 500, 10 000, 100 000 | 5 | |
 | Clics | 100, 1 000, 10 000, 100 000, 1 million | 5 | |
-| Possession par bâtiment | 1, 10, 40, 100, 200 × 10 bâtiments | 50 | |
+| Possession par bâtiment | 1, 10, 40, 100, 200 × 11 bâtiments | 55 | |
 | Bâtiments en même temps | 50, 100, 250, 500, 1 000, 2 000 | 6 | |
 | Dollars gagnés (une ville) | 1 000 puis chaque nom d'échelle : million → décillion, puis aa, ba, ca… | ≈ 20 | générés |
 | Niveau de bandit atteint | type 2, 3, 4, 5, puis ★5, ★10, ★25 | 7 | |
@@ -652,9 +657,12 @@ Des bandits pillent un train : « Foncer ! » ou « Laisser filer ». Le train s
 - La diligence dorée passe du poids 30 à 20 : les autres événements gardent la même fréquence.
 - **Code** : `HEIST` dans `content/events.ts`, `heistStore.ts`, `HeistCast.tsx`, `HeistOverlay.tsx`, dessin dans `sprites/heist.ts`.
 
-### 9.11 Duel de légende : Le Sourd
+### 9.11 Duels de légende
 
-Gardien de la première gare (10.8). **Ni son ni texte au moment de tirer** : tout se lit sur ses mains.
+Un gardien par gare de la Ligne (10.8), chacun avec sa règle. Commun à tous : trois touches, 30 ms de plus par défaite (maximum 900 ms), une grande entrée en scène.
+
+#### Le Sourd (gare 1)
+ **Ni son ni texte au moment de tirer** : tout se lit sur ses mains.
 
 - Trois touches, sans se faire toucher. La Veste de niveau 4 ou plus encaisse une balle, comme en sauvetage.
 - Attente de 2,5 à 6,5 s, coupée de **fausses pistes** de 0,75 s : il touche son chapeau, ou lève son cornet acoustique. Toujours 0,45 s de calme avant le vrai geste. Tirer trop tôt = duel perdu.
@@ -669,11 +677,32 @@ Gardien de la première gare (10.8). **Ni son ni texte au moment de tirer** : to
   6. noir, puis son nom claque, criblé de trois balles.
 
   Pour une revanche, seulement le nom (1,9 s). Avec les animations réduites, le duel commence tout de suite.
-- **Une nouvelle légende demande** ses poses, ses deux regards et ses plans `boot`, `spur`, `hand`, `handTense` (un test le vérifie).
+- **Une nouvelle légende demande** les poses de chaque tireur, ses deux regards, ses plans `boot`, `spur`, `hand`, `handTense` (un test le vérifie), et deux fonds `cinema.sun.<gare>` et `cinema.dirt.<gare>`.
 - **Regards** (`sprites/gazes.ts`) : un dessin par skin de Billy, et en tenue normale le chapeau suit l'équipement. Un dessin par allure de chef, recoloré pour chacun des treize chefs et des ravisseurs. Un nouveau skin ou une nouvelle allure demande donc aussi son regard.
 - **Pendant le duel** : chaque touche fait trembler la rue et flasher l'écran. À la dernière, la balle traverse l'écran au ralenti (1,3 s), son chapeau s'envole, il vacille et s'écroule au ralenti, puis la fiche de victoire apparaît.
 - Équité : pas de battement de cœur ni de teinte à l'écran ; les quatre poses sont chargées d'avance ; la nuit ne l'assombrit pas.
-- **Code** : `LEGEND` dans `content/line.ts`, `duelStore.ts` (`startLegend`), `DuelIntro.tsx` et `DuelLooks.tsx`, dessins dans `sprites/legends.ts` et `sprites/cinema.ts`.
+- **Code** : `LEGEND` (commun) et `LEGENDS` (une fiche par gare) dans `content/line.ts`, `duelStore.ts` (`startLegend`), `DuelIntro.tsx`, `DuelLooks.tsx` et `LegendCast` dans `Scene.tsx`. Dessins : `legends.ts`, `legendBrothers.ts`, `legendTrapper.ts` et `cinema.ts` dans `sprites/`.
+
+#### La Fratrie (gare 2)
+
+Trois frères, **un par manche**. Signal « DÉGAINEZ ! » normal : la difficulté est de changer de rythme.
+
+| Frère | Attente | Il tire en | Particularité |
+|---|---|---|---|
+| Primo, l'aîné | 5 à 9 s | 560 ms | il fait durer |
+| Secundo, le farceur | 3,5 à 7 s | 600 ms | crie de faux signaux (« DÉJEUNEZ ! »…) |
+| Tertio, le benjamin | 0,9 à 2,6 s | 480 ms | tire presque tout de suite |
+
+- Pas d'échauffement d'une touche à l'autre : chacun a sa vitesse. Un frère touché s'envole, le suivant prend sa place pendant la pause.
+- Entrée en scène : trois silhouettes et des bisons devant le soleil, trois bottes en cadence, trois mains, trois regards.
+
+#### Le Trappeur blanc (gare 3)
+
+**Aucun signal**, et la neige le cache une seconde sur deux.
+
+- On le voit 1 s, une bourrasque le cache 0,7 à 1,3 s, de une à quatre fois. Il ne dégaine **qu'en réapparaissant** : tirer quand il est visible sans fusil, ou caché, est une faute.
+- 7 fois sur 10, il réapparaît avec autre chose en main (piège à loup, gourde). Il tire en 740 ms, 40 ms de moins par touche reçue.
+- Entrée en scène dans le blizzard : sa silhouette disparaît et réapparaît, chaque fois plus près.
 
 ### 9.12 Combat en coop
 
@@ -856,16 +885,17 @@ Une voie ferrée de six gares, **permanente** : fonder une ville n'y touche pas.
 | Gare | Légende | Nouveauté | État |
 |---|---|---|---|
 | 1. Grand Canyon | Le Sourd (9.11) | contrats du jour (10.9) | **jouable** : 5 × 10^19 $ et 1 000 lingots, production ×2 |
-| 2. Grandes Plaines | La Fratrie | deux compagnons à la fois | prévue |
-| 3. Rocheuses | Trappeur blanc | 11ᵉ bâtiment, le Télégraphe | prévue |
+| 2. Grandes Plaines | La Fratrie (9.11) | deux compagnons à la fois (6.7) | **jouable** : 5 × 10^20 $ et 2 500 lingots, production ×2 |
+| 3. Rocheuses | Le Trappeur blanc (9.11) | 11ᵉ bâtiment, le Télégraphe (4.1) | **jouable** : 2 × 10^22 $ et 10 000 lingots, production ×2 |
 | 4. Lac salé | Le Mirage | 4ᵉ emplacement d'accessoire | prévue |
 | 5. Sierra | La Dynamiteuse | 12ᵉ bâtiment, la Fabrique de dynamite | prévue |
 | 6. Pacifique | Ton double | la fin, et un skin exclusif | prévue |
 
 - **Rythme simulé** (joueur type, 2 parties) : la gare 1 ouvre ≈ 3 h après la 10ᵉ ville. Les villes 11 à 13 durent ensuite ≈ 8 h, 5 h et 7 h, contre 9 h, 8 h et 13 h sans elle.
-- **Décor** : falaises rouges en gradins. Posé à l'ouverture, on peut revenir à celui de sa ville. La rue et la mine ne changent pas.
+- **Gares 2 et 3** (joueur type, 2 parties) : ouvertes ≈ 8 h 30 et ≈ 24 h 30 après la première ; joueur actif, ≈ 5 h et ≈ 14 h 30. Les lingots ne partent alors plus dans le chantier et les villes suivantes accélèrent : ≈ 1 h 30 à 2 h 30 pour les villes 14 à 16, puis ≈ 6 h la 17ᵉ. Sans le Télégraphe, la même partie donne ≈ 2 h 30 à 6 h 30, puis ≈ 14 h. La gare 4 devra reprendre la main à ce moment-là.
+- **Décors** : falaises rouges en gradins ; collines d'herbe et bisons ; sommets, sapins et neige sur les toits, avec des flocons. Posé à l'ouverture, on peut revenir à celui de sa ville. La rue et la mine ne changent pas.
 - **Panneau « La Ligne »** : dans le menu (touche N), visible seulement une fois le chantier ouvert. Il brille tant qu'on n'a rien versé, et quand la légende attend.
-- **Code** : `content/line.ts`, `core/engine/line.ts`, `LinePanel.tsx` ; sauvegarde dans `permanent.line`. Debug : le bouton « Ligne » ouvre et paie le chantier, un second clic le remet à zéro.
+- **Code** : `content/line.ts`, `core/engine/line.ts`, `LinePanel.tsx` ; sauvegarde dans `permanent.line`. Lointains : `street/skyline.ts`. Debug : « Payer la gare » (reste le duel), « Ouvrir la gare » (sans duel) et « Ligne à zéro ».
 
 ### 10.9 Contrats du jour
 
@@ -1424,3 +1454,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.25** : la Ligne du Pacifique, choisie par le joueur parmi les trois pistes. Gare 1, le Grand Canyon : chantier (10.8), duel contre Le Sourd et son entrée en scène (9.11), décor et contrats du jour (10.9). |
 | 2026-12-24 | **v1.26** : face-à-face des regards avant les duels ordinaires (9.4, 9.5), grande scène de western et balle au ralenti pour les duels de légende (9.11). |
 | 2026-12-24 | **v1.27** : combat en coop toutes les heures (9.12), deux skins à médailles (9.9). Le serveur gagne une route et deux tables (15.10). |
+| 2026-12-24 | **v1.28** : gares 2 et 3 de la Ligne (10.8). La Fratrie et le Trappeur blanc (9.11), deux compagnons à la fois (6.7), le Télégraphe (4.1), deux décors. Premiers prix trop hauts (la gare 2 arrivait 38 h après la première) ; Télégraphe affaibli après simulation (production ÷3, +1 % au lieu de +2 %). Debug : trois boutons pour la Ligne. |

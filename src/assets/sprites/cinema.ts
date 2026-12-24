@@ -1,4 +1,5 @@
 import { Canvas, hash, INK } from './canvas'
+import { BISON } from '../street/skyline'
 import { keys, Sheet, tone, type Material } from './sheet'
 
 /**
@@ -6,13 +7,13 @@ import { keys, Sheet, tone, type Material } from './sheet'
  * l'essentiel reste au centre.
  */
 export const [SHOT_W, SHOT_H] = [128, 112]
-const paint = (s: Canvas, color: (x: number, y: number) => string | null) => {
+export const paint = (s: Canvas, color: (x: number, y: number) => string | null) => {
   for (let y = 0; y < s.height; y++) for (let x = 0; x < s.width; x++) { const c = color(x, y); if (c) s.px(x, y, c) }
   return s
 }
 const SUNSET = ['#3a1030', '#5c1a38', '#86263a', '#b03a34', '#d4562e', '#ee7c30', '#f8a640', '#fcc860']
 /** Dégradé tramé, comme le ciel de la rue. */
-const dusk = (x: number, y: number, h: number) => {
+export const dusk = (x: number, y: number, h: number) => {
   const k = (y / h) * (SUNSET.length - 1), i = Math.floor(k)
   return SUNSET[Math.min(SUNSET.length - 1, i + (k - i > [0.2, 0.7, 0.95, 0.45][(x % 2) + (y % 2) * 2]! ? 1 : 0))]!
 }
@@ -40,6 +41,51 @@ const dirt = (): Canvas => paint(new Canvas(SHOT_W, SHOT_H), (x, y) => {
   if (y < 80) return dusk(x, y, 88)
   if (y === 80) return '#5c1a38'
   return hash(x >> 1, y, 5) > 0.88 ? '#e8a060' : hash(x >> 2, y, 7) > 0.8 ? '#8a4630' : y < 84 ? '#a85a38' : '#b86a40'
+})
+
+const bisonAt = (x: number, y: number, x0: number, y0: number) => { const c = BISON[y - y0]?.[x - x0]; return c !== undefined && c !== '.' }
+/** Le même soleil sur la prairie : des bisons passent devant, les herbes ondulent au premier plan. */
+function prairie(): Canvas {
+  const ground = 82
+  return paint(new Canvas(SHOT_W, SHOT_H), (x, y) => {
+    const d = Math.hypot(x - 63.5, y - 60), hill = ground - Math.round(5 + 4 * Math.sin(x / 17) + 2 * Math.sin(x / 6)), blade = SHOT_H - 9 - Math.floor(hash(x, 2) * 14 + 7 * Math.abs(x - 63.5) / 64)
+    if (y >= blade) return hash(x, y >> 2, 3) > 0.8 ? '#5c1a38' : '#1e0818'
+    if (y >= ground) return hash(x >> 1, y, 8) > 0.7 ? '#d4562e' : hash(x, y >> 1, 4) > 0.75 ? '#5c1a38' : '#86263a'
+    if (y >= hill || [[4, 70], [22, 66], [97, 68], [112, 72]].some(([a, b]) => bisonAt(x, y, a!, b!))) return '#3a1030'
+    if (d < 38) return y > 66 && y % 5 === 0 ? '#f8a640' : d < 34 ? (d < 24 ? '#fff6c8' : '#ffe894') : '#fcc860'
+    if (d < 44 && (x + y) % 2) return '#fcc860'
+    return dusk(x, y, ground)
+  })
+}
+const meadow = (): Canvas => paint(new Canvas(SHOT_W, SHOT_H), (x, y) => {
+  const tall = 74 - Math.floor(hash(x, 6) * 20)
+  if (y < tall) return dusk(x, y, 88)
+  if (y < 82) return hash(x, 9) > 0.5 ? '#8a6a24' : '#b88a30'
+  return hash(x >> 1, y, 5) > 0.8 ? '#e8c050' : hash(x, y >> 2, 7) > 0.7 ? '#6e5420' : '#a8822c'
+})
+
+const PALE = ['#6d8caa', '#86a3be', '#a2bad0', '#bfd0df', '#dae5ec', '#eef4f7']
+const mist = (x: number, y: number, h: number) => PALE[Math.min(5, Math.floor((y / h) * 5.4 + (((x + y) % 2) - 0.5) * 0.4 + 0.2))]!
+/** Tempête de neige : un soleil pâle, des sapins couchés par le vent, et la piste qui s'efface. */
+function whiteout(): Canvas {
+  const ground = 86
+  return paint(new Canvas(SHOT_W, SHOT_H), (x, y) => {
+    if (hash(x - y * 2, y, 3) > 0.985) return '#ffffff'
+    if (y >= ground + Math.sin(x / 9) * 2) return hash(x >> 2, y, 4) > 0.86 ? '#b9ccdc' : (y + (x >> 4)) % 9 === 0 ? '#cfdde8' : '#eef4f8'
+    const side = Math.abs(x - 63.5)
+    for (const k of [-1, 0, 1]) {
+      const cell = Math.floor(x / 15) + k, cx = cell * 15 + 7 + hash(cell, 1) * 5, off = Math.abs(cx - 63.5), top = ground + 2 - (off > 30 ? 34 + hash(cell, 2) * 30 : 0), down = y - top
+      if (down > 0 && Math.abs(x - cx - (ground - y) * 0.06) < Math.min(9, down * 0.16 + (down % 9) * 0.55)) return down % 9 < 2 ? '#e4edf4' : x > cx ? '#3e566c' : '#54708a'
+    }
+    const d = Math.hypot(x - 63.5, y - 42)
+    if (d < 24) return d < 18 ? '#ffffff' : '#f4f8fa'
+    if (d < 30 && (x + y) % 2) return '#f4f8fa'
+    return y > 80 - side * 0.7 - hash(x >> 2, 5) * 3 ? '#93adc4' : mist(x, y, ground)
+  })
+}
+const snow = (): Canvas => paint(new Canvas(SHOT_W, SHOT_H), (x, y) => {
+  if (y < 78 + Math.sin(x / 11) * 2) return hash(x - y, y, 2) > 0.985 ? '#ffffff' : mist(x, y, 92)
+  return hash(x >> 1, y, 5) > 0.9 ? '#ffffff' : hash(x >> 2, y, 7) > 0.84 ? '#b9ccdc' : '#e4edf4'
 })
 
 /** Botte de profil, talon à gauche ; l'éperon est à part pour tourner. */
@@ -110,7 +156,8 @@ const hole = (): Canvas => paint(new Canvas(41, 41), (x, y) => {
 })
 
 export const CINEMA_ART: Record<string, () => Canvas> = {
-  'cinema.sun': sun, 'cinema.dirt': dirt, 'cinema.bullet': bullet, 'cinema.hole': hole,
+  'cinema.sun.canyon': sun, 'cinema.dirt.canyon': dirt, 'cinema.sun.plains': prairie, 'cinema.dirt.plains': meadow, 'cinema.sun.rockies': whiteout, 'cinema.dirt.rockies': snow,
+  'cinema.bullet': bullet, 'cinema.hole': hole,
   'legend.canyon.boot': boot, 'legend.canyon.spur': spur,
   'legend.canyon.hand': () => hand(false), 'legend.canyon.handTense': () => hand(true),
 }

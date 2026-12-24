@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSprite, isMissing, Sprite } from '../../assets/sprites'
 import { H } from '../../assets/street/scene'
-import type { CompanionDef, CompanionMove } from '../../content/companions'
-import { companionInterval, companionLevel, companionWait } from '../../core/engine/companions'
-import { activeCompanion, companionSpeed } from '../../core/formulas/modifiers'
+import { COMPANIONS_BY_ID, type CompanionDef, type CompanionMove } from '../../content/companions'
+import { companionInterval, companionLevel, companionSlot, companionWait } from '../../core/engine/companions'
+import { companionSpeed, workingCompanions } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { isNight, useGame } from '../../store/gameStore'
 import { reducedMotion } from '../effects/motion'
@@ -12,6 +12,8 @@ import { at, u } from './stage'
 
 /** Place des compagnons, à gauche de Billy : milieu et pieds, en pixels de la scène. La girafe se tient derrière le cheval. */
 const HOME = { x: 158, y: H - 10 }
+/** Le second compagnon, un peu en retrait. */
+const SECOND_HOME = { x: 112, y: H - 22 }
 const GIRAFFE_HOME = { x: 176, y: H - 52 }
 /** Où est le bandit, au milieu du corps. */
 const TARGET = { x: 300, y: H - 72 }
@@ -59,20 +61,23 @@ function shotPath(move: CompanionMove, dx: number, dy: number, px: number): Keyf
 type Pose = '' | '.attack' | '.after'
 const OTHERS = ['.attack', '.after', '.night', '.shot'] as const
 
-/** Le compagnon au travail (GDD §6.7). Il s'élance un peu avant son tir, pour toucher quand le bandit tombe. */
+/** Les compagnons au travail (GDD §6.7). Chacun s'élance un peu avant son tir, pour toucher quand le bandit tombe. */
 export function Companion({ layer }: { /** `back` : derrière le cheval (la girafe) ; `front` : devant. */ layer: 'back' | 'front' }) {
-  const def = useGame((s) => activeCompanion(s.game))
-  if (!def || (def.id === 'giraffe') !== (layer === 'back')) return null
-  return <Working key={def.id} def={def} />
+  // Une chaîne, pour ne redessiner que quand l'équipe change
+  const team = useGame((s) => workingCompanions(s.game).map((def) => def.id).join())
+  const ids = team ? team.split(',') : []
+  const beside = ids.filter((id) => id !== 'giraffe')
+  // Le second d'abord : il est plus loin, l'autre passe devant.
+  return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Working key={id} def={COMPANIONS_BY_ID[id]} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : HOME} />).reverse()
 }
 
-function Working({ def }: { def: CompanionDef }) {
+function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: { x: number; y: number } }) {
   const night = useGame((s) => isNight(s.game))
   // En temps réel : le debug accélère le jeu, pas les gestes.
   const interval = useGame((s) => companionInterval(def, companionLevel(s.game), isNight(s.game), companionSpeed(s.game)) / s.speed)
   const total = attackMs(interval)
-  const near = useGame((s) => !s.eventsPaused && companionWait(s.game, isNight(s.game)) / s.speed <= total * IMPACT)
-  const shots = useGame((s) => s.game.permanent.companion.shots)
+  const near = useGame((s) => !s.eventsPaused && companionWait(s.game, isNight(s.game), slot) / s.speed <= total * IMPACT)
+  const shots = useGame((s) => companionSlot(s.game, slot).shots)
   const seen = useRef(shots)
   const startedAt = useRef(-Infinity)
   /** Numéro du tir pour lequel il s'est élancé. */
@@ -91,7 +96,6 @@ function Working({ def }: { def: CompanionDef }) {
   const timers = useRef<number[]>([])
 
   const giant = def.id === 'giraffe'
-  const home = giant ? GIRAFFE_HOME : HOME
   const rest = getSprite(`companion.${def.id}`)
 
   useEffect(() => {

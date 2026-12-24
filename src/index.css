@@ -578,6 +578,37 @@ body {
 }
 .fx-legend-hat { animation: legend-hat 1.7s cubic-bezier(0.3, 0.6, 0.6, 1) 1.3s both; }
 .fx-legend-result { animation: pop-in 250ms ease-out 3.2s both, legend-hide 3.2s linear; }
+/* La Fratrie : un frère touché s'envole, le suivant prend sa place */
+.fx-legend-shift { transition: left 420ms ease-in-out 480ms, top 420ms ease-in-out 480ms; }
+@keyframes legend-out {
+  12% { transform: translate(6%, -10%) rotate(8deg); opacity: 1; }
+  100% { transform: translate(190%, -70%) rotate(400deg); opacity: 0; }
+}
+.fx-legend-out { animation: legend-out 620ms ease-in both; }
+/* Le Trappeur blanc : trois apparitions, chacune plus proche, et la bourrasque qui le cache */
+@keyframes legend-haunt {
+  0% { transform: scale(0.3); opacity: 1; }
+  24% { transform: scale(0.3); opacity: 1; }
+  25%, 38% { transform: scale(0.3); opacity: 0; }
+  39%, 62% { transform: scale(0.6); opacity: 1; }
+  63%, 74% { transform: scale(0.6); opacity: 0; }
+  75%, 100% { transform: scale(1.15); opacity: 1; }
+}
+.fx-legend-haunt { transform-origin: bottom; animation: legend-haunt steps(1) both; }
+@keyframes legend-gust {
+  0% { translate: 7% 0; }
+  100% { translate: -7% 0; }
+}
+.fx-legend-gust {
+  animation: legend-gust 1.1s steps(9) both;
+}
+/* Neige : un motif qui se répète, déplacé d'exactement un carreau */
+@keyframes snow { to { transform: translate(-240px, 240px); } }
+.fx-snow { position: absolute; inset: -240px -240px 0 0; opacity: 0.85; animation: snow 7s linear infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='white' shape-rendering='crispEdges'%3E%3Crect x='192' y='20' width='5' height='5'/%3E%3Crect x='24' y='113' width='3' height='3'/%3E%3Crect x='188' y='183' width='3' height='3'/%3E%3Crect x='147' y='173' width='3' height='3'/%3E%3Crect x='182' y='125' width='5' height='5'/%3E%3Crect x='132' y='201' width='3' height='3'/%3E%3Crect x='230' y='149' width='3' height='3'/%3E%3Crect x='215' y='171' width='3' height='3'/%3E%3Crect x='193' y='140' width='5' height='5'/%3E%3Crect x='222' y='186' width='3' height='3'/%3E%3Crect x='176' y='18' width='3' height='3'/%3E%3Crect x='152' y='199' width='3' height='3'/%3E%3Crect x='48' y='108' width='5' height='5'/%3E%3Crect x='219' y='181' width='3' height='3'/%3E%3Crect x='28' y='48' width='3' height='3'/%3E%3Crect x='195' y='2' width='3' height='3'/%3E%3Crect x='40' y='146' width='5' height='5'/%3E%3Crect x='15' y='12' width='3' height='3'/%3E%3Crect x='222' y='124' width='3' height='3'/%3E%3Crect x='46' y='226' width='3' height='3'/%3E%3Crect x='171' y='109' width='5' height='5'/%3E%3Crect x='25' y='197' width='3' height='3'/%3E%3C/svg%3E"); }
+.fx-snow-far { opacity: 0.5; background-size: 120px 120px; animation-duration: 12s; }
+.fx-snow-heavy { animation-duration: 1.1s; }
+.fx-snow-far.fx-snow-heavy { animation-duration: 1.7s; }
 @keyframes legend-hide {
   from, to { visibility: hidden; }
 }
@@ -635,7 +666,8 @@ body {
 .reduce-motion {
   [class*='fx-legend-'], [class*='fx-raid-'] { animation: none; }
   .fx-raid-ball, .fx-raid-boom { display: none; }
-  .fx-legend-hat { display: none; }
+  .fx-legend-hat, .fx-legend-out { display: none; }
+  .fx-snow { animation: none; }
   .fx-point, .fx-target, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }

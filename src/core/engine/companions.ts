@@ -1,7 +1,7 @@
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { BALANCE } from '../../content/balance'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { activeCompanion, companionSpeed } from '../formulas/modifiers'
+import { companionSlots, companionSpeed, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
@@ -49,11 +49,31 @@ export function checkCompanions(state: GameState, now: number): { state: GameSta
   return { state: withCompanion(state, { unlocked, active: companion.active || joined[0] }), joined }
 }
 
-/** Met un autre compagnon au travail, quand on veut. Son tir et sa trouvaille repartent de zéro. */
+/**
+ * Met un compagnon au travail, quand on veut ; son tir et sa trouvaille repartent de zéro.
+ * À deux places : le nouveau prend la place libre, sinon celle du plus ancien ; choisir un compagnon au travail l'envoie se reposer.
+ */
 export function selectCompanion(state: GameState, id: string): GameState {
-  if (!hasCompanion(state, id) || state.permanent.companion.active === id) return state
-  return withCompanion(state, { active: id, chargeMs: 0, treasureMs: 0 })
+  if (!hasCompanion(state, id)) return state
+  const { active, second } = state.permanent.companion
+  const rest = { ...second, id: '', chargeMs: 0, treasureMs: 0 }
+  if (companionSlots(state) === 1 || !active) return active === id ? state : withCompanion(state, { active: id, chargeMs: 0, treasureMs: 0 })
+  if (second.id === id) return withCompanion(state, { second: rest })
+  if (!second.id) return active === id ? state : withCompanion(state, { second: { ...rest, id } })
+  const promoted = { active: second.id, chargeMs: second.chargeMs, treasureMs: second.treasureMs }
+  return withCompanion(state, { ...promoted, second: active === id ? rest : { ...rest, id } })
 }
+
+/** La deuxième place vient de s'ouvrir : le premier compagnon au repos s'y met. */
+export function hireSecond(state: GameState): GameState {
+  const { active, second } = state.permanent.companion
+  if (companionSlots(state) === 1 || !active || second.id) return state
+  const idle = COMPANIONS.find((def) => def.id !== active && hasCompanion(state, def.id))
+  return idle ? selectCompanion(state, idle.id) : state
+}
+
+/** Compteurs d'une place : 0 pour le premier compagnon, 1 pour le second. */
+export const companionSlot = ({ permanent: { companion } }: GameState, slot: number) => (slot ? companion.second : companion)
 
 /** Niveau tiré de l'expérience ; il ne redescend jamais. */
 export const companionLevel = (state: GameState): number => 1 + COMPANION.xp.filter((need) => state.permanent.companion.xp >= need).length
@@ -73,15 +93,16 @@ export function companionInterval(def: CompanionDef, level: number, night: boole
   return def.talent.type === 'nightSpeed' && night ? base / def.talent.value : base
 }
 
-/** Temps restant avant le prochain tir (ms) ; infini sans compagnon. */
-export function companionWait(state: GameState, night: boolean): number {
-  const def = activeCompanion(state)
-  return def ? companionInterval(def, companionLevel(state), night, companionSpeed(state)) - state.permanent.companion.chargeMs : Infinity
+/** Temps restant avant le prochain tir du compagnon de cette place (ms) ; infini sans compagnon. */
+export function companionWait(state: GameState, night: boolean, slot = 0): number {
+  const def = workingCompanions(state)[slot]
+  return def ? companionInterval(def, companionLevel(state), night, companionSpeed(state)) - companionSlot(state, slot).chargeMs : Infinity
 }
 
 /** Ce que l'interface montre après un pas : le dernier tir (gains cumulés), et l'objet rapporté. */
 export interface CompanionReport {
-  shot: { gain: Decimal; crit: boolean } | null
+  /** `crowd` : plusieurs bandits renversés d'un coup. */
+  shot: { gain: Decimal; crit: boolean; crowd: boolean } | null
   treasure: Decimal | null
   /** Niveau qu'il vient d'atteindre. */
   levelUp: number | null
@@ -102,20 +123,26 @@ function credit(state: GameState, amount: Decimal): GameState {
 }
 
 /**
- * Écoule `dtMs` de jeu ouvert. Le compagnon tire avec la prime de Billy et la même part de production.
+ * Écoule `dtMs` de jeu ouvert. Chaque compagnon au travail tire avec la prime de Billy et la même part de production.
  * Ses bandits ne comptent ni pour le classement, ni pour l'Armurier, ni dans l'avis de recherche.
  */
 export function advanceCompanion(state: GameState, dtMs: number, night: boolean, rng: Rng): { state: GameState; report: CompanionReport } {
   const report: CompanionReport = { shot: null, treasure: null, levelUp: null }
-  const def = activeCompanion(state)
-  if (!def) return { state, report }
+  let next = state
+  workingCompanions(state).forEach((def, slot) => { next = work(next, def, slot, dtMs, night, rng, report) })
+  if (companionLevel(next) > companionLevel(state)) report.levelUp = companionLevel(next)
+  return { state: next, report }
+}
+
+function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, night: boolean, rng: Rng, report: CompanionReport): GameState {
   const { talent } = def
   const { companion } = state.permanent
+  const counters = companionSlot(state, slot)
   const interval = companionInterval(def, companionLevel(state), night, companionSpeed(state))
-  const charge = companion.chargeMs + dtMs
+  const charge = counters.chargeMs + dtMs
   const count = Math.floor(charge / interval)
   let next = state
-  let { treasureMs } = companion
+  let { treasureMs } = counters
 
   if (count > 0) {
     const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
@@ -124,26 +151,26 @@ export function advanceCompanion(state: GameState, dtMs: number, night: boolean,
     let hits = 0
     let crit = false
     for (let i = 1; i <= count; i++) {
-      crit = rng() < chance || (talent.type === 'critEvery' && (companion.shots + i) % talent.value === 0)
+      crit = rng() < chance || (talent.type === 'critEvery' && (counters.shots + i) % talent.value === 0)
       hits += crit ? BALANCE.critMultiplier : 1
     }
     const gain = base.mul(hits)
     next = credit(next, gain)
     // Il laisse les bandits en or à Billy.
     if (!next.run.bandit.golden) next = { ...next, run: { ...next.run, bandit: spawnBandit(banditLevel(next), rng) } }
-    report.shot = { gain, crit }
+    report.shot = { gain: gain.add(report.shot?.gain ?? 0), crit: crit || !!report.shot?.crit, crowd: talent.type === 'stampede' || !!report.shot?.crowd }
   }
 
   if (talent.type === 'treasure') {
     treasureMs += dtMs
     if (treasureMs >= talent.everyMs) {
-      report.treasure = eventGain(state, talent).mul(Math.floor(treasureMs / talent.everyMs))
+      const find = eventGain(state, talent).mul(Math.floor(treasureMs / talent.everyMs))
+      report.treasure = find
       treasureMs %= talent.everyMs
-      next = credit(next, report.treasure)
+      next = credit(next, find)
     }
   }
   const xp = companion.xp + count * (talent.type === 'stampede' ? talent.value : 1)
-  next = withCompanion(next, { chargeMs: charge - count * interval, shots: companion.shots + count, treasureMs, xp })
-  if (companionLevel(next) > companionLevel(state)) report.levelUp = companionLevel(next)
-  return { state: next, report }
+  const after = { chargeMs: charge - count * interval, shots: counters.shots + count, treasureMs }
+  return withCompanion(next, slot ? { xp, second: { ...companion.second, ...after } } : { xp, ...after })
 }

@@ -42,7 +42,7 @@ import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, openChest, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
-import { activeCompanion, eventDurationMultiplier, eventFrequencyMultiplier, specialtyLevel } from '../core/formulas/modifiers'
+import { eventDurationMultiplier, eventFrequencyMultiplier, hasTalent, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -53,6 +53,7 @@ import { createInitialState } from '../core/state/initialState'
 import { BUILDINGS_BY_ID } from '../content/buildings'
 import type { BuyMode, GameState, Settings } from '../core/state/types'
 import { readTutorialStep, replayTutorial, skipTutorial } from '../core/engine/tutorial'
+import { currentStation } from '../core/engine/line'
 import { useUi } from './uiStore'
 
 /** Ce que l'interface a besoin de savoir après un tir, pour ses effets visuels. */
@@ -76,6 +77,8 @@ export interface CompanionNews {
   kind: 'shot' | 'treasure' | 'tumbleweed' | 'level'
   gain: Decimal | null
   crit: boolean
+  /** Plusieurs bandits renversés d'un coup. */
+  crowd: boolean
 }
 
 interface GameStore {
@@ -115,7 +118,8 @@ interface GameStore {
   deposit: (stationId: string, currency: Currency, share: number) => void
   resolveLegend: (stationId: string, outcome: DuelOutcome) => void
   /** Ouvre la Ligne et paie le chantier en cours ; s'il est déjà payé, tout est remis à zéro. */
-  debugLine: () => void
+  /** Debug de la Ligne : paie le chantier (reste la légende), ouvre la gare d'office, ou remet tout à zéro. */
+  debugLine: (action: 'pay' | 'open' | 'reset') => void
   debugSpawnEvent: (id: EventId) => void
   debugGolden: () => void
   debugChests: (count: number) => void
@@ -264,13 +268,13 @@ export const useGame = create<GameStore>((set, get) => ({
       }
       const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible }
       const events = advanceEvents(s.events, clock, rng)
-      const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit })
+      const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false, crowd = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit, crowd })
       let { companionShot, companionFind } = s
       const step = advanceCompanion(game, dtMs, isNight(game), rng)
       game = step.state
-      if (step.report.shot) companionShot = news('shot', step.report.shot.gain, step.report.shot.crit)
+      if (step.report.shot) companionShot = news('shot', step.report.shot.gain, step.report.shot.crit, step.report.shot.crowd)
       if (step.report.treasure) companionFind = news('treasure', step.report.treasure)
-      if (s.events.tumbleweed && !events.tumbleweed && activeCompanion(game)?.talent.type === 'catchTumbleweeds') {
+      if (s.events.tumbleweed && !events.tumbleweed && hasTalent(game, 'catchTumbleweeds')) {
         const caught = catchTumbleweed(game)
         game = caught.state
         companionFind = news('tumbleweed', caught.gain)
@@ -374,14 +378,19 @@ export const useGame = create<GameStore>((set, get) => ({
     get().save()
   },
 
-  debugLine: () =>
+  debugLine: (action) =>
     set((s) => {
       let game: GameState = { ...s.game, layer1: { ...s.game.layer1, townsFounded: Math.max(LINE.unlockTowns, s.game.layer1.townsFounded) } }
-      for (const { id, cost } of STATIONS) {
-        const paid = game.permanent.line[id].dollars.gte(cost.dollars)
-        game = withStation(game, id, paid ? { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 } : { ...cost })
+      const current = currentStation(game)
+      if (action === 'reset') {
+        for (const { id } of STATIONS) game = withStation(game, id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 })
+        const { companion, settings } = game.permanent
+        game = { ...game, permanent: { ...game.permanent, settings: { ...settings, scenery: '' }, companion: { ...companion, second: { ...companion.second, id: '' } } }, run: { ...game.run, buildings: { ...game.run.buildings, telegraph: 0 } } }
+      } else if (current) {
+        game = withStation(game, current.id, { ...current.cost })
+        if (action === 'open') game = resolveLegend(game, current.id, { type: 'win', reactionMs: 400 }, Date.now())
       }
-      return { game }
+      return { game: commit(game) }
     }),
 
   debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),

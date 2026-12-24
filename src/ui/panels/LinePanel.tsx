@@ -68,7 +68,7 @@ function Worksite({ def }: { def: StationDef }) {
           </div>
         </div>
         <div className="flex w-44 shrink-0 flex-col items-center text-center max-sm:w-full">
-          <Sprite id={`legend.${def.id}`} className={`w-28 ${ready ? '' : 'opacity-40 brightness-0'}`} />
+          <Sprite id={`legend.${def.id}`} className={`${def.id === 'plains' ? 'w-44' : 'w-28'} ${ready ? '' : 'opacity-40 brightness-0'}`} />
           <p className="mt-1 font-western font-bold">{ready ? t(`line.stations.${def.id}.legend`) : t('line.legendHidden')}</p>
           <p className="text-xs">{ready ? t(`line.stations.${def.id}.advice`) : t('line.legendWaits')}</p>
           {ready && (
