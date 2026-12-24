@@ -127,13 +127,13 @@ export const useDuel = create<DuelStore>((set, get) => {
     duel: null,
 
     startBossDuel: (bossId = pickBoss(Math.random(), useGame.getState().game.permanent.bosses).id) => {
-      if (get().duel) return
+      if (get().duel || useGame.getState().eventsPaused) return
       begin({ kind: 'boss', bossId, sprite: `boss.${bossId}` }, bossReactionMs(useGame.getState().game))
     },
 
     startRescue: (allyId) => {
       const { game } = useGame.getState()
-      if (get().duel || !canRescue(game, allyId)) return
+      if (get().duel || useGame.getState().eventsPaused || !canRescue(game, allyId)) return
       const targetLevel = game.permanent.allies[allyId].notice
       const { rounds, shields } = rescueRules(game, allyId)
       begin({ kind: 'rescue', sprite: kidnapperSprite(allyId, targetLevel), allyId, targetLevel }, rescueReactionMs(game, allyId), rounds, shields)

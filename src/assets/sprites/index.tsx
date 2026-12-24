@@ -7,6 +7,7 @@ import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
 import { COMPANION_ART } from './companions'
 import { DECORATIONS, EVENT_ART } from './events'
+import { HEIST_ART } from './heist'
 import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
 import { PixelSprite } from './PixelSprite'
 import type { SkinId } from '../../content/skins'
@@ -17,7 +18,7 @@ import { TRINKET_ART } from './trinkets'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })
@@ -76,6 +77,19 @@ export function getBilly(levels: Record<BillyLayer, number>, skin: SkinId | '' =
   let canvas = drawn.get(id)
   if (!canvas) drawn.set(id, (canvas = skin === 'gold' ? gild(billyCanvas(levels)) : billyCanvas(levels, costume)))
   return canvas
+}
+
+const PORTRAIT = 34
+/** La tête et les épaules de Billy, pour le classement ; toujours avec le petit pistolet, les fusils déborderaient. */
+export function getPortrait(levels: Record<BillyLayer, number>, skin: SkinId | '' = ''): Canvas {
+  const id = `portrait:${skin}:${BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
+  let out = drawn.get(id)
+  if (out) return out
+  const billy = getBilly({ ...levels, revolver: 0 }, skin)
+  out = new Canvas(PORTRAIT, PORTRAIT)
+  for (let y = 0; y < PORTRAIT; y++) for (let x = 0; x < PORTRAIT; x++) out.px(x, y, billy.get(x + 2, y))
+  drawn.set(id, out)
+  return out
 }
 
 export function BillySprite({ levels, skin, className }: { levels: Record<BillyLayer, number>; skin?: SkinId | ''; className?: string }) {

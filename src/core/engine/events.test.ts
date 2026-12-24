@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALLY_ART } from '../../assets/sprites/allies'
 import { isMissing } from '../../assets/sprites'
 import { ALLIES, ALLIES_BY_ID, ALLY_MAX_LEVEL } from '../../content/allies'
-import { BUFFS, EVENTS, EVENT_TIMING } from '../../content/events'
+import { BUFFS, EVENTS, EVENT_TIMING, HEIST } from '../../content/events'
 import { lookupForTest } from '../../i18n/lookup.testutil'
 import { totalProduction } from '../formulas/buildings'
 import { bountyFor, critChance } from '../formulas/combat'
@@ -14,7 +14,7 @@ import type { GameState } from '../state/types'
 import { clickBandit } from './actions'
 import { checkKidnappings, kidnap, noticeVisible, rescueReady, rescueRetryMs } from './allies'
 import { bossReactionMs, canRescue, heatedReactionMs, rescueReactionMs, rescueRules, resolveBossDuel, resolveRescue } from './duels'
-import { advanceEvents, catchEvent, catchTumbleweed, createEvents, eventGain, pickEvent, spawnEvent } from './events'
+import { advanceEvents, catchEvent, catchTumbleweed, createEvents, eventGain, heistGain, pickEvent, resolveHeist, spawnEvent } from './events'
 import { foundTown } from './prestige'
 import { tick } from './tick'
 
@@ -390,5 +390,41 @@ describe('sauvegarde', () => {
     const { state } = deserializeSave(old, 2, createRng(1))
     expect(state.permanent.allies.mayor.level).toBe(0)
     expect(totalProduction(tick(state, 1000)).toNumber()).toBeCloseTo(10)
+  })
+})
+
+describe('attaque du train (GDD §9.10)', () => {
+  it('chaque sac rapporte autant : plus on clique, plus on gagne', () => {
+    const state = game()
+    expect(heistGain(state, 0).toNumber()).toBe(0)
+    expect(heistGain(state, 60).div(heistGain(state, 20)).toNumber()).toBeCloseTo(3)
+    // 10 $/s, ou des primes si elles valent plus
+    expect(heistGain(state, 1).toNumber()).toBeCloseTo(eventGain(state, HEIST.bag).toNumber())
+  })
+
+  it('encaisse, compte le train et garde le record', () => {
+    const first = resolveHeist(game(), 40)
+    expect(first.record).toBe(true)
+    expect(first.state.run.dollars.toNumber()).toBeCloseTo(first.gain.toNumber())
+    expect(first.state.run.stats.earnedFromEvents.toNumber()).toBeCloseTo(first.gain.toNumber())
+    const second = resolveHeist(first.state, 25)
+    expect(second.record).toBe(false)
+    expect(second.state.permanent.stats).toMatchObject({ trainsRobbed: 2, bestHeist: 40 })
+  })
+
+  it('un joueur type gagne plus qu\'avec la diligence, et moins qu\'à un duel', () => {
+    const state = game((s) => void (s.run.buildings.saloon = 50))
+    const coach = catchEvent(state, 'goldenCoach').gain!
+    // De 68 à 112 sacs en 15 s
+    expect(heistGain(state, 68).gt(coach)).toBe(true)
+    expect(heistGain(state, 112).lt(eventGain(state, { productionSeconds: 900, bounties: 2_000 }))).toBe(true)
+  })
+
+  it('une ancienne sauvegarde sans ces compteurs repart de zéro', () => {
+    const old = JSON.parse(JSON.stringify(serializeState(game(), 1)))
+    delete old.state.permanent.stats.trainsRobbed
+    delete old.state.permanent.stats.bestHeist
+    const loaded = deserializeSave(old, 2, createRng(1))
+    expect(loaded.state.permanent.stats).toMatchObject({ trainsRobbed: 0, bestHeist: 0 })
   })
 })

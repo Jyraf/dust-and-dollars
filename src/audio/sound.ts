@@ -129,6 +129,8 @@ const SOUNDS = {
   buy: () => { noise(2400, { dur: 0.05, gain: 0.2, type: 'bandpass' }); bell(1568, 0.12, 0.4); note(2093, { at: 0.07, dur: 0.35, gain: 0.08, type: 'sine' }) },
   equip: () => { [0, 0.07, 0.14].forEach((at, i) => noise(3200 + i * 500, { at, dur: 0.035, gain: 0.3, type: 'bandpass', q: 4 })); note(784, { at: 0.18, dur: 0.22, gain: 0.1 }) },
   coins: () => [1047, 1319, 1568, 2093].forEach((f, i) => note(f, { at: i * 0.055, dur: 0.2, gain: 0.06, type: 'square' })),
+  /** Un sac attrapé au vol : la note monte un peu au hasard, pour ne pas lasser. */
+  loot: () => { noise(1500, { dur: 0.05, gain: 0.18, to: 300 }); note(1319 * vary(0.25), { at: 0.02, dur: 0.1, gain: 0.05, type: 'square' }) },
   /** Un événement vient d'apparaître. */
   event: () => [1175, 1568, 1976].forEach((f, i) => note(f, { at: i * 0.09, dur: 0.4, gain: 0.07, type: 'sine' })),
   challenge: () => melody([[294, 0, 0.18], [277, 0.2, 0.18], [220, 0.4, 0.7]], 0.16, 'sawtooth'),
@@ -176,7 +178,7 @@ const SOUNDS = {
 export type SoundId = keyof typeof SOUNDS
 
 /** Délai minimal (ms) entre deux sons identiques : le tir rapide ne doit pas saturer. */
-const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 220, buy: 60, coins: 120, achievement: 700, whistle: 5000 }
+const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 220, buy: 60, coins: 120, achievement: 700, whistle: 5000, loot: 45 }
 /** Niveau général à 100 %, réglé pour que le son le plus fort ne sature pas. */
 const LOUDNESS = 2.4
 const last = new Map<SoundId, number>()

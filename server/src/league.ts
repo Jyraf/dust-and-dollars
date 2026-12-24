@@ -26,6 +26,9 @@ const words = (value: unknown, max: number): string | null => {
   return clean && clean.length <= max ? clean : null
 }
 
+/** Tenue du portrait : un identifiant et des niveaux, rien d'autre ; vide si elle manque. */
+const look = (value: unknown, shape: RegExp): string | null => (value === undefined ? '' : typeof value === 'string' && shape.test(value) ? value : null)
+
 /** Garde seulement les champs attendus, dans des limites plausibles ; null si quelque chose cloche. */
 export function cleanScore(body: Record<string, unknown> | null): string | null {
   if (!body) return null
@@ -38,6 +41,9 @@ export function cleanScore(body: Record<string, unknown> | null): string | null 
     posters: whole(body.posters, 1_000),
     kills: whole(body.kills, 1e12),
     achievements: whole(body.achievements, 10_000),
+    // Absents chez les joueurs qui n'ont pas encore rechargé le jeu.
+    skin: look(body.skin, /^[a-z]{0,20}$/i),
+    gear: look(body.gear, /^[0-9]{0,12}$/),
     debug: typeof body.debug === 'boolean' ? body.debug : null,
   }
   return Object.values(score).includes(null) ? null : JSON.stringify(score)

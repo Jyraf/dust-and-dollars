@@ -28,6 +28,7 @@ import {
   clearEvent,
   clearTumbleweed,
   createEvents,
+  resolveHeist,
   spawnEvent,
   spawnTumbleweed,
   type EventsState,
@@ -100,6 +101,8 @@ interface GameStore {
   catchTumbleweed: () => Decimal | null
   resolveBossDuel: (outcome: DuelOutcome, bossId: string) => Decimal
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
+  /** Encaisse le butin de l'attaque du train. */
+  resolveHeist: (bags: number) => { gain: Decimal; record: boolean }
   debugSpawnEvent: (id: EventId) => void
   debugGolden: () => void
   debugChests: (count: number) => void
@@ -320,6 +323,13 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   resolveRescue: (allyId, outcome) => set((s) => ({ game: commit(resolveRescue(s.game, allyId, outcome)) })),
+
+  resolveHeist: (bags) => {
+    const { state, gain, record } = resolveHeist(get().game, bags)
+    set({ game: commit(state) })
+    get().save()
+    return { gain, record }
+  },
 
   debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),
   debugGolden: () => set((s) => ({ game: { ...s.game, run: { ...s.game.run, bandit: { ...s.game.run.bandit, golden: true } } } })),

@@ -164,6 +164,8 @@ function StatsPanel() {
         <Stat label={t('stats.maxBanditLevel')} value={String(perm.maxBanditLevel)} />
         <Stat label={t('stats.eventsCaught')} value={formatNumber(perm.eventsCaught)} />
         <Stat label={t('stats.tumbleweedsCaught')} value={formatNumber(perm.tumbleweedsCaught)} />
+        <Stat label={t('stats.trainsRobbed')} value={formatNumber(perm.trainsRobbed)} />
+        <Stat label={t('stats.bestHeist')} value={formatNumber(perm.bestHeist)} />
         <Stat label={t('stats.chests')} value={formatNumber(game.permanent.trinkets.opened)} />
         <Stat label={t('stats.duelsWon')} value={formatNumber(perm.duelsWon)} />
         <Stat label={t('stats.duelsLost')} value={formatNumber(perm.duelsLost)} />

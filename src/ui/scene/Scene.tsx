@@ -18,6 +18,7 @@ import { Decimal } from '../../core/numbers/decimal'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
+import { useHeist } from '../../store/heistStore'
 import { useGame } from '../../store/gameStore'
 import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
@@ -27,6 +28,7 @@ import { HitchedHorse } from './HitchedHorse'
 import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
 import { Counter } from './Counter'
+import { HeistGang, HeistLoot, HeistTrain } from './HeistCast'
 import { Labels } from './Labels'
 import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
@@ -53,6 +55,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const buildings = useGame((s) => s.game.run.buildings)
   const town = useGame((s) => s.game.layer1.townsFounded)
   const duel = useDuel((s) => s.duel)
+  const heist = useHeist((s) => s.heist)
   const tiers = useMemo(() => Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(buildings[def.id] ?? 0)])), [buildings])
   const { shown, pixels, works } = useStreet(tiers, town)
   const next = BUILDINGS.find((def) => !tiers[def.id])?.id
@@ -171,7 +174,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
 
   /** Toute la scène tire (GDD §3) : pas besoin de viser. Les autres boutons gardent leur action. */
   const onPress = (e: PointerEvent) => {
-    if (duel || e.button !== 0) return
+    if (duel || heist || e.button !== 0) return
     const button = (e.target as Element).closest('button')
     if (button && button !== target.current) return
     if (button) fire(e.clientX, e.clientY)
@@ -217,11 +220,14 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         {built.map((id) => <Built key={id} id={id} />)}
         {next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
         <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>
+        {heist && <HeistTrain heist={heist} />}
         <Companion layer="back" />
         <div className="absolute" style={at(HITCH_PLACE.x, HITCH_PLACE.y - HITCH.height, HITCH.width)}><HitchedHorse /></div>
 
         {duel ? (
           <DuelCast duel={duel} />
+        ) : heist ? (
+          <HeistGang heist={heist} />
         ) : (
           <div className="absolute" style={at(309 - bandit.width / 2, H - 52 - bandit.height, bandit.width)}>
             <Shadow />
@@ -247,12 +253,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         <Companion layer="front" />
         <div className="absolute" style={at(190, H - 88, 42)}>
           <Shadow />
-          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey} /></div>
+          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0)} /></div>
         </div>
+        {heist && <HeistLoot heist={heist} />}
       </div>
 
       {/* Compteur à gauche, fiche du bandit à droite */}
-      {!duel && (
+      {!duel && !heist && (
         <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2 max-sm:inset-x-1 max-sm:top-1 max-sm:gap-1">
           <Hud />
           <BanditCard />

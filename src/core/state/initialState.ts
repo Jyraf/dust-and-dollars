@@ -68,6 +68,8 @@ export function createPermanentState(now: number): PermanentState {
       debugOpened: 0,
       eventsCaught: 0,
       tumbleweedsCaught: 0,
+      trainsRobbed: 0,
+      bestHeist: 0,
       duelsWon: 0,
       bossDuelsWon: 0,
       bestReactionMs: 0,

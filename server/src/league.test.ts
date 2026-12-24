@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cleanScore, CREW_MAX, handleLeague, type LeagueDb, type ScoreRow } from './league'
 
 const CREW = 'ABCD2345', ANNE = 'A'.repeat(20), KEVIN = 'K'.repeat(20)
-const score = (name: string, more = {}) => ({ name, town: 'Dusty Gulch', earned: '1.5e12', towns: 1, reaction: 210, posters: 3, kills: 40, achievements: 12, debug: false, ...more })
+const score = (name: string, more = {}) => ({ name, town: 'Dusty Gulch', earned: '1.5e12', towns: 1, reaction: 210, posters: 3, kills: 40, achievements: 12, skin: 'ronin', gear: '0123450', debug: false, ...more })
 
 function memory(): LeagueDb & { rows: Map<string, ScoreRow & { crew: string }> } {
   const rows = new Map<string, ScoreRow & { crew: string }>()
@@ -41,11 +41,17 @@ describe('classement entre amis', () => {
 
   it('refuse les scores absurdes et les codes invalides', async () => {
     const db = memory()
-    for (const bad of [{ name: '' }, { name: 'x'.repeat(23) }, { name: 5 }, { earned: 'Infinity' }, { earned: '1e9999999' }, { earned: 12 }, { towns: -1 }, { reaction: 1.5 }, { kills: Number.MAX_VALUE }, { debug: 'non' }])
+    for (const bad of [{ name: '' }, { name: 'x'.repeat(23) }, { name: 5 }, { earned: 'Infinity' }, { earned: '1e9999999' }, { earned: 12 }, { towns: -1 }, { reaction: 1.5 }, { kills: Number.MAX_VALUE }, { debug: 'non' }, { skin: '<b>' }, { skin: 'x'.repeat(21) }, { skin: 3 }, { gear: '12a' }])
       expect((await call(db, 'PUT', `${CREW}.${ANNE}`, score('Anne', bad))).status, JSON.stringify(bad)).toBe(400)
     expect((await call(db, 'PUT', CREW, score('Anne'))).status).toBe(401)
     expect((await call(db, 'GET', 'court')).status).toBe(401)
     expect(cleanScore(score('A\u202Enne\n', { triche: 1 }))).toBe(JSON.stringify(score('Anne')))
+  })
+
+  it('accepte les versions du jeu qui n\'envoient pas encore la tenue', async () => {
+    const { skin: _skin, gear: _gear, ...old } = score('Anne')
+    const { players } = (await (await call(memory(), 'PUT', `${CREW}.${ANNE}`, old)).json()) as { players: object[] }
+    expect(players[0]).toMatchObject({ name: 'Anne', skin: '', gear: '' })
   })
 
   it('limite la taille du groupe et oublie les absents après 90 jours', async () => {

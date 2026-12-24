@@ -21,7 +21,7 @@ export const BUFFS: readonly BuffDef[] = [
   { id: 'glory', unit: 'time', effect: { type: 'prodMult', value: 3 } },
 ]
 
-export type EventId = 'goldenCoach' | 'giantNugget' | 'coffee' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss'
+export type EventId = 'goldenCoach' | 'giantNugget' | 'coffee' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss' | 'trainHeist'
 
 /** Gain = max(production pendant N secondes, N primes du bandit courant), hors bonus temporaires. */
 export interface GainDef {
@@ -33,6 +33,7 @@ export type EventEffect =
   | ({ type: 'gain' } & GainDef)
   | { type: 'buff'; buff: BuffId; amount: number }
   | { type: 'duel' }
+  | { type: 'heist' }
 
 export interface EventDef {
   id: EventId
@@ -41,13 +42,14 @@ export interface EventDef {
 }
 
 export const EVENTS: readonly EventDef[] = [
-  { id: 'goldenCoach', weight: 30, effect: { type: 'gain', productionSeconds: 240, bounties: 300 } },
+  { id: 'goldenCoach', weight: 20, effect: { type: 'gain', productionSeconds: 240, bounties: 300 } },
   { id: 'giantNugget', weight: 20, effect: { type: 'buff', buff: 'goldRush', amount: 77_000 } },
   { id: 'coffee', weight: 10, effect: { type: 'buff', buff: 'coffee', amount: 120_000 } },
   { id: 'elixir', weight: 10, effect: { type: 'buff', buff: 'elixir', amount: 300_000 } },
   { id: 'whisky', weight: 10, effect: { type: 'buff', buff: 'triggerHappy', amount: 15_000 } },
   { id: 'wantedPoster', weight: 10, effect: { type: 'buff', buff: 'wanted', amount: 50 } },
   { id: 'gangBoss', weight: 10, effect: { type: 'duel' } },
+  { id: 'trainHeist', weight: 10, effect: { type: 'heist' } },
 ]
 
 export const EVENTS_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e])) as Record<EventId, EventDef>
@@ -63,6 +65,16 @@ export const EVENT_TIMING = {
 } as const
 
 export const TUMBLEWEED_GAIN: GainDef = { productionSeconds: 15, bounties: 30 }
+
+/** Attaque du train (GDD §9.10). Temps en ms réelles. */
+export const HEIST = {
+  /** Le temps de lire la consigne : les clics ne comptent pas encore. */
+  readyMs: 2_000,
+  /** Tous les clics comptent, sans plafond (choix du joueur). */
+  grabMs: 15_000,
+  /** Butin d'un sac, donc d'un clic. */
+  bag: { productionSeconds: 6, bounties: 7 } as GainDef,
+} as const
 
 /** Duels (GDD §9.4 et §9.5). Temps en ms. */
 export const DUEL = {

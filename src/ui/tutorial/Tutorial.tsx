@@ -1,7 +1,6 @@
 import { BUFFS } from '../../content/events'
 import { hasNextButton, tutorialStep, TUTORIAL_INTRO, type TutorialTarget } from '../../core/engine/tutorial'
 import { t } from '../../i18n'
-import { useDuel } from '../../store/duelStore'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
 
@@ -15,7 +14,7 @@ export function Tutorial() {
   const read = useGame((s) => s.readTutorialStep)
   const skip = useGame((s) => s.skipTutorial)
   const away = useGame((s) => s.offlineReport !== null)
-  const duelling = useDuel((s) => s.duel !== null)
+  const duelling = useGame((s) => s.eventsPaused)
   const panel = useUi((s) => s.panel)
   const buffs = useGame((s) => BUFFS.filter((b) => s.game.run.buffs[b.id] > 0).length)
   if (!step || away || duelling || panel) return null

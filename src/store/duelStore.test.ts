@@ -24,12 +24,17 @@ function start(level: number, equipment: Record<string, number>) {
   useGame.setState({ game: kidnap(state, 'mayor') })
   useDuel.getState().startRescue('mayor')
 }
+/** Quitte le duel sans le finir : le jeu ne le permet pas, les tests si. */
+const abandon = () => {
+  useDuel.setState({ duel: null })
+  useGame.getState().setEventsPaused(false)
+}
 const mayor = () => useGame.getState().game.permanent.allies.mayor
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
   vi.stubGlobal('window', globalThis)
-  useDuel.setState({ duel: null })
+  abandon()
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -71,7 +76,7 @@ describe('duel de sauvetage en manches', () => {
       expect(duel()?.feint).toBeUndefined()
       vi.advanceTimersByTime(50)
     }
-    useDuel.setState({ duel: null })
+    abandon()
     start(2, { revolver: 3, vest: 0 })
     while (duel()?.feint === undefined) vi.advanceTimersByTime(50)
     expect(duel()?.phase).toBe('waiting')

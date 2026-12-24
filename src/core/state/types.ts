@@ -172,6 +172,9 @@ export interface PermanentState {
     debugOpened: number
     eventsCaught: number
     tumbleweedsCaught: number
+    /** Trains attaqués, et plus grand nombre de sacs ramassés en une fois. */
+    trainsRobbed: number
+    bestHeist: number
     /** Tous les duels gagnés, sauvetages compris. */
     duelsWon: number
     /** Duels gagnés contre des chefs de gang uniquement (Chasseur de primes, vitesse des chefs). */

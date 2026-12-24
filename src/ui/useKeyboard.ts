@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { BuyMode } from '../core/state/types'
 import { startGlory } from './scene/GloryButton'
 import { useDuel } from '../store/duelStore'
+import { useHeist } from '../store/heistStore'
 import { t } from '../i18n'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { useUi, type PanelId, type ShopTab } from '../store/uiStore'
@@ -67,6 +68,11 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
           useDuel.getState().draw()
           return
         }
+        // Un appui, un sac : maintenir la touche ne sert à rien, même en debug.
+        if (useHeist.getState().heist) {
+          useHeist.getState().grab()
+          return
+        }
         shootRef.current()
         if (debugRef.current && autofire === undefined) {
           autofire = window.setInterval(() => shootRef.current(), AUTOFIRE_MS)
@@ -94,6 +100,10 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
 
       if (useDuel.getState().duel) {
         if (e.key === 'Escape') useDuel.getState().close()
+        return
+      }
+      if (useHeist.getState().heist) {
+        if (e.key === 'Escape' || e.key === 'Enter') useHeist.getState().close()
         return
       }
       if (e.key.toLowerCase() === 'g') {

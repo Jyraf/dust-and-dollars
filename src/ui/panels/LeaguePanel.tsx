@@ -4,7 +4,8 @@ import { formatDuration, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useLeague } from '../../store/leagueStore'
-import { rank, RANKINGS, type Placed, type Ranking, type Rival } from '../../sync/league'
+import { Portrait } from '../common/Portrait'
+import { lookOf, rank, RANKINGS, type Placed, type Ranking, type Rival } from '../../sync/league'
 import { showCode } from '../../sync/protocol'
 
 const BUTTON = 'rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
@@ -105,13 +106,14 @@ function Row({ placed: { rival, rank: place, titles }, by, now }: { placed: Plac
   return (
     <li className={`flex flex-wrap items-center gap-x-3 ui-card rounded border-2 px-2 py-1.5 ${rival.me ? 'border-gold bg-highlight/50' : 'border-line/40 bg-surface'}`}>
       <span className={`w-7 shrink-0 text-center font-western text-xl font-bold ${place === 1 ? 'text-alert' : 'text-ink/60'}`}>{place}</span>
+      <Portrait {...lookOf(rival)} className="-ml-2 size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline font-western font-bold">
           <span className="truncate">{rival.name}</span>
           {rival.me && <span className="ml-1 shrink-0 text-xs text-accent">{t('league.me')}</span>}
           {rival.debug && <span role="img" className="ml-1 shrink-0 text-xs" title={t('league.debug')} aria-label={t('league.debug')}>🐞</span>}
         </span>
-        <span className="block truncate text-[11px] text-ink/70">{rival.town} · {rival.me || age < ACTIVE_MS ? t('league.active') : t('league.seen', { time: formatDuration(age) })}</span>
+        <span className="block truncate text-[11px] text-ink/70 max-sm:whitespace-normal">{rival.town} · {rival.me || age < ACTIVE_MS ? t('league.active') : t('league.seen', { time: formatDuration(age) })}</span>
       </span>
       <span className="shrink-0 text-right font-western font-bold">{value(rival, by)}</span>
       {titles.length > 0 && <span className="w-full pl-10 text-[11px] font-bold text-accent">{titles.map((id) => `★\u00a0${t(`league.titles.${id}`).replaceAll(' ', '\u00a0')}`).join('  ')}</span>}

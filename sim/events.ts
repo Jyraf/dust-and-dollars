@@ -3,7 +3,7 @@
  * Tirages à graine fixe : même profil, même partie. Effets et gains viennent du vrai code de `core/`.
  */
 import { EVENT_TIMING, EVENTS_BY_ID } from '../src/content/events'
-import { catchEvent, catchTumbleweed, pickEvent } from '../src/core/engine/events'
+import { catchEvent, resolveHeist, catchTumbleweed, pickEvent } from '../src/core/engine/events'
 import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
 import { eventDurationMultiplier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
@@ -12,6 +12,8 @@ import type { GameState } from '../src/core/state/types'
 
 /** Temps de réaction d'un joueur ordinaire face à un chef de gang (ms). */
 const REACTION_MS = [250, 400] as const
+/** Sacs ramassés en 15 s dans le train : de 4,5 à 7,5 clics par seconde. */
+const HEIST_BAGS = [68, 112] as const
 
 const between = (rng: Rng, [min, max]: readonly [number, number]) => min + rng() * (max - min)
 
@@ -47,6 +49,7 @@ export class SimEvents {
       const reactionMs = between(this.rng, REACTION_MS)
       if (caught) {
         next = catchEvent(next, def.id).state
+        if (EVENTS_BY_ID[def.id].effect.type === 'heist') next = resolveHeist(next, Math.round(between(this.rng, HEIST_BAGS))).state
         if (EVENTS_BY_ID[def.id].effect.type === 'duel') {
           next = resolveBossDuel(next, reactionMs < bossReactionMs(next) ? { type: 'win', reactionMs } : { type: 'lose' }, pickBoss(this.rng(), next.permanent.bosses).id).state
         }

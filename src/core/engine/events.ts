@@ -3,6 +3,7 @@ import {
   EVENTS,
   EVENTS_BY_ID,
   EVENT_TIMING,
+  HEIST,
   TUMBLEWEED_GAIN,
   type BuffId,
   type EventDef,
@@ -155,7 +156,7 @@ export function creditEventGain(state: GameState, amount: Decimal): GameState {
 
 export interface CatchResult {
   state: GameState
-  /** Dollars gagnés, ou null si l'événement donne un bonus ou un duel. */
+  /** Dollars gagnés, ou null si l'événement donne un bonus, un duel ou un train. */
   gain: Decimal | null
 }
 
@@ -178,6 +179,22 @@ export function catchEvent(state: GameState, id: EventId): CatchResult {
     return { state: { ...counted, run: { ...counted.run, buffs } }, gain: null }
   }
   return { state: counted, gain: null }
+}
+
+/** Butin de l'attaque du train pour ce nombre de sacs. */
+export function heistGain(state: GameState, bags: number): Decimal {
+  return eventGain(state, HEIST.bag).mul(bags)
+}
+
+/** Fin de l'attaque du train (GDD §9.10) : le butin est encaissé, et le record mis à jour. */
+export function resolveHeist(state: GameState, bags: number): { state: GameState; gain: Decimal; record: boolean } {
+  const gain = heistGain(state, bags)
+  const { stats } = state.permanent
+  const counted: GameState = {
+    ...state,
+    permanent: { ...state.permanent, stats: { ...stats, trainsRobbed: stats.trainsRobbed + 1, bestHeist: Math.max(stats.bestHeist, bags) } },
+  }
+  return { state: creditEventGain(counted, gain), gain, record: bags > stats.bestHeist }
 }
 
 export function catchTumbleweed(state: GameState): { state: GameState; gain: Decimal } {

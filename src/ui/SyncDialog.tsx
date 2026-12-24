@@ -2,7 +2,6 @@ import { ACHIEVEMENTS } from '../content/achievements'
 import { formatDuration, formatNumber } from '../core/numbers/format'
 import type { GameState } from '../core/state/types'
 import { t } from '../i18n'
-import { useDuel } from '../store/duelStore'
 import { useGame } from '../store/gameStore'
 import { useSync } from '../store/syncStore'
 
@@ -11,7 +10,7 @@ export function SyncDialog() {
   const choice = useSync((s) => s.choice)
   const choose = useSync((s) => s.choose)
   const local = useGame((s) => (choice ? s.game : null))
-  const duelling = useDuel((s) => s.duel !== null)
+  const duelling = useGame((s) => s.eventsPaused)
   if (!choice || !local || duelling) return null
   const remote = choice.remote.state
   const [mine, theirs] = [local.permanent.stats.totalEarned, remote.permanent.stats.totalEarned]

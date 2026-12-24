@@ -2,7 +2,6 @@ import { BUFFS } from '../content/events'
 import { backupDue } from '../core/engine/backup'
 import { tutorialStep } from '../core/engine/tutorial'
 import { t } from '../i18n'
-import { useDuel } from '../store/duelStore'
 import { useGame } from '../store/gameStore'
 import { useSync } from '../store/syncStore'
 import { useUi } from '../store/uiStore'
@@ -13,7 +12,7 @@ export function BackupReminder() {
   const due = useGame((s) => s.offlineReport === null && backupDue(s.game) && tutorialStep(s.game) === null)
   const later = useGame((s) => s.backupLater)
   const buffs = useGame((s) => BUFFS.filter((b) => s.game.run.buffs[b.id] > 0).length)
-  const duelling = useDuel((s) => s.duel !== null)
+  const duelling = useGame((s) => s.eventsPaused)
   const panel = useUi((s) => s.panel)
   // Reliée à un autre appareil, la partie est déjà en lieu sûr.
   const linked = useSync((s) => s.link !== null)

@@ -535,13 +535,14 @@ Deux colonnes : **cette ville** et **depuis le début**.
 
 | Événement | Poids | Effet |
 |---|---|---|
-| **Diligence dorée** (traverse l'écran) | 30 | Gain immédiat = `max(4 min de production, 300 primes)` |
+| **Diligence dorée** (traverse l'écran) | 20 | Gain immédiat = `max(4 min de production, 300 primes)` |
 | **Pépite géante** | 20 | « Ruée vers l'or » : production ×7 pendant 77 s |
 | **Café du cow-boy** (cafetière émaillée) | 10 | « Plus personne ne dort ! » : production ×4 pendant 2 min |
 | **Élixir du Dr Miracle** | 10 | « Ça guérit tout, même la pauvreté » : production ×2 pendant 5 min |
 | **Gâchette folle** (bouteille de whisky) | 10 | 100 % de critiques pendant 15 s |
 | **Avis de recherche** | 10 | Les 50 prochains bandits rapportent ×25 |
 | **Chef de gang** | 10 | Propose un duel (9.4) |
+| **Attaque du train** | 10 | Propose de cogner à toute vitesse pour du butin (9.10) |
 
 Les poids sont définis en données. Une petite fiche affiche chaque bonus actif sous le compteur de $ : compte à rebours et barre qui se vide (rouge les 5 dernières secondes ; elle se remplit si on reprend le même bonus).
 
@@ -608,6 +609,7 @@ Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche
 Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueur crée un groupe et envoie le lien `…#groupe=CODE` (code de 8 caractères) ; les autres choisissent un nom et rejoignent.
 
 - **Six classements** : fortune amassée, duel le plus rapide, villes fondées, affiches, bandits abattus, succès. À égalité, même rang. Le premier de chaque porte un titre (« Le plus riche », « La gâchette la plus rapide »…), dès que le groupe compte deux joueurs.
+- **Photo de profil** : la tête de Billy dans la tenue du joueur, skin compris ; en tenue normale, on voit son équipement. Un joueur dont le jeu n'est pas à jour a un Billy sans équipement.
 - **Aucun bonus de jeu** : le classement ne donne que la gloire.
 - **Mise à jour** : à l'ouverture du panneau et toutes les 5 minutes quand on regarde le jeu.
 - **Vie privée** : le groupe voit le nom, la ville, les scores et la dernière activité. Quitter le groupe efface la ligne. Un joueur absent 90 jours est retiré.
@@ -635,6 +637,18 @@ Purement cosmétiques : aucun bonus, pour que chacun porte ce qui lui plaît. Un
 
 - Débloqués par des compteurs qui ne redescendent jamais, donc calculés sur la partie : rien à sauvegarder à part le choix, et les exploits passés comptent.
 - **Garde-robe** : dans le menu déroulant (touche V). Skins verrouillés en silhouette, avec condition et avancée. Notification au déblocage.
+
+### 9.10 Attaque du train
+
+Des bandits pillent un train : « Foncer ! » ou « Laisser filer ». Le train s'arrête dans la rue, deux secondes pour lire la consigne, puis **15 secondes pour cliquer le plus vite possible** (souris, doigts ou Espace).
+
+- **Un clic = un sac** = `max(6 s de production, 7 primes)`, sans les bonus temporaires (9.1). Aucun palier : plus on clique, plus on gagne.
+- Repères : 40 sacs valent une diligence dorée ; un joueur type en ramasse 68 à 112, soit 7 à 11 min de production.
+- **Aucune limite de clics** (choix du joueur) : un clic automatique en profite donc à fond, on l'accepte entre amis. Maintenir Espace ne compte qu'une fois.
+- Refuser ou ne rien ramasser ne coûte rien. Pendant l'attaque, événements, compagnon et série attendent, comme en duel.
+- Fiche de fin : sacs, gain, record personnel. Stats : trains attaqués, record de sacs.
+- La diligence dorée passe du poids 30 à 20 : les autres événements gardent la même fréquence.
+- **Code** : `HEIST` dans `content/events.ts`, `heistStore.ts`, `HeistCast.tsx`, `HeistOverlay.tsx`, dessin dans `sprites/heist.ts`.
 
 ## 10. Prestige : « Fonder une nouvelle ville »
 
@@ -747,6 +761,8 @@ Interface : nœuds en cercles reliés par des cordes, niveau affiché « 3/10 »
 - La fondation est une fonction pure (`core/engine/prestige.ts`) qui recrée la seule portée `run`. Une 2ᵉ couche ferait de même avec `run` et `layer1`. La description des couches sous forme de données attendra qu'il y en ait deux.
 
 ### 10.7 Proposition de 2ᵉ couche : « Devenir Gouverneur » (à ne pas implémenter maintenant)
+
+> Trois pistes de fin de jeu sont comparées dans [FIN_DE_JEU.md](FIN_DE_JEU.md) : le Gouverneur (détaillé ici), la Ligne du Pacifique et le Fort des Dalton. Choix du joueur attendu.
 
 **Quand** : la simulation montre qu'après 10 villes environ (≈ 45 h de jeu actif, environ deux semaines en jeu occasionnel), chaque ville prend de plus en plus longtemps. C'est le moment d'offrir une nouvelle boucle.
 
@@ -1260,7 +1276,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 
 | # | Sujet | Proposition | À trancher |
 |---|---|---|---|
-| O1 | 2ᵉ couche de prestige | « Devenir Gouverneur » avec Concessions et Lois du Territoire (10.7), ou l'alternative « Ruée vers l'Ouest » | Avant l'étape 9 (non implémentée d'ici là) |
+| O1 | Fin de jeu | Trois pistes comparées dans FIN_DE_JEU.md : Gouverneur, Ligne du Pacifique, Fort des Dalton | Avant l'étape 9 (non implémentée d'ici là) |
 
 ### 17.3 Journal
 
@@ -1317,3 +1333,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.21** : une spécialité par bâtiment (4.6), sur une idée du joueur (les donner aux dix, et le prix des bâtiments pour le Chemin de fer). But : garder une raison d'acheter les petits bâtiments en fin de partie. Simulation : première ville inchangée, 10 villes environ 13 % plus vite (type 30 → 26 h, actif 19 → 17 h, idle 48 → 42 h), surtout les villes 8 à 10, jugées trop lentes. Planchers abaissés : C5 à 1 h 10, C6 à 22 h. |
 | 2026-12-23 | **v1.22** : malles et douze accessoires (5.9), sur une idée des testeurs. Premier essai trop généreux (une malle pour 10 bandits en or : 17 % plus rapide) ; réglé à 1 sur 25, Gourde et Lanterne réduites. Simulation : 10 villes 4 à 9 % plus vite (type 26 → 24 h, actif 16,6 → 15,1 h, idle 42 → 41 h), collection presque complète à la 10ᵉ ville pour un joueur type. Première idée de l'Étoile (série qui ne redescend plus) écartée par le joueur. Planchers de C5, C6 et C12 abaissés : le tirage des malles fait varier la durée (21,6 à 25,4 h sur 8 parties, joueur type). Ouverture des malles mise en scène en plein écran, à la demande du joueur. Barre du bas réduite à Prestige, Malles et un menu déroulant. Sauvegardes v6. |
 | 2026-12-23 | **v1.23** : dix skins cosmétiques et la Garde-robe (9.9), demandés par le joueur ; le ronin pour l'un de ses amis. Texte des cartes verrouillées rendu lisible (Garde-robe et Malles). |
+| 2026-12-23 | **v1.24** : attaque du train (9.10), photo de profil dans Rivaux (9.8), et trois pistes de fin de jeu à choisir (FIN_DE_JEU.md). |

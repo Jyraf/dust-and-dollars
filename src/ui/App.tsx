@@ -8,6 +8,7 @@ import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
 import { DuelOverlay } from './scene/DuelOverlay'
 import { EventsLayer } from './scene/EventsLayer'
+import { HeistOverlay } from './scene/HeistOverlay'
 import { Scene } from './scene/Scene'
 import { BackupReminder } from './BackupReminder'
 import { SyncDialog } from './SyncDialog'
@@ -45,6 +46,7 @@ export function App() {
         <EventsLayer />
         <PanelOverlay />
         <DuelOverlay />
+        <HeistOverlay />
       </section>
 
       {/* Colonne droite : boutique, puis menus */}

@@ -376,6 +376,29 @@ body {
 }
 .fx-chest-quake { animation: chest-quake 460ms linear; }
 
+/* Attaque du train (GDD §9.10) */
+@keyframes heist-in {
+  from { transform: translateX(calc(-450 * var(--px))); }
+}
+.fx-heist-in { animation: heist-in 1.4s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+@keyframes heist-out {
+  to { transform: translateX(calc(480 * var(--px))); }
+}
+.fx-heist-out { animation: heist-out 2.2s cubic-bezier(0.6, 0, 0.9, 0.6) 500ms both; }
+@keyframes heist-shake {
+  50% { transform: translateY(-0.6%); }
+}
+.fx-heist-shake { animation: heist-shake 180ms steps(2) infinite; }
+@keyframes loot {
+  50% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 60px)) rotate(200deg); }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(380deg); }
+}
+.fx-loot { animation: loot 420ms linear forwards; }
+@keyframes tap {
+  from { transform: scale(1.25); }
+}
+.fx-tap { animation: tap 120ms ease-out; }
+
 @keyframes glory {
   50% { opacity: 0.65; }
 }
@@ -430,6 +453,8 @@ body {
   .fx-point, .fx-target, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
+  .fx-heist-in, .fx-heist-out, .fx-heist-shake, .fx-tap { animation: none; }
+  .fx-loot { display: none; }
   .fx-tumble, .fx-wiggle, .fx-stroll, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }

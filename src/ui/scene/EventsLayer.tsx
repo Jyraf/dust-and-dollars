@@ -6,6 +6,7 @@ import { pickBoss } from '../../core/engine/wall'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
+import { useHeist } from '../../store/heistStore'
 import { useGame } from '../../store/gameStore'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
 import { at, COACH_LANE, u } from './stage'
@@ -17,7 +18,9 @@ const COACH_Y = 250
 export function EventsLayer() {
   const active = useGame((s) => s.events.active)
   const tumbleweed = useGame((s) => s.events.tumbleweed)
-  const duelling = useDuel((s) => s.duel !== null)
+  const duel = useDuel((s) => s.duel !== null)
+  const heist = useHeist((s) => s.heist !== null)
+  const duelling = duel || heist
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -37,6 +40,10 @@ export function EventsLayer() {
     if (!caught) return
     if (caught.id === 'gangBoss') {
       useDuel.getState().startBossDuel(bossId)
+      return
+    }
+    if (caught.id === 'trainHeist') {
+      useHeist.getState().start()
       return
     }
     floatText(x, y - 24, t(`events.${caught.id}.caught`), 'crit')
@@ -73,31 +80,31 @@ export function EventsLayer() {
         </button>
       )}
 
-      {!duelling && active?.id === 'gangBoss' && (
+      {!duelling && (active?.id === 'gangBoss' || active?.id === 'trainHeist') && (
         <div
           key={active.key}
           className="paper ui-tip fx-pop-in pointer-events-auto absolute left-1/2 top-1/4 flex w-60 max-w-[90%] -translate-x-1/2 flex-col items-center gap-2 rounded border-2 border-wanted p-3 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
         >
-          <Sprite id={`boss.${bossId}`} className="w-28" />
-          {!bosses[bossId] && <span className="rounded bg-gold px-1.5 text-xs font-bold text-wood">{t('wall.missing')}</span>}
-          <p className="font-western font-bold text-accent">{t('events.bossChallenge', { name: t(`bosses.${bossId}.name`) })}</p>
+          {active.id === 'trainHeist' ? <Sprite id="event.trainHeist" className="w-full" /> : <Sprite id={`boss.${bossId}`} className="w-28" />}
+          {active.id === 'gangBoss' && !bosses[bossId] && <span className="rounded bg-gold px-1.5 text-xs font-bold text-wood">{t('wall.missing')}</span>}
+          <p className="font-western font-bold text-accent">{active.id === 'trainHeist' ? t('events.trainAlert') : t('events.bossChallenge', { name: t(`bosses.${bossId}.name`) })}</p>
           <div className="flex gap-2">
             <button type="button" onClick={catchActive} className="ui-danger rounded bg-wanted px-3 py-1 font-bold text-paper hover:brightness-110">
-              {t('events.accept')}
+              {t(active.id === 'trainHeist' ? 'events.join' : 'events.accept')}
             </button>
             <button
               type="button"
               onClick={() => useGame.getState().dismissEvent()}
               className="ui-chip rounded border border-line bg-surface px-3 py-1 hover:bg-shade/50"
             >
-              {t('events.refuse')}
+              {t(active.id === 'trainHeist' ? 'events.skip' : 'events.refuse')}
             </button>
           </div>
           <span className="text-xs text-ink/70">{Math.ceil(active.leftMs / 1000)} s</span>
         </div>
       )}
 
-      {!duelling && active && active.id !== 'gangBoss' && active.id !== 'goldenCoach' && (
+      {!duelling && active && active.id !== 'gangBoss' && active.id !== 'trainHeist' && active.id !== 'goldenCoach' && (
         <button
           key={active.key}
           type="button"

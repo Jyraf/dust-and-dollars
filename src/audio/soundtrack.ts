@@ -1,5 +1,6 @@
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
+import { useHeist } from '../store/heistStore'
 import { useGame } from '../store/gameStore'
 import { useUi } from '../store/uiStore'
 import { play, unlockAudio } from './sound'
@@ -16,7 +17,7 @@ export function startSoundtrack(): () => void {
   const stopGame = useGame.subscribe((now, before) => {
     if (now.events !== before.events) {
       const { active, tumbleweed } = now.events
-      if (active && active.key !== before.events.active?.key) play(active.id === 'gangBoss' ? 'challenge' : 'event')
+      if (active && active.key !== before.events.active?.key) play(active.id === 'gangBoss' ? 'challenge' : active.id === 'trainHeist' ? 'whistle' : 'event')
       if (before.events.tumbleweed && !tumbleweed && now.game.permanent.stats.tumbleweedsCaught > before.game.permanent.stats.tumbleweedsCaught) play('coins')
     }
     if (now.companionFind !== before.companionFind && now.companionFind?.kind === 'level') play('achievement')
@@ -33,7 +34,7 @@ export function startSoundtrack(): () => void {
     if (t.buildingsBought > s.buildingsBought) play('buy')
     if (a.run.equipment !== b.run.equipment && sum(b.run.equipment) > sum(a.run.equipment)) play('equip')
     if (b.layer1.nodes !== a.layer1.nodes && sum(b.layer1.nodes) > sum(a.layer1.nodes)) play('equip')
-    if (t.eventsCaught > s.eventsCaught && before.events.active?.id !== 'gangBoss') play('coins')
+    if (t.eventsCaught > s.eventsCaught && !['gangBoss', 'trainHeist'].includes(before.events.active?.id ?? '')) play('coins')
     if (b.layer1.townsFounded > a.layer1.townsFounded) play('town')
   })
 
@@ -49,6 +50,16 @@ export function startSoundtrack(): () => void {
     // Entre deux manches : la balle de Billy a porté, ou il vient d'en encaisser une.
     if (now?.phase === 'round') play(now.round === 'hit' ? 'crit' : 'ricochet')
     if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
+  })
+
+  const stopHeist = useHeist.subscribe(({ heist: now }, { heist: before }) => {
+    if (now && now.bags > (before?.bags ?? 0)) play('loot')
+    if (now?.phase === before?.phase) return
+    if (now?.phase === 'grab') play('signal')
+    if (now?.phase === 'over') {
+      play('whistle')
+      if (now.bags > 0) play('chestFound')
+    }
   })
 
   const stopUi = useUi.subscribe((now, before) => {
@@ -67,6 +78,7 @@ export function startSoundtrack(): () => void {
     window.clearInterval(heart)
     stopGame()
     stopDuel()
+    stopHeist()
     stopUi()
   }
 }
