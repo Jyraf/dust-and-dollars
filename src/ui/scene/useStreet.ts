@@ -46,8 +46,8 @@ interface Street {
  * La rue affichée suit `tiers` avec un temps de retard, celui du dessin : pendant ce temps, les bâtiments qui
  * changent sont en chantier. Un seul dessin à la fois ; si la ville change entre-temps, on recommence avec la dernière.
  */
-export function useStreet(tiers: Record<string, number>, town: number): Street {
-  const key = JSON.stringify({ tiers, town })
+export function useStreet(tiers: Record<string, number>, town: number, scenery = ''): Street {
+  const key = JSON.stringify({ tiers, town, scenery })
   const [result, setResult] = useState<{ key: string; town: number; spec: StreetSpec; pixels: StreetPixels } | null>(null)
   const wanted = useRef(key)
   wanted.current = key
@@ -63,8 +63,8 @@ export function useStreet(tiers: Record<string, number>, town: number): Street {
       busy.current = true
       const began = performance.now()
       const now = wanted.current
-      const { tiers: t, town: n } = JSON.parse(now) as { tiers: Record<string, number>; town: number }
-      const spec: StreetSpec = { tiers: t, mood: n }
+      const { tiers: t, town: n, scenery: view } = JSON.parse(now) as { tiers: Record<string, number>; town: number; scenery: string }
+      const spec: StreetSpec = { tiers: t, mood: n, scenery: view }
       const pixels = await renderStreet(spec)
       if (!alive) return
       const first = drawnTown.current !== n

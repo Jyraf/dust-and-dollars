@@ -18,7 +18,7 @@ const fist = (s: Sheet, hand: Material = 'skin') => s.disc(63, 23, 3, 3.2, hand,
 const raise = (s: Sheet, metal: Material, hand: Material = 'skin') => fist(s.stamp(60, 4, GUN_UP, keys(metal)), hand)
 
 /** Dos du manteau et doublure, visibles entre les jambes. */
-const coatBack = (s: Sheet, cloth: Material, lining: Material) =>
+export const coatBack = (s: Sheet, cloth: Material, lining: Material) =>
   s.spans([[26, 14, 57], [44, 13, 58], [86, 8, 63]], cloth, { shade: 3 }).spans([[46, 19, 52], [86, 15, 56]], lining, { ink: false, shade: 6 })
 
 /** Devants du manteau : revers, plis, et la poussière de la piste en bas. */
@@ -29,7 +29,7 @@ function coatFront(s: Sheet, cloth: Material, trim: Material = cloth) {
   for (let y = 74; y < 88; y++) for (let x = 5; x < 67; x++) if ([0, 1, 2].some((i) => tone(cloth, i as 0) === s.get(x, y)) && (x * 5 + y * 3) % 7 < (y - 73) / 3.4) s.px(x, y, tone('duster', y > 83 ? 0 : 1))
 }
 
-function legs(s: Sheet, pants: Material, boots: Material, metal: Material) {
+export function legs(s: Sheet, pants: Material, boots: Material, metal: Material) {
   s.both(AXIS, [[54, 22, 34], [64, 21, 33], [84, 21, 30]], pants, { shade: 3 })
   s.both(AXIS, [[69, 20, 32], [72, 21, 31], [83, 21, 30], [86, 17, 30], [88, 15, 30]], boots, { shade: 3 })
   // Coutures de bottes, éperons
@@ -60,7 +60,7 @@ function gunbelt(s: Sheet, metal: Material) {
 }
 
 /** Chapeau de cow-boy : calotte pincée, ruban, bord qui remonte sur les côtés (`curl`). */
-function hat(s: Sheet, felt: Material, band: Material, { brim = 24, curl = 5, flat = false, worn = false } = {}) {
+export function hat(s: Sheet, felt: Material, band: Material, { brim = 24, curl = 5, flat = false, worn = false } = {}) {
   s.spans(flat ? [[2, 29, 42], [9, 28, 43]] : [[0, 31, 40], [3, 29, 42], [9, 27, 44]], felt, { shade: 4 })
   if (flat) s.rect(30, 3, 11, 1, tone(felt, 2))
   else s.stamp(32, 0, ['kkdddkkk', '.ddddd..', '..ddd...', '...dd...', '...d....'], keys(felt)).stamp(29, 3, ['l', 'l', 'l'], keys(felt))
@@ -74,7 +74,7 @@ function hat(s: Sheet, felt: Material, band: Material, { brim = 24, curl = 5, fl
 }
 
 /** Visage large, dans l'ombre du chapeau. */
-function head(s: Sheet, skin: Material, hair: Material, eyes = '#fff2d8') {
+export function head(s: Sheet, skin: Material, hair: Material, eyes = '#fff2d8') {
   s.spans([[12, 28, 43], [20, 28, 43], [24, 30, 41]], skin, { shade: 3 })
   s.stamp(26, 15, ['kmm', 'kmd', 'kmd', '.kk'], keys(skin)).stamp(43, 15, ['mdk', 'mdk', 'ddk', 'kk.'], keys(skin)).rect(27, 13, 1, 3, tone(hair, 2)).rect(44, 13, 1, 3, tone(hair, 2))
   s.stamp(29, 15, ['dddddddddddddd', 'kkkkk....kkkkk', '.wwkd....dkww.', '..dd......dd..'], keys(skin, { w: eyes }))

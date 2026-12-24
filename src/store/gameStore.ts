@@ -34,6 +34,9 @@ import {
   type EventsState,
 } from '../core/engine/events'
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
+import { advanceContracts, dayNumber } from '../core/engine/contracts'
+import { deposit, isLineOpen, resolveLegend, withStation, type Currency } from '../core/engine/line'
+import { LINE, STATIONS } from '../content/line'
 import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, openChest, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
@@ -103,6 +106,11 @@ interface GameStore {
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
   /** Encaisse le butin de l'attaque du train. */
   resolveHeist: (bags: number) => { gain: Decimal; record: boolean }
+  /** Verse une part de la bourse à la gare en chantier (GDD §10.8). */
+  deposit: (stationId: string, currency: Currency, share: number) => void
+  resolveLegend: (stationId: string, outcome: DuelOutcome) => void
+  /** Ouvre la Ligne et paie le chantier en cours ; s'il est déjà payé, tout est remis à zéro. */
+  debugLine: () => void
   debugSpawnEvent: (id: EventId) => void
   debugGolden: () => void
   debugChests: (count: number) => void
@@ -208,7 +216,10 @@ function commit(game: GameState): GameState {
   ready = readyAllies(checked)
   const { state: escorted, joined } = checkCompanions(checked, Date.now())
   if (joined.length > 0) queueMicrotask(() => useUi.getState().pushCompanions(joined))
-  const { state, unlocked } = checkAchievements(escorted, Date.now())
+  const work = advanceContracts(escorted, dayNumber(Date.now()))
+  if (work.done.length > 0) queueMicrotask(() => useUi.getState().pushContracts(work.done))
+  if (work.chest) queueMicrotask(() => useUi.getState().pushChest())
+  const { state, unlocked } = checkAchievements(work.state, Date.now())
   if (unlocked.length > 0) queueMicrotask(() => useUi.getState().pushAchievements(unlocked))
   return state
 }
@@ -331,6 +342,27 @@ export const useGame = create<GameStore>((set, get) => ({
     return { gain, record }
   },
 
+  deposit: (stationId, currency, share) => {
+    set((s) => ({ game: commit(deposit(s.game, stationId, currency, share)) }))
+    get().save()
+  },
+
+  resolveLegend: (stationId, outcome) => {
+    set((s) => ({ game: commit(resolveLegend(s.game, stationId, outcome, Date.now())) }))
+    if (outcome.type === 'win') useUi.getState().pushChest()
+    get().save()
+  },
+
+  debugLine: () =>
+    set((s) => {
+      let game: GameState = { ...s.game, layer1: { ...s.game.layer1, townsFounded: Math.max(LINE.unlockTowns, s.game.layer1.townsFounded) } }
+      for (const { id, cost } of STATIONS) {
+        const paid = game.permanent.line[id].dollars.gte(cost.dollars)
+        game = withStation(game, id, paid ? { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 } : { ...cost })
+      }
+      return { game }
+    }),
+
   debugSpawnEvent: (id) => set((s) => ({ events: spawnEvent(s.events, id, rng) })),
   debugGolden: () => set((s) => ({ game: { ...s.game, run: { ...s.game.run, bandit: { ...s.game.run.bandit, golden: true } } } })),
   debugChests: (count) => set((s) => ({ game: addChests(s.game, count) })),
@@ -382,6 +414,7 @@ export const useGame = create<GameStore>((set, get) => ({
     if (next === before) return
     set({ game: commit(next), events: createEvents(rng) })
     useUi.getState().pushTown(next.layer1.townName)
+    if (isLineOpen(next) && !isLineOpen(before)) useUi.getState().pushLine()
     useUi.getState().pushChest()
     get().save()
   },

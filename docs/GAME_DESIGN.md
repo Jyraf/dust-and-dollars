@@ -650,6 +650,20 @@ Des bandits pillent un train : « Foncer ! » ou « Laisser filer ». Le train s
 - La diligence dorée passe du poids 30 à 20 : les autres événements gardent la même fréquence.
 - **Code** : `HEIST` dans `content/events.ts`, `heistStore.ts`, `HeistCast.tsx`, `HeistOverlay.tsx`, dessin dans `sprites/heist.ts`.
 
+### 9.11 Duel de légende : Le Sourd
+
+Gardien de la première gare (10.8). **Ni son ni texte au moment de tirer** : tout se lit sur ses mains.
+
+- Trois touches, sans se faire toucher. La Veste de niveau 4 ou plus encaisse une balle, comme en sauvetage.
+- Attente de 2,5 à 6,5 s, coupée de **fausses pistes** de 0,75 s : il touche son chapeau, ou lève son cornet acoustique. Toujours 0,45 s de calme avant le vrai geste. Tirer trop tôt = duel perdu.
+- Il tire 720 ms après avoir sorti son arme, 40 ms de moins à chaque touche reçue. Chaque défaite lui coûte 30 ms (maximum 900 ms).
+- Défaite : rien n'est perdu, revanche immédiate.
+- **Entrée en scène** (5 s, un clic ou Espace la passe) : bandes noires, silhouette qui remonte la rue derrière un virevoltant, gros plan sur le regard du Sourd et sur celui de Billy, qui se plissent l'un après l'autre, puis son nom claque avec un coup de feu. Pour une revanche, seulement le nom (1,5 s). Avec les animations réduites, le duel commence tout de suite.
+- **Regard de Billy** : un dessin par skin (`sprites/gazes.ts`), et en tenue normale le chapeau suit l'équipement. Un nouveau skin demande donc aussi son regard.
+- **Pendant le duel** : chaque touche fait trembler la rue et flasher l'écran. À la dernière, son chapeau s'envole, il vacille et s'écroule au ralenti, puis la fiche de victoire apparaît.
+- Équité : pas de battement de cœur ni de teinte à l'écran ; les quatre poses sont chargées d'avance ; la nuit ne l'assombrit pas.
+- **Code** : `LEGEND` dans `content/line.ts`, `duelStore.ts` (`startLegend`), `LegendIntro.tsx`, dessin dans `sprites/legends.ts`.
+
 ## 10. Prestige : « Fonder une nouvelle ville »
 
 ### 10.1 Lingots gagnés
@@ -762,7 +776,7 @@ Interface : nœuds en cercles reliés par des cordes, niveau affiché « 3/10 »
 
 ### 10.7 Proposition de 2ᵉ couche : « Devenir Gouverneur » (à ne pas implémenter maintenant)
 
-> Trois pistes de fin de jeu sont comparées dans [FIN_DE_JEU.md](FIN_DE_JEU.md) : le Gouverneur (détaillé ici), la Ligne du Pacifique et le Fort des Dalton. Choix du joueur attendu.
+> Trois pistes de fin de jeu sont comparées dans [FIN_DE_JEU.md](FIN_DE_JEU.md) : le Gouverneur (détaillé ici), la Ligne du Pacifique et le Fort des Dalton. **Choix du joueur : la Ligne du Pacifique (10.8).** Le Gouverneur reste une idée pour après.
 
 **Quand** : la simulation montre qu'après 10 villes environ (≈ 45 h de jeu actif, environ deux semaines en jeu occasionnel), chaque ville prend de plus en plus longtemps. C'est le moment d'offrir une nouvelle boucle.
 
@@ -793,6 +807,42 @@ Première Concession vers 5 000 lingots gagnés au total, soit vers la 10ᵉ vil
 **Alternative plus légère** : « La Ruée vers l'Ouest ». Pas de nouvelle monnaie : à chaque changement de région (Désert → Montagnes → Côte Pacifique), le décor, les noms des bâtiments et les bandits changent, avec un multiplicateur global permanent ×10. C'est plus simple à coder, mais cela offre moins de décisions au joueur.
 
 L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au moteur de la couche 1.
+
+### 10.8 La Ligne du Pacifique
+
+Une voie ferrée de six gares, **permanente** : fonder une ville n'y touche pas. Le chantier ouvre à la **10ᵉ ville fondée**.
+
+1. **Payer** : dollars et lingots, en autant de versements qu'on veut (10 %, 50 % ou tout). Un versement ne prend jamais plus que ce qui manque et n'est jamais perdu.
+2. **Se battre** : une fois le chantier payé, une légende bloque la voie, avec un duel à sa façon.
+3. **Ouvrir** : bonus de production permanent, décor, nouveauté et 3 malles.
+
+| Gare | Légende | Nouveauté | État |
+|---|---|---|---|
+| 1. Grand Canyon | Le Sourd (9.11) | contrats du jour (10.9) | **jouable** : 5 × 10^19 $ et 1 000 lingots, production ×2 |
+| 2. Grandes Plaines | La Fratrie | deux compagnons à la fois | prévue |
+| 3. Rocheuses | Trappeur blanc | 11ᵉ bâtiment, le Télégraphe | prévue |
+| 4. Lac salé | Le Mirage | 4ᵉ emplacement d'accessoire | prévue |
+| 5. Sierra | La Dynamiteuse | 12ᵉ bâtiment, la Fabrique de dynamite | prévue |
+| 6. Pacifique | Ton double | la fin, et un skin exclusif | prévue |
+
+- **Rythme simulé** (joueur type, 2 parties) : la gare 1 ouvre ≈ 3 h après la 10ᵉ ville. Les villes 11 à 13 durent ensuite ≈ 8 h, 5 h et 7 h, contre 9 h, 8 h et 13 h sans elle.
+- **Décor** : falaises rouges en gradins. Posé à l'ouverture, on peut revenir à celui de sa ville. La rue et la mine ne changent pas.
+- **Panneau « La Ligne »** : dans le menu (touche N), visible seulement une fois le chantier ouvert. Il brille tant qu'on n'a rien versé, et quand la légende attend.
+- **Code** : `content/line.ts`, `core/engine/line.ts`, `LinePanel.tsx` ; sauvegarde dans `permanent.line`. Debug : le bouton « Ligne » ouvre et paie le chantier, un second clic le remet à zéro.
+
+### 10.9 Contrats du jour
+
+Ouverts par la gare 1. **Trois petites missions par jour**, une par famille, les mêmes pour tout le monde. Elles changent à minuit, heure du joueur.
+
+| Famille | Contrats possibles |
+|---|---|
+| Action | 1 500 bandits · 250 coups critiques · 300 tirs du compagnon |
+| Ville | 200 bâtiments achetés · 45 minutes de jeu |
+| Chance | 6 événements · 5 virevoltants · 1 duel gagné |
+
+- Paie versée aussitôt : `max(10 min de production, 1 500 primes)`, sans les bonus temporaires. Les trois remplis donnent une malle.
+- Chaque contrat compte depuis la première partie du jour ; ce qui n'est pas fini à minuit est perdu, sans pénalité.
+- **Code** : `content/contracts.ts`, `core/engine/contracts.ts` ; sauvegarde dans `permanent.contracts`.
 
 ---
 
@@ -1061,7 +1111,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
 - **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
-- **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
+- **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (La Ligne une fois ouverte, Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
 - Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
 
@@ -1191,7 +1241,7 @@ sim/
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
 | B / E / A / C | onglets Bâtiments / Équipement / Alliés / Compagnons |
-| P / S / W / R / L / V / T / O | Prestige / Succès / Primes / Rivaux / Malles / Garde-robe / Stats / Options |
+| P / S / W / R / L / V / N / T / O | Prestige / Succès / Primes / Rivaux / Malles / Garde-robe / La Ligne / Stats / Options |
 | G | Lancer l'heure de gloire |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
@@ -1266,7 +1316,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | D7 | Cadence de clic | **Aucune limite** pour l'instant (jeu entre amis) | Validée (alternative retenue) |
 | D8 | Échelle longue | Info-bulle « = 10^12 » pour lever l'ambiguïté billion/billiard | Validée |
 | D9 | Duel | Gain = max(15 min de production, 2 000 primes), chef de 600 ms à 300 ms ; équilibrage laissé à la simulation | Validée (revue en v0.14) |
-| D10 | Fin de contenu | Après ≈ 15 villes, la progression ralentit : c'est l'emplacement de la 2ᵉ couche (proposition en 10.7) | Validée |
+| D10 | Fin de contenu | Après ≈ 15 villes, la progression ralentit : la Ligne du Pacifique prend le relais dès la 10ᵉ (10.8) | Validée (revue en v1.25) |
 | D11 | Monnaie de prestige | **Lingots d'or** (à la place des pesos) | Validée |
 | D12 | Alliés | **Otages** : jamais achetés, chaque niveau se gagne par un duel de sauvetage ; niveaux **permanents** ; enlèvements à des seuils fixes (6.3) | Validée (v0.4, remplace le déblocage par succès et l'achat en dollars du brief initial) |
 | D13 | Arbre de prestige | Nœuds à plusieurs niveaux (22 nœuds, 129 niveaux) | Validée |
@@ -1276,7 +1326,7 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 
 | # | Sujet | Proposition | À trancher |
 |---|---|---|---|
-| O1 | Fin de jeu | Trois pistes comparées dans FIN_DE_JEU.md : Gouverneur, Ligne du Pacifique, Fort des Dalton | Avant l'étape 9 (non implémentée d'ici là) |
+| O1 | Gares 2 à 6 | Contenu prévu en 10.8 ; prix et bonus à simuler une gare à la fois | Après les retours sur la gare 1 |
 
 ### 17.3 Journal
 
@@ -1334,3 +1384,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.22** : malles et douze accessoires (5.9), sur une idée des testeurs. Premier essai trop généreux (une malle pour 10 bandits en or : 17 % plus rapide) ; réglé à 1 sur 25, Gourde et Lanterne réduites. Simulation : 10 villes 4 à 9 % plus vite (type 26 → 24 h, actif 16,6 → 15,1 h, idle 42 → 41 h), collection presque complète à la 10ᵉ ville pour un joueur type. Première idée de l'Étoile (série qui ne redescend plus) écartée par le joueur. Planchers de C5, C6 et C12 abaissés : le tirage des malles fait varier la durée (21,6 à 25,4 h sur 8 parties, joueur type). Ouverture des malles mise en scène en plein écran, à la demande du joueur. Barre du bas réduite à Prestige, Malles et un menu déroulant. Sauvegardes v6. |
 | 2026-12-23 | **v1.23** : dix skins cosmétiques et la Garde-robe (9.9), demandés par le joueur ; le ronin pour l'un de ses amis. Texte des cartes verrouillées rendu lisible (Garde-robe et Malles). |
 | 2026-12-23 | **v1.24** : attaque du train (9.10), photo de profil dans Rivaux (9.8), et trois pistes de fin de jeu à choisir (FIN_DE_JEU.md). |
+| 2026-12-24 | **v1.25** : la Ligne du Pacifique, choisie par le joueur parmi les trois pistes. Gare 1, le Grand Canyon : chantier (10.8), duel contre Le Sourd et son entrée en scène (9.11), décor et contrats du jour (10.9). |

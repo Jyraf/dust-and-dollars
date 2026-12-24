@@ -109,6 +109,8 @@ export interface Settings {
   outlawName: string
   /** Skin choisi (GDD §9.9) ; vide = l'équipement du moment. */
   skin: string
+  /** Décor choisi : une gare ouverte (GDD §10.8) ; vide = celui de la ville. */
+  scenery: string
 }
 
 /** Styles de l'interface (GDD §14.1) : textures dans ui/looks, noms dans `options.styles`. */
@@ -153,6 +155,25 @@ export interface TrinketsState {
   slots: string[]
 }
 
+/** Une gare de la Ligne du Pacifique (GDD §10.8) : versements, défaites contre sa légende, date d'ouverture (0 = en chantier). */
+export interface StationState {
+  dollars: Decimal
+  ingots: Decimal
+  defeats: number
+  builtAt: number
+}
+
+/** Contrats du jour (GDD §10.9). */
+export interface ContractsState {
+  /** Jour des contrats affichés ; 0 = aucun. */
+  day: number
+  /** Compteurs au début du jour, et contrats remplis (1). */
+  base: Record<string, number>
+  done: Record<string, number>
+  /** Contrats remplis depuis toujours. */
+  total: number
+}
+
 export interface PermanentState {
   stats: {
     totalEarned: Decimal
@@ -190,6 +211,8 @@ export interface PermanentState {
   allies: Record<string, AllyState>
   companion: CompanionState
   trinkets: TrinketsState
+  line: Record<string, StationState>
+  contracts: ContractsState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
   bosses: Record<string, number>
   /** Succès obtenus : identifiant → date d'obtention (ms). */

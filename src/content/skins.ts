@@ -4,7 +4,7 @@ import { TRINKETS } from './trinkets'
 
 /**
  * Skins de Billy (GDD §9.9), purement cosmétiques. Débloqués par un exploit, calculé sur la partie : rien à sauvegarder.
- * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts) et ses textes (`skins.<id>`).
+ * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts), son regard (`LOOKS` dans sprites/gazes.ts) et ses textes (`skins.<id>`).
  */
 export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold'
 export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed'

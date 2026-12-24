@@ -189,6 +189,7 @@ export function DebugPanel() {
         <Button onClick={() => useDuel.getState().startBossDuel()}>{t('debug.duel')}</Button>
         <Button onClick={() => actions.debugGolden()}>{t('debug.golden')}</Button>
         <Button onClick={() => actions.debugChests(10)}>{t('debug.chests')}</Button>
+        <Button onClick={actions.debugLine}>{t('debug.line')}</Button>
         <Button onClick={() => useUi.getState().toggleAllSkins()}>{t('debug.skins')}</Button>
       </Row>
       <Row>

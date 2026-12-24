@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
 import type { Canvas } from '../../assets/sprites/canvas'
-import { H, MOODS, near, W } from '../../assets/street/scene'
+import { H, moodOf, near, W } from '../../assets/street/scene'
 import { PLACES } from '../../assets/street/buildings'
 import { figure, hostagePost, tiedFigure } from '../../assets/street/figures'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
+import { LEGEND } from '../../content/line'
 import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { visualTier } from '../../core/formulas/buildings'
@@ -54,13 +55,14 @@ const HITCH_PLACE = { x: 35, y: H - 50 }
 export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => void }) {
   const buildings = useGame((s) => s.game.run.buildings)
   const town = useGame((s) => s.game.layer1.townsFounded)
+  const scenery = useGame((s) => s.game.permanent.settings.scenery)
   const duel = useDuel((s) => s.duel)
   const heist = useHeist((s) => s.heist)
   const tiers = useMemo(() => Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(buildings[def.id] ?? 0)])), [buildings])
-  const { shown, pixels, works } = useStreet(tiers, town)
+  const { shown, pixels, works } = useStreet(tiers, town, scenery)
   const next = BUILDINGS.find((def) => !tiers[def.id])?.id
   const visible = shown?.tiers ?? {}
-  const mood = MOODS[(shown?.mood ?? town) % MOODS.length]
+  const mood = moodOf(shown ?? { mood: town, scenery })
 
   const night = useNight()
   const aimed = useTutorialTarget('bandit')
@@ -208,7 +210,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0" style={{ height: SKY, opacity: night }} />}
       {pixels && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
       <div
-        className="fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2"
+        className={`fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : duel?.target.kind === 'legend' && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
         style={{ '--px': PIXEL, '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
         {pixels && <StreetView pixels={pixels} railTier={visible.railroad ?? 0} night={night} />}
@@ -304,21 +306,35 @@ function Hostage({ id, free, struggling }: { id: string; free: boolean; struggli
   )
 }
 
+const LEGEND_POSES = ['', ...LEGEND.gestures.map((g) => `.${g}`), '.draw', '.bare']
+
 /** L'adversaire du duel, et l'otage près de lui. */
 function DuelCast({ duel }: { duel: NonNullable<ReturnType<typeof useDuel.getState>['duel']> }) {
   const { target, phase, outcome, round } = duel
   const won = outcome?.type === 'win'
   const rescue = target.kind === 'rescue'
+  // Une légende parle avec ses mains : la pose change, sans aucune animation qui trahirait le bon geste.
+  const legend = target.kind === 'legend'
+  const pose = !legend ? '' : won ? '.bare' : duel.gesture ? `.${duel.gesture}` : phase === 'draw' || (phase === 'round' && round === 'shot') || outcome?.type === 'lose' ? '.draw' : ''
   return (
     <>
       {/* Chefs et ravisseurs sont bien plus grands que les bandits ; le ravisseur laisse de la place à l'otage. */}
       <div className="absolute" style={at(rescue ? 284 : 274, H - 142, 72)}>
         <Shadow />
-        <div className={`relative ${won ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : 'fx-walk-in'}`}>
+        <div className={`relative ${won ? `fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1] ${legend ? 'fx-legend-fall' : ''}` : legend ? (phase === 'intro' && duel.intro === 'full' ? 'fx-legend-in' : '') : 'fx-walk-in'}`}>
           {/* Touché mais encore debout : il accuse le coup. */}
-          <div key={duel.hits} className={phase === 'round' && round === 'hit' ? 'fx-crit' : ''}><Sprite id={target.sprite} className="w-full" /></div>
+          <div key={duel.hits} className={phase === 'round' && round === 'hit' ? 'fx-crit' : ''}>
+            {/* Toutes les poses sont prêtes d'avance : fabriquer l'image au moment du geste volerait du temps au joueur. La nuit n'assombrit pas une légende, ses mains doivent se voir. */}
+            {legend ? (
+              <div className="relative" style={{ '--night': 0 } as CSSProperties}>
+                {LEGEND_POSES.map((p) => <div key={p} data-pose={p} className={`${p ? 'absolute inset-0' : ''} ${p === pose ? '' : 'opacity-0'}`}><Sprite id={target.sprite + p} className="w-full" /></div>)}
+              </div>
+            ) : <Sprite id={target.sprite} className="w-full" />}
+          </div>
         </div>
+        {legend && won && <div className="fx-legend-hat pointer-events-none absolute inset-x-0 top-0"><Sprite id={`${target.sprite}.hatOnly`} className="w-full" /></div>}
       </div>
+      {phase === 'intro' && duel.intro === 'full' && <div className="fx-cross absolute z-10" style={{ top: '80%', width: u(20), animationDuration: `${LEGEND.intro.lookMs + 400}ms` }}><Sprite id="fx.tumbleweed" className="fx-tumble w-full" /></div>}
       {rescue && <Hostage id={target.allyId} free={won} struggling={phase !== 'over'} />}
     </>
   )

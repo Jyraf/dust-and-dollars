@@ -135,6 +135,11 @@ const SOUNDS = {
   event: () => [1175, 1568, 1976].forEach((f, i) => note(f, { at: i * 0.09, dur: 0.4, gain: 0.07, type: 'sine' })),
   challenge: () => melody([[294, 0, 0.18], [277, 0.2, 0.18], [220, 0.4, 0.7]], 0.16, 'sawtooth'),
   heartbeat: () => { note(62, { dur: 0.16, gain: 0.3, to: 42, type: 'sine' }); note(58, { at: 0.2, dur: 0.18, gain: 0.22, to: 40, type: 'sine' }) },
+  /** Entrée en scène d'une légende : bottes à éperons, sifflement du face-à-face, cloche, puis son nom. */
+  spurs: () => { noise(420, { dur: 0.09, gain: 0.4, to: 90 }); [0.05, 0.1, 0.16].forEach((at) => note(3400 * vary(0.2), { at, dur: 0.1, gain: 0.03, type: 'square' })) },
+  standoff: () => { for (const [f, at, dur] of [[587, 0, 0.16], [698, 0.18, 0.16], [659, 0.36, 0.6]] as const) note(f, { at, dur, gain: 0.12, type: 'sine', attack: 0.03, wobble: 9 }); note(73, { dur: 0.9, gain: 0.12, attack: 0.1, type: 'sawtooth' }) },
+  toll: () => bell(196, 0.24, 0.9),
+  legend: () => { gunshot(0.23); [147, 220, 294].forEach((f) => note(f, { dur: 1.2, gain: 0.09, type: 'sawtooth' })); bell(147, 0.16, 1.3) },
   signal: () => bell(523, 0.26, 1.3),
   win: () => { gunshot(0.23); melody([[392, 0.35, 0.14], [523, 0.5, 0.14], [659, 0.65, 0.14], [784, 0.8, 0.6]], 0.14) },
   /** La Veste arrête la balle. */

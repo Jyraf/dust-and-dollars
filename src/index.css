@@ -399,6 +399,78 @@ body {
 }
 .fx-tap { animation: tap 120ms ease-out; }
 
+/* Duel de légende (GDD §9.11) : entrée en scène, touches et chute au ralenti */
+@keyframes legend-in {
+  0% { transform: translateY(-46%) scale(0.22); filter: brightness(0); }
+  70% { transform: translateY(-8%) scale(0.86); filter: brightness(0); }
+  100% { transform: none; filter: none; }
+}
+.fx-legend-in { animation: legend-in 1.7s steps(11) both; transform-origin: bottom; }
+@keyframes legend-cam {
+  0%, 32% { scale: 1; }
+  34%, 68% { scale: 1.12; }
+  70% { scale: 1.6; }
+  92% { scale: 1.45; }
+  100% { scale: 1; }
+}
+.fx-legend-cam { animation: legend-cam 5s ease-in-out both; transform-origin: 60% 72%; }
+@keyframes legend-slide {
+  from { transform: var(--from-move); }
+}
+.fx-legend-bar { --from-move: translateY(var(--from)); animation: legend-slide 350ms ease-out both; }
+.fx-legend-look { --from-move: translateX(var(--from)); animation: legend-slide 260ms cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes legend-looks {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+.fx-legend-looks { visibility: hidden; animation: legend-looks linear; }
+@keyframes legend-show {
+  from { opacity: 0; }
+  1%, to { opacity: 1; }
+}
+.fx-legend-squint { animation: legend-show 1ms linear both; }
+@keyframes legend-name {
+  0% { transform: scale(3.4); opacity: 0; }
+  60% { transform: scale(0.94); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.fx-legend-name { animation: legend-name 240ms ease-in both; }
+@keyframes legend-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+.fx-legend-flash { opacity: 0; animation: legend-flash 260ms ease-out; }
+@keyframes legend-quake-a {
+  20% { translate: calc(-50% - 7px) 4px; }
+  45% { translate: calc(-50% + 6px) -4px; }
+  70% { translate: calc(-50% - 3px) 2px; }
+}
+@keyframes legend-quake-b {
+  20% { translate: calc(-50% + 7px) -4px; }
+  45% { translate: calc(-50% - 6px) 4px; }
+  70% { translate: calc(-50% + 3px) -2px; }
+}
+.fx-legend-quake-0 { animation: legend-quake-a 300ms linear; }
+.fx-legend-quake-1 { animation: legend-quake-b 300ms linear; }
+@keyframes legend-fall {
+  0%, 30% { transform: rotate(0deg); }
+  40% { transform: rotate(-4deg); }
+  52% { transform: rotate(5deg); }
+  90% { transform: translateY(var(--fall-lift, 0%)) rotate(94deg); }
+  100% { transform: translateY(var(--fall-lift, 0%)) rotate(90deg); }
+}
+.fx-legend-fall { animation: legend-fall 1.5s ease-in forwards; }
+@keyframes legend-hat {
+  0% { transform: none; }
+  45% { transform: translate(-30%, -230%) rotate(-300deg); }
+  100% { transform: translate(-72%, 330%) rotate(-720deg); }
+}
+.fx-legend-hat { animation: legend-hat 1.7s cubic-bezier(0.3, 0.6, 0.6, 1) forwards; }
+.fx-legend-result { animation: pop-in 250ms ease-out 1.8s both, legend-hide 1.8s linear; }
+@keyframes legend-hide {
+  from, to { visibility: hidden; }
+}
+
 @keyframes glory {
   50% { opacity: 0.65; }
 }
@@ -450,6 +522,8 @@ body {
 
 /* Animations réduites : option du jeu ou réglage du système (voir useReducedMotion) */
 .reduce-motion {
+  [class*='fx-legend-'] { animation: none; }
+  .fx-legend-hat { display: none; }
   .fx-point, .fx-target, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }

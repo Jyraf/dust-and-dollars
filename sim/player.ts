@@ -20,6 +20,7 @@ import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipm
 import { tick } from '../src/core/engine/tick'
 import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
 import { checkKidnappings } from '../src/core/engine/allies'
+import { canFaceLegend, currentStation, deposit, isLineOpen, missing, resolveLegend } from '../src/core/engine/line'
 import { foundTown } from '../src/core/engine/prestige'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
@@ -60,6 +61,8 @@ export interface SimOptions {
   events?: number
   /** Graine du tirage des événements. */
   seed?: number
+  /** Construit la gare du Grand Canyon : lingots dès qu'il en a, dollars quand 20 min de revenu suffisent à finir. */
+  line?: boolean
   /** Joue par sessions de `playMs`, séparées par des absences de `awayMs`. Par défaut : jeu ouvert en continu. */
   session?: { playMs: number; awayMs: number }
   /** S'arrêter après ce nombre de villes fondées. Par défaut : 0, il reste dans la première ville. */
@@ -103,6 +106,8 @@ export interface SimResult {
   towns: TownResult[]
   /** Instantanés toutes les 10 minutes. */
   snapshots: { atMs: number; earned: Decimal; production: Decimal; clickIncome: Decimal }[]
+  /** Ouverture de la gare du Grand Canyon (ms) ; 0 = pas ouverte. */
+  stationMs: number
 }
 
 /** Série moyenne : il tire par rafales d'environ 3 tirs par seconde, et la laisse retomber entre deux. */
@@ -301,7 +306,7 @@ function options(state: GameState, cps: number): Option[] {
   return result
 }
 
-export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, towns: maxTowns = 0, trinkets = true }: SimOptions): SimResult {
+export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true }: SimOptions): SimResult {
   let state = createInitialState(0, createRng(42))
   let now = 0
   let lastPurchaseMs = 0
@@ -317,6 +322,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   let awayMs = 0
   let nextBreakMs = session?.playMs ?? Infinity
   let rescueCount = 0
+  let stationMs = 0
   const luck = createRng(seed + 100)
   /** Bandits en or abattus depuis la dernière malle, en moyenne. */
   let goldens = 0
@@ -343,6 +349,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       if (gain.gte(10) && gain.gte(state.layer1.ingotsEarned)) {
         const last = state
         state = checkCompanions(foundTown(state, now, rng), 1).state
+        if (line) state = deposit(state, 'canyon', 'ingots', 1)
         state = spendIngots(state, last, cps)
         if (achievements) state = checkAchievements(state, 0).state
         towns.push({
@@ -366,6 +373,13 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       if (cps >= GLORY_CPS && gloryReady({ ...state, run: { ...state.run, streak: BALANCE.streakShots } })) state = { ...startGlory({ ...state, run: { ...state.run, streak: BALANCE.streakShots } }) }
     }
     const currentIncome = income(state, cps)
+    if (line && isLineOpen(state) && currentStation(state)) {
+      if (state.run.dollars.add(currentIncome.mul(1_200)).gte(missing(state, 'canyon', 'dollars'))) state = deposit(state, 'canyon', 'dollars', 1)
+      if (canFaceLegend(state, 'canyon')) {
+        state = resolveLegend(state, 'canyon', { type: 'win', reactionMs: 500 }, now)
+        stationMs = now
+      }
+    }
     if (now >= nextSnapshot) {
       snapshots.push({
         atMs: now,
@@ -411,5 +425,5 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     now += step
   }
 
-  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots }
+  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationMs }
 }

@@ -4,6 +4,7 @@ import { BUILDINGS, type BuildingDef, type SpecialtyType } from '../../content/b
 import { COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
+import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
 import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectType } from '../../content/trinkets'
 import { isNightAt } from '../../content/daylight'
@@ -173,7 +174,14 @@ export function achievementMultiplier(state: GameState): number {
   return 1 + BALANCE.achievementProdBonus * Object.keys(state.permanent.achievements).length
 }
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × Gourde × Lanterne. */
+/** Gares ouvertes de la Ligne du Pacifique (GDD §10.8). */
+export function lineProductionMultiplier(state: GameState): number {
+  let result = 1
+  for (const { id, prodMult } of STATIONS) if (state.permanent.line[id]?.builtAt > 0) result *= prodMult
+  return result
+}
+
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Gourde × Lanterne. */
 export function productionMultiplier(state: GameState): number {
   return (
     multiplyEquipment(state, 'prodMult') *
@@ -183,6 +191,7 @@ export function productionMultiplier(state: GameState): number {
     multiplyNodes(state, 'prodMult') *
     streakMultiplier(state) *
     wallProductionMultiplier(state) *
+    lineProductionMultiplier(state) *
     (1 + trinketValue(state, 'production')) *
     lanternMultiplier(state)
   )

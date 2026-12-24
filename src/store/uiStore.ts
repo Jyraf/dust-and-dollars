@@ -2,12 +2,12 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'line' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -32,6 +32,9 @@ interface UiStore {
   /** Une malle de plus à ouvrir. */
   pushChest: () => void
   pushSkins: (ids: readonly string[]) => void
+  /** Le chantier de la Ligne du Pacifique vient d'ouvrir. */
+  pushLine: () => void
+  pushContracts: (ids: readonly string[]) => void
   /** Tous les skins essayables (debug), jusqu'au prochain chargement. */
   allSkins: boolean
   toggleAllSkins: () => void
@@ -70,6 +73,8 @@ export const useUi = create<UiStore>((set) => ({
   pushSpecialty: (id) => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'specialty' || x.refId !== id), 'specialty', [id]) })),
   pushChest: () => set((s) => ({ toasts: withToasts(s.toasts.filter((x) => x.kind !== 'chest'), 'chest', ['']) })),
   pushSkins: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'skin', ids.slice(0, 3)) })),
+  pushLine: () => set((s) => ({ toasts: withToasts(s.toasts, 'line', ['']) })),
+  pushContracts: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'contract', ids) })),
   allSkins: false,
   toggleAllSkins: () => set((s) => ({ allSkins: !s.allSkins })),
   timeShiftMs: 0,

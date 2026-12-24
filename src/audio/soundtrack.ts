@@ -1,3 +1,4 @@
+import { LEGEND } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
@@ -39,14 +40,25 @@ export function startSoundtrack(): () => void {
   })
 
   let heart: number | undefined
+  /** Bruitages de l'entrée en scène, coupés si on la passe. */
+  let cues: number[] = []
   const stopDuel = useDuel.subscribe(({ duel: now }, { duel: before }) => {
     if (now?.phase === before?.phase) return
     window.clearInterval(heart)
-    if (now?.phase === 'waiting') {
+    cues.forEach((id) => window.clearTimeout(id))
+    cues = []
+    if (now?.phase === 'intro') {
+      const { lookMs, squintMs, nameMs } = LEGEND.intro
+      const plan = now.intro === 'full' ? ([[0, 'spurs'], [600, 'spurs'], [1_200, 'spurs'], [lookMs, 'standoff'], [squintMs, 'toll'], [nameMs, 'legend']] as const) : ([[0, 'legend']] as const)
+      cues = plan.map(([ms, id]) => window.setTimeout(() => play(id), ms))
+    }
+    // Face au Sourd, silence complet jusqu'à la première balle : rien ne doit trahir le bon moment.
+    const silent = now?.target.kind === 'legend'
+    if (now?.phase === 'waiting' && !silent) {
       play('heartbeat')
       heart = window.setInterval(() => play('heartbeat'), 850)
     }
-    if (now?.phase === 'draw') play('signal')
+    if (now?.phase === 'draw' && !silent) play('signal')
     // Entre deux manches : la balle de Billy a porté, ou il vient d'en encaisser une.
     if (now?.phase === 'round') play(now.round === 'hit' ? 'crit' : 'ricochet')
     if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
@@ -66,7 +78,7 @@ export function startSoundtrack(): () => void {
     const seen = new Set(before.toasts.map((toast) => toast.id))
     for (const toast of now.toasts) {
       if (seen.has(toast.id)) continue
-      if (toast.kind === 'achievement') play('achievement')
+      if (toast.kind === 'achievement' || toast.kind === 'contract' || toast.kind === 'line') play('achievement')
       if (toast.kind === 'kidnapping' || toast.kind === 'ready') play('kidnapping')
       if (toast.kind === 'poster') play('poster')
     }
@@ -76,6 +88,7 @@ export function startSoundtrack(): () => void {
     window.removeEventListener('pointerdown', wake, true)
     window.removeEventListener('keydown', wake, true)
     window.clearInterval(heart)
+    cues.forEach((id) => window.clearTimeout(id))
     stopGame()
     stopDuel()
     stopHeist()

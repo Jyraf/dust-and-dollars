@@ -43,7 +43,7 @@ export function canRescue(state: GameState, allyId: string): boolean {
   return rescueReady(state, allyId) && rescueRetryMs(state, allyId) === 0
 }
 
-function countDuel(state: GameState, outcome: DuelOutcome): GameState {
+export function countDuel(state: GameState, outcome: DuelOutcome): GameState {
   const stats = { ...state.permanent.stats }
   if (outcome.type === 'win') {
     stats.duelsWon++

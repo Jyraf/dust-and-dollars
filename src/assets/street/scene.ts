@@ -24,7 +24,13 @@ export const MOODS: readonly Mood[] = [
   { sky: ['#6a5c9c', '#8a6cab', '#ac7fb2', '#cb94b2', '#e4abae', '#f4c4ae', '#fddcb8'], cloud: ['#fff0ec', '#ffd9d6', '#f2b8c0', '#b98ab0'], sand: '#d9a878', far: ['#b98aa0', '#8f6a90'], hill: ['#c27a6a', '#84505e'], light: [1.02, 0.95, 0.98], seed: 21 },
   { sky: ['#2f9aa8', '#46aab0', '#62bab8', '#84cac0', '#a8d8c8', '#cce4d0', '#eeeeda'], cloud: ['#ffffff', '#f4f6ea', '#dfe6d8', '#a9c2bc'], sand: '#e8d3a4', far: ['#e0a890', '#c07e74'], hill: ['#d86a4c', '#9a3f38'], light: [1.02, 1.02, 1.04], seed: 34 },
 ]
+/** Décors gagnés avec les gares (GDD §10.8). La rue et la mine restent, le lointain change. */
+export const SCENERIES: Record<string, Mood> = {
+  canyon: { sky: ['#2f7fb8', '#4794c4', '#66abcd', '#8dc3d2', '#b8d8cf', '#e2dfbd', '#f8d9a0'], cloud: ['#fffaf0', '#fdeed2', '#f6d2ae', '#dba890'], sand: '#d08a58', far: ['#d9a49a', '#b07f8c'], hill: ['#cf6238', '#8c3226'], light: [1.03, 0.98, 0.95], seed: 4 },
+}
+export const moodOf = ({ mood: n, scenery }: Pick<StreetSpec, 'mood' | 'scenery'>): Mood => SCENERIES[scenery ?? ''] ?? MOODS[n % MOODS.length]!
 let mood = MOODS[0]!
+let canyon = false
 let SKY = mood.sky.map(hex)
 
 /** Mesa : strates horizontales, face gauche au soleil, ravines. */
@@ -35,6 +41,26 @@ function mesa(x: number, y: number, top: number, light: string, dark: string, se
 }
 /** La montagne de la mine et du tunnel : flancs raides, puis un sommet bien au-dessus du viaduc. */
 const hillTop = (cx: number) => { const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
+/** Couches de roche du Grand Canyon, de haut en bas : les mêmes sur toutes les falaises. */
+const STRATA = ['#f0c8a0', '#dd9468', '#c9623e', '#e2a478', '#b84e34', '#d67c50', '#a63f2e', '#ca6a44', '#8f3428', '#b9563a'].map(hex)
+/** Trois rangs de falaises en gradins, du plus loin au plus proche : [hauteur au centre, sur les bords, brume, graine]. */
+const CLIFFS = [[102, 118, 0.55, 5], [80, 138, 0.2, 17], [18, 108, 0, 29]] as const
+function cliff(x: number, y: number): Rgb | null {
+  for (let i = CLIFFS.length - 1; i >= 0; i--) {
+    const [low, high, haze, s] = CLIFFS[i]!
+    // Hautes sur les bords du cadre, ouvertes au milieu ; le bord avance et recule en gradins.
+    const side = Math.min(1, Math.abs(x - W * 0.46) / (W * 0.5)), rough = smooth(x / 26, s) * 0.34 + smooth(x / 9, s + 2) * 0.1 - 0.2
+    const height = Math.round(((low + (high - low) * Math.max(0, Math.min(1, side ** 1.1 + rough * (0.5 + side)))) / 11)) * 11
+    const top = HORIZON - height - Math.round(smooth(x / 3, s + 4) * 1.4)
+    if (y < top) continue
+    const band = STRATA[Math.floor((y + smooth(x / 40, s) * 5 + i * 4) / 6) % STRATA.length]!
+    // Ravines étroites, décalées d'une strate à l'autre : sans quoi la roche ressemble à un plaid.
+    const shelf = Math.floor((y + i * 5) / 19), gully = smooth(x / 6 + shelf * 3.7, s + 1 + shelf), ledge = (y + i * 5) % 19
+    const lit = y - top < 2 ? 1.2 : ledge < 2 ? 1.14 : gully > 0.74 ? 0.74 : ledge > 16 ? 0.84 : gully < 0.2 ? 1.08 : 1
+    return lerp(mul(band, lit), hex('#c9b0c4'), haze)
+  }
+  return null
+}
 /** Couleur du lointain, et ce que c'est : la nuit, les étoiles ne brillent que dans le ciel. */
 type Far = 'sky' | 'cloud' | 'rock'
 function background(x: number, y: number): [Rgb, Far] {
@@ -46,8 +72,10 @@ function background(x: number, y: number): [Rgb, Far] {
   if (cloud > 0.49) kind = 'cloud'
   if (cloud > 0.49) c = hex(mood.cloud[under < 0.49 ? 3 : cloud > 0.6 ? 0 : cloud > 0.54 ? 1 : 2])
   const far = HORIZON - 14 - Math.round(smooth(x / 30, mood.seed) * 5) * 6
-  if (y >= far || y >= hillTop(cx)) kind = 'rock'
-  if (y >= far) c = mesa(x, y, far, mood.far[0], mood.far[1], mood.seed)
+  const wall = canyon ? cliff(x, y) : null
+  if (wall || y >= far || y >= hillTop(cx)) kind = 'rock'
+  if (wall) c = wall
+  else if (y >= far) c = mesa(x, y, far, mood.far[0], mood.far[1], mood.seed)
   const hill = hillTop(cx)
   if (y >= hill) c = mesa(x, y, hill, mood.hill[0], mood.hill[1], 7)
   return [c, kind]
@@ -78,7 +106,7 @@ function ground(q: V, foot: number): Rgb {
 }
 
 /** Ce qu'il faut pour dessiner la rue : le palier visuel de chaque bâtiment (0 = absent) et l'ambiance. */
-export interface StreetSpec { tiers: Record<string, number>; mood: number }
+export interface StreetSpec { tiers: Record<string, number>; mood: number; scenery?: string }
 /** Le ciel et les lointains d'un côté, le reste de l'autre : le train passe entre les deux. */
 export interface StreetPixels { back: Uint8ClampedArray<ArrayBuffer>; front: Uint8ClampedArray<ArrayBuffer>; nightBack: Uint8ClampedArray<ArrayBuffer>; nightFront: Uint8ClampedArray<ArrayBuffer> }
 /** Ligne du tablier du viaduc et fin de la voie (entrée du tunnel). */
@@ -123,7 +151,8 @@ function letter({ g, p, text }: Sign, put: (i: number, c: Rgb) => void) {
 interface End { x: number; y: number; h: number }
 
 export function drawStreet(spec: StreetSpec): StreetPixels {
-  mood = MOODS[spec.mood % MOODS.length]!
+  mood = moodOf(spec)
+  canyon = mood === SCENERIES.canyon
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
   const groups = [fence(), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]

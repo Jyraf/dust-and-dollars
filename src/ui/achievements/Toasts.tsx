@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { ACHIEVEMENTS_BY_ID } from '../../content/achievements'
+import { CONTRACTS_BY_ID } from '../../content/contracts'
+import { formatNumber } from '../../core/numbers/format'
 import { Sprite } from '../../assets/sprites'
 import { allyLevel, specialtyLevel } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
@@ -61,7 +63,9 @@ function ToastItem({ toast }: { toast: Toast }) {
   const companion = toast.kind === 'companion'
   const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
   const specialty = toast.kind === 'specialty' && toast.refId ? specialtyInfo(toast.refId) : undefined
-  const label = skin ? t(`skins.${toast.refId}.name`) : chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const line = toast.kind === 'line'
+  const contract = toast.kind === 'contract'
+  const label = line ? t('line.toast') : contract ? t(`contracts.list.${toast.refId}`, { count: CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0, goal: formatNumber(CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0) }) : skin ? t(`skins.${toast.refId}.name`) : chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
@@ -69,7 +73,9 @@ function ToastItem({ toast }: { toast: Toast }) {
         dismiss(toast.id)
         const ui = useUi.getState()
         if (town || synced) return
-        if (skin) {
+        if (line || contract) {
+          if (ui.panel !== 'line') ui.togglePanel('line')
+        } else if (skin) {
           if (ui.panel !== 'wardrobe') ui.togglePanel('wardrobe')
         } else if (chest) {
           if (ui.panel !== 'chests') ui.togglePanel('chests')
@@ -97,7 +103,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {line ? t('line.title') : contract ? t('contracts.toast') : skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

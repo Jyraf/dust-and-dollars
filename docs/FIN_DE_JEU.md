@@ -1,6 +1,6 @@
 # Fin de jeu : trois pistes pour l'après-prestige
 
-> Document de choix. Rien n'est codé. La piste retenue sera détaillée dans le GDD (§10.7), puis simulée avant d'être développée.
+> **Choix du joueur (2026-12-24) : la piste B, la Ligne du Pacifique.** La gare 1 est codée ; la suite est décrite dans le GDD (§10.8). Les deux autres pistes restent ici pour mémoire.
 
 ## Le problème, en chiffres
 
