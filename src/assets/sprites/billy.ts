@@ -132,12 +132,12 @@ const CREASES: Bump[] = [[15, 45.4, 3.4, 3, 1], [23, 45.4, 3.6, 3, 1], [16, 50, 
 const FOOT: Point[] = [[10.2, 71], [15.6, 71], [16, 73.6], [19, 75.4], [20, 77.4], [19, 78], [10, 78], [9.4, 75]]
 
 /** `costume` remplace toute la tenue ; seule l'arme suit encore l'équipement. */
-export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume?: CostumeId): Canvas {
+export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume?: CostumeId, spin = 0): Canvas {
   const worn: Costume | undefined = costume && COSTUMES[costume]
   const at = (layer: BillyLayer) => levels[layer] ?? 0
   const hat = HATS[at('hat')], scarf = SCARVES[at('scarf')], vest: Vest = worn ? { kind: 'none', cloth: worn.sleeve, sleeve: worn.sleeve, cuff: worn.cuff } : VESTS[at('vest')] ?? VESTS[0]!, belt = BELTS[at('belt')], pants = PANTS[at('pants')] ?? 'rags', boots = BOOTS[at('boots')], gun = GUNS[at('revolver')] ?? GUNS[0]!
   const hip = gun.kind === 'sawed', armed = hip || gun.kind === 'rifle', long = vest.kind === 'coat', open = vest.kind === 'none' || vest.kind === 'vest'
-  const s = new Sheet(hip ? 53 : armed ? 62 : BILLY_WIDTH, 80)
+  const s = new Sheet(hip ? 53 : armed ? 62 : spin ? BILLY_WIDTH + 8 : BILLY_WIDTH, 80)
   const skin = rampOf(worn?.skin ?? 'skin'), sleeve: Coat = worn?.weave ?? woven(vest.sleeve), front: Coat = worn?.weave ?? rampOf(vest.sleeve)
   const cuff = (p: Point[]) => { if (vest.cuff) sculpt(s, [[p, 2]], rampOf(vest.cuff)) }
 
@@ -160,7 +160,14 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
     sculpt(s, [[[[25, 22.6], [33, 23.4], [39, 19.4], [41.4, 22], [35, 27.6], [26, 28.6]], 3]], sleeve, { darker: 1, bumps: [[33, 25, 1, 3, -1.2]] })
     cuff([[36.4, 21], [39, 19.4], [41.4, 22.2], [38.6, 24.6]])
   } else {
-    s.stamp(32, 8, GUN_UP[gun.kind as 'small' | 'colt'], keys(gun.metal, { g: tone(gun.grip) }))
+    const art = GUN_UP[gun.kind as 'small' | 'colt'], ink = keys(gun.metal, { g: tone(gun.grip) })
+    // Il fait tourner son revolver autour du doigt, un quart de tour à la fois
+    if (spin) art.forEach((row, j) => [...row].forEach((ch, i) => {
+      let [x, y] = [32 + i - 36, 8 + j - 17]
+      for (let n = 0; n < spin; n++) [x, y] = [-y, x]
+      if (ink[ch]) s.px(36 + x, 17 + y, ink[ch])
+    }))
+    else s.stamp(32, 8, art, ink)
     sculpt(s, [[[[33.2, 24], [33, 20], [34.6, 18], [37, 18.4], [37.4, 21], [36.6, 24.4]], 2.4]], skin)
     s.px(35, 19, skin[4]).px(36, 20, skin[4]).px(35, 21, skin[3])
     // La crosse dépasse du poing

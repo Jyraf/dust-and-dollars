@@ -14,6 +14,11 @@ export function near(id: string, x: number, z: number, y = 0): [number, number] 
   const [ox, oz, yaw] = PLACES[id]!, [c, s] = [Math.cos(yaw), Math.sin(yaw)]
   return project(ox + x * c - z * s, y, oz + x * s + z * c)
 }
+/** Un point du repère d'un bâtiment, au sol de la rue : décalage et distance. */
+export function onGround(id: string, x: number, z: number): readonly [x: number, z: number] {
+  const [ox, oz, yaw] = PLACES[id]!, [c, s] = [Math.cos(yaw), Math.sin(yaw)]
+  return [ox + x * c - z * s, oz + x * s + z * c]
+}
 const smooth = (x: number, s: number) => { const i = Math.floor(x), t = x - i; return hash(i, s) + (hash(i + 1, s) - hash(i, s)) * t * t * (3 - 2 * t) }
 const blob = (x: number, y: number, s: number) => { const j = Math.floor(y), t = y - j, k = t * t * (3 - 2 * t); return smooth(x, s + j * 7) * (1 - k) + smooth(x, s + j * 7 + 7) * k }
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]

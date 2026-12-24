@@ -107,9 +107,10 @@ function reshape(from: Canvas, { wide, tall }: Build): Canvas {
   return to
 }
 
-/** Un bandit précis, d'après son type et son nom (indices du prénom et du surnom). */
-export function banditFor(id: string, first: number, nick: number): Canvas {
+/** Un bandit précis, d'après son type et son nom (indices du prénom et du surnom) ; `bare` : son chapeau s'est envolé. */
+export function banditFor(id: string, first: number, nick: number, bare = false): Canvas {
   const { art, build } = variant(id, first, nick)
+  if (bare) art.hat = { ...art.hat, kind: 'none', feather: false }
   return reshape(draw(art), build)
 }
 

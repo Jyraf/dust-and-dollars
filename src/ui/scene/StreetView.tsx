@@ -3,6 +3,8 @@ import { play } from '../../audio/sound'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
 import { H, RAILS, W, type StreetPixels } from '../../assets/street/scene'
 import { trainCanvas } from '../../assets/street/train'
+import { BEASTS, beastStrip } from '../../assets/street/walkers'
+import { Strip } from './Poses'
 import { at, u } from './stage'
 
 /** Agrandissement entier avant affichage : les pixels restent nets à toutes les tailles. */
@@ -53,6 +55,10 @@ export function StreetView({ pixels, railTier, night }: { pixels: StreetPixels; 
           </div>
         </div>
       )}
+      {/* Un vol d'oiseaux passe derrière les toits ; la nuit, des chauves-souris */}
+      <div aria-hidden className="fx-fly pointer-events-none absolute left-0" style={{ top: u(30) }}>
+        {[[0, 0, 13], [-17, -7, 11], [-20, 7, 12], [-37, 1, 9]].map(([x, y, w], i) => <Strip key={i} canvas={beastStrip('bird')} frames={BEASTS.bird.frames} ms={BEASTS.bird.ms + i * 40} className="absolute" style={{ left: u(x!), top: u(y!), width: u(w!) }} />)}
+      </div>
       <Layer data={pixels.front} />
       <Layer data={pixels.nightFront} opacity={night} />
       {/* Lumière rasante de l'aube et du crépuscule */}

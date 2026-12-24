@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useLayoutEffect, useRef } from 'react'
 import type { Canvas } from './canvas'
 
 interface PixelSpriteProps {
@@ -6,6 +6,9 @@ interface PixelSpriteProps {
   className?: string
   title?: string
 }
+
+/** Agrandissement entier d'avance : voir `imageUrl`. */
+const zoomOf = ({ width, height }: Canvas) => Math.max(4, Math.min(12, Math.floor(512 / Math.max(width, height))))
 
 const cache = new WeakMap<Canvas, string>()
 
@@ -17,7 +20,7 @@ function imageUrl(canvas: Canvas): string {
   const known = cache.get(canvas)
   if (known) return known
   const { width, height } = canvas
-  const zoom = Math.max(4, Math.min(12, Math.floor(512 / Math.max(width, height))))
+  const zoom = zoomOf(canvas)
   const el = document.createElement('canvas')
   el.width = width * zoom
   el.height = height * zoom
@@ -51,4 +54,36 @@ export const PixelSprite = memo(function PixelSprite({ canvas, className, title 
       className={`block h-auto select-none object-contain ${className ?? ''}`}
     />
   )
+})
+
+/** Un seul petit tampon, partagé : il ne sert que le temps d'une copie. */
+let buffer: HTMLCanvasElement | null = null
+
+/**
+ * Le même dessin sans passer par une image PNG, dont la fabrication prend une quinzaine de millisecondes :
+ * pour ce qui change sans cesse (bandits, poses de Billy).
+ */
+export const PixelCanvas = memo(function PixelCanvas({ canvas, className }: PixelSpriteProps) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { width, height } = canvas, zoom = zoomOf(canvas)
+  useLayoutEffect(() => {
+    const ctx = ref.current?.getContext('2d')
+    buffer ??= document.createElement('canvas')
+    buffer.width = width
+    buffer.height = height
+    const small = buffer.getContext('2d', { willReadFrequently: true })
+    if (!ctx || !small) return
+    const image = small.createImageData(width, height), pixels = new Uint32Array(image.data.buffer)
+    canvas.cells.forEach((color, i) => {
+      if (!color) return
+      const n = parseInt(color.slice(1), 16)
+      // Octets rangés à l'envers : alpha, bleu, vert, rouge
+      pixels[i] = (0xff000000 | ((n & 0xff) << 16) | (n & 0xff00) | (n >> 16)) >>> 0
+    })
+    small.putImageData(image, 0, 0)
+    ctx.imageSmoothingEnabled = false
+    ctx.clearRect(0, 0, width * zoom, height * zoom)
+    ctx.drawImage(buffer, 0, 0, width * zoom, height * zoom)
+  }, [canvas, width, height, zoom])
+  return <canvas ref={ref} width={width * zoom} height={height * zoom} aria-hidden className={`pixel-canvas block h-auto select-none ${className ?? ''}`} />
 })

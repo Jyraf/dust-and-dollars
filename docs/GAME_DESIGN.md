@@ -1190,7 +1190,9 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Le cheval** (`HitchedHorse`, `hitchCanvas`) : une barre en bois avec un abreuvoir (cerclé d'or au niveau 5) occupe le bord gauche de la rue, à la place de la clôture ; elle est vide au départ, puis la monture y est attachée dès l'achat. Toutes les 2 à 5 s, elle boit (une fois sur trois), balance la queue ou tourne une oreille. Elle regarde vers l'extérieur, pour laisser le centre au duel. Immobile si les animations sont réduites.
 - **Téléphone** : presque toute la rue tient dans la largeur (450 pixels de scène sur 520) ; les deux cartes se posent dans le ciel, au-dessus de la ville.
 - **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
-- **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils flânent au pied des façades et ne sont pas cliquables.
+- **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils attendent devant chez eux : ils respirent, regardent ailleurs, saluent. Ils ne sont pas cliquables.
+- **Vie de la rue** (`TownLife`, purement décorative) : jusqu'à sept passants, d'autant plus nombreux qu'il y a de bâtiments, marchent d'une porte à l'autre (`walks.ts`) et grandissent en approchant. Neuf silhouettes : cow-boy, dame à l'ombrelle, cliente, gentleman, mineur, porteur, guitariste, deux enfants qui courent. Un trajet sur deux environ, ils s'arrêtent pour saluer ou penser à quelque chose (bulle). La nuit, un tiers seulement reste dehors, avec une lueur de lanterne. Un chien dès deux bâtiments, trois poules devant le ranch (le jour). Au premier coup de feu après 8 s de calme, tout le monde sursaute. La rue se vide face à une légende ; passants et animaux sont absents du siège.
+- **Vent et musique** : drapeaux qui claquent, fumée aux cheminées du relais et du ranch (à partir de 50), notes devant le saloon (trois fois plus la nuit), vol d'oiseaux derrière les toits.
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
 - **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (La Ligne une fois ouverte, Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
@@ -1204,17 +1206,21 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 | Nombre qui s'envole | « +1 250 $ » monte de 40 px et s'estompe en 1 s ; doré et plus gros en cas de critique |
 | Coup normal | le bandit recule de 2 px, flash rouge 80 ms |
 | Critique | flash blanc, tremblement 150 ms, texte « CRITIQUE ! » |
-| Tir | recul de Billy et flamme au bout du canon |
-| Bandit abattu | s'envole en tournoyant (0,6 s), le suivant arrive par la droite |
+| Billy | respire, cligne des yeux ; quand on ne tire plus, il tourne la tête ou fait tournoyer son revolver (niveaux 0 à 2, jamais en duel) |
+| Tir | recul de Billy, flamme et fumée au bout du canon, douille éjectée |
+| Bandit debout | respire, cligne des yeux, braque Billy, tripote son butin ; le bandit en or scintille |
+| Bandit abattu | quatre chutes au hasard (0,6 s) : en tournoyant, à la renverse, projeté au loin, en toupie ; son chapeau vole à part si le tir précédent date de plus de 0,45 s |
+| Bandit suivant | arrive en courant, d'un saut ou d'un bond (0,2 s) ; on peut l'abattre dès la première image |
 | Achat d'un bâtiment | l'étiquette du nombre rebondit |
 | Travaux | seulement quand le bâtiment change d'allure : au premier exemplaire, puis à 25, 50, 100, 200, 300, 400 et 500 : échafaudage, bâche, coups de marteau et poussière pendant que la rue est redessinée (au moins 1,6 s), puis le bâtiment apparaît dans un nuage de poussière. On peut continuer à tirer |
-| Décor | le train arrive, s'arrête puis file dans le tunnel ; les habitants flânent |
+| Décor | le train arrive, s'arrête puis file dans le tunnel ; les passants vivent leur vie (14.3) |
 | Duel | le perdant bascule |
 | Tumbleweed | roule, rebondit, rotation continue ; nuage de poussière quand on l'attrape |
 | Production | petits « +X $ » discrets au-dessus des bâtiments, toutes les 5 s : le montant gagné pendant ces 5 s (désactivable) |
 
 - Animations en CSS (transform/opacity) ou via une petite couche de particules hors de l'état de jeu. Au plus 60 particules simultanées.
-- Option « Réduire les animations » (et respect de `prefers-reduced-motion`) : ni billets, ni gains flottants, ni tremblements, ni flammes, ni fumée, décor immobile ; les textes de combat s'estompent sur place et la diligence dorée reste immobile, donc toujours cliquable.
+- Les poses de Billy et des bandits sont calculées à partir du dessin fini (`sprites/puppet.ts`) : un nouveau skin ou un nouveau bandit est animé sans rien redessiner. Elles sont préparées une par une, et affichées sans passer par une image PNG (`PixelCanvas`), dont la fabrication prenait une quinzaine de millisecondes à chaque nouveau bandit.
+- Option « Réduire les animations » (et respect de `prefers-reduced-motion`) : ni billets, ni gains flottants, ni tremblements, ni flammes, ni fumée, décor immobile, ni passants ni animaux ; les textes de combat s'estompent sur place et la diligence dorée reste immobile, donc toujours cliquable.
 
 ### 14.5 Options
 
@@ -1470,3 +1476,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.27** : combat en coop toutes les heures (9.12), deux skins à médailles (9.9). Le serveur gagne une route et deux tables (15.10). |
 | 2026-12-24 | **v1.28** : gares 2 et 3 de la Ligne (10.8). La Fratrie et le Trappeur blanc (9.11), deux compagnons à la fois (6.7), le Télégraphe (4.1), deux décors. Premiers prix trop hauts (la gare 2 arrivait 38 h après la première) ; Télégraphe affaibli après simulation (production ÷3, +1 % au lieu de +2 %). Debug : trois boutons pour la Ligne. |
 | 2026-12-24 | **v1.29** : le combat en coop devient un long siège en quatre étapes, d'une demi-heure, au repaire des bandits, à reprendre quand on veut et à relancer aussitôt (9.12). Le serveur change de route et gagne trois tables (15.10). |
+| 2026-12-24 | **v1.30** : grande passe sur les animations. Billy et les bandits vivent, quatre chutes et trois arrivées (14.4) ; passants, chien, poules, drapeaux, fumée et musique dans la rue (14.3). |

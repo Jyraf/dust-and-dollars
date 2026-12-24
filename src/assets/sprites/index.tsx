@@ -1,7 +1,7 @@
 import { ALLY_ART, allyCanvas } from './allies'
 import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
-import { BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
+import { BILLY_HEIGHT, BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
 import { BOSS_ART, BOSS_CAST, BOSS_GAZES } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
@@ -17,7 +17,8 @@ import { TRAPPER_ART } from './legendTrapper'
 import { RAID_ART } from './raid'
 import { PixelSprite } from './PixelSprite'
 import type { SkinId } from '../../content/skins'
-import { keys, Sheet } from './sheet'
+import { blink, breathe, difference, kick, lift, nod } from './puppet'
+import { keys, Sheet, tone } from './sheet'
 import { TRINKET_ART } from './trinkets'
 
 /**
@@ -76,6 +77,33 @@ export function Sprite({ id, className, title }: { id: string; className?: strin
 }
 
 /** Dusty Billy avec son équipement du moment. */
+export const BILLY_POSES = ['dip', 'blink', 'look', 'kick', 'settle'] as const
+/** Il fait tourner son arme : seulement avec un revolver. */
+export const BILLY_SPINS = ['spin1', 'spin2', 'spin3'] as const
+export type BillyPose = '' | (typeof BILLY_POSES)[number] | (typeof BILLY_SPINS)[number]
+
+/** Une pose de Billy (GDD §14.4), quelle que soit sa tenue. */
+export function getBillyPose(levels: Record<BillyLayer, number>, skin: SkinId | '', pose: BillyPose): Canvas {
+  const rest = getBilly(levels, skin)
+  if (!pose) return rest
+  const costume = skin && skin !== 'gold' ? skin : undefined
+  const id = `pose:${pose}:${skin}:${costume ? levels.revolver : BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
+  let canvas = drawn.get(id)
+  if (canvas) return canvas
+  const rise = rest.height - BILLY_HEIGHT, waist = 42 + rise
+  if (pose === 'dip') canvas = breathe(rest, waist)
+  else if (pose === 'blink') canvas = blink(rest, tone('white', 0), rise + 8, rise + 14, 21, 28)
+  else if (pose === 'look') canvas = nod(rest, 18 + rise, -1)
+  else if (pose === 'kick') canvas = kick(rest, waist, 3, 33)
+  else if (pose === 'settle') canvas = kick(rest, waist, 1, 33)
+  else {
+    canvas = billyCanvas(levels, costume, Number(pose.slice(4)))
+    if (skin === 'gold') canvas = gild(canvas)
+  }
+  drawn.set(id, canvas)
+  return canvas
+}
+
 export function getBilly(levels: Record<BillyLayer, number>, skin: SkinId | '' = ''): Canvas {
   const costume = skin && skin !== 'gold' ? skin : undefined
   // Un costume cache tout l'équipement, sauf l'arme
@@ -131,14 +159,24 @@ function gild(canvas: Canvas): Canvas {
 
 /** Derniers bandits croisés : il y en a des centaines, on n'en garde que quelques-uns. */
 const recent = new Map<string, Canvas>()
-export function getBandit(type: string, first: number, nick: number, golden = false): Canvas {
-  const key = `${type}:${first}:${nick}${golden ? ':or' : ''}`
+export const BANDIT_POSES = ['dip', 'blink', 'aim', 'fidget'] as const
+/** `bare` : sans son chapeau ; `hat` : son chapeau tout seul. */
+export type BanditPose = '' | (typeof BANDIT_POSES)[number] | 'bare' | 'hat'
+export function getBandit(type: string, first: number, nick: number, golden = false, pose: BanditPose = ''): Canvas {
+  const key = `${type}:${first}:${nick}${golden ? ':or' : ''}:${pose}`
   let canvas = recent.get(key)
   if (!canvas) {
-    canvas = banditFor(type, first, nick)
-    if (golden) canvas = gild(canvas)
+    const rest = pose && pose !== 'bare' ? getBandit(type, first, nick, golden) : null
+    if (!rest) {
+      canvas = banditFor(type, first, nick, pose === 'bare')
+      if (golden) canvas = gild(canvas)
+    } else if (pose === 'dip') canvas = breathe(rest, 36)
+    else if (pose === 'blink') canvas = blink(rest, '#fff6e0', 9, 13)
+    else if (pose === 'aim') canvas = kick(rest, 36, 2, 12, -1)
+    else if (pose === 'fidget') canvas = lift(rest, rest.width - 16, 21, 56)
+    else canvas = difference(rest, getBandit(type, first, nick, golden, 'bare'), 14)
     recent.set(key, canvas)
-    if (recent.size > 40) recent.delete(recent.keys().next().value!)
+    if (recent.size > 160) recent.delete(recent.keys().next().value!)
   }
   return canvas
 }

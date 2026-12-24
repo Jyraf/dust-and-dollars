@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
-import type { Canvas } from '../../assets/sprites/canvas'
 import { H, HIDEOUT, moodOf, near, W } from '../../assets/street/scene'
 import { PLACES } from '../../assets/street/buildings'
 import { figure, hostagePost, tiedFigure } from '../../assets/street/figures'
@@ -24,6 +23,7 @@ import { useGame } from '../../store/gameStore'
 import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
 import { HITCH } from '../../assets/sprites/horse'
+import { Bandit, Fallen, fallOf, HAT_READY_MS, type BanditLook, type Fall } from './Bandit'
 import { Billy } from './Billy'
 import { HitchedHorse } from './HitchedHorse'
 import { BuffBar } from './BuffBar'
@@ -37,6 +37,7 @@ import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
 import { at, COACH_LANE, standing, u } from './stage'
 import { duskTint, StreetView } from './StreetView'
+import { TownAir, TownLife } from './TownLife'
 import { Townsfolk } from './Townsfolk'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { useHideout, useStreet } from './useStreet'
@@ -49,6 +50,9 @@ import { Built, WorkSite } from './WorkSite'
 const PIXEL = `max(100cqw / ${W}, min(100cqh / ${H}, 100cqw / var(--visible)))`
 /** Hauteur du ciel ajouté : jusqu'au haut de la rue, même quand elle occupe moins de la moitié de l'écran. */
 const SKY = `max(50%, 100% - ${H} * ${PIXEL} + 2px)`
+
+/** Rue vide : toujours le même objet, pour ne rien redessiner à chaque tir. */
+const NOTHING: Record<string, number> = {}
 
 /** Poste d'attache du cheval, sur le bord gauche de la rue : coin gauche et pieds. */
 const HITCH_PLACE = { x: 35, y: H - 50 }
@@ -70,7 +74,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const hideout = useHideout(siege)
   const pixels = raid ? hideout : street
   const next = useGame((s) => BUILDINGS.find((def) => !tiers[def.id] && isForSale(s.game, def))?.id)
-  const visible = shown?.tiers ?? {}
+  const visible = shown?.tiers ?? NOTHING
   const mood = moodOf(raid ? HIDEOUT : shown ?? { mood: town, scenery })
 
   const night = useNight()
@@ -86,10 +90,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const nick = useGame((s) => s.game.run.bandit.nicknameIndex)
   const golden = useGame((s) => s.game.run.bandit.golden)
   const bandit = getBandit(type, first, nick, golden)
+  const look = useMemo<BanditLook>(() => ({ type, first, nick, golden }), [type, first, nick, golden])
   const [hitKey, setHitKey] = useState(0)
   const [steps, setSteps] = useState(0)
   /** Les derniers bandits abattus, qui s'envolent pendant que le suivant est déjà là. */
-  const [fallen, setFallen] = useState<readonly { key: number; canvas: Canvas }[]>([])
+  const [fallen, setFallen] = useState<readonly Fall[]>([])
+  const lastFall = useRef(-Infinity)
+  const [startled, setStartled] = useState(0)
   const falls = useRef(0)
   const lastCry = useRef(-Infinity)
 
@@ -125,16 +132,20 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       // Un bandit tombe à chaque tir : peu de billets, sauf sur un critique (GDD §14.4).
       const size = Math.floor(result.bounty.max(1).log10())
       dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
-      const fall = { key: falls.current++, canvas: bandit }
+      const now = performance.now()
+      const fall = fallOf(falls.current++, look, now - lastFall.current > HAT_READY_MS, !!result.blast)
+      // Le premier coup de feu après un moment de calme fait sursauter la rue
+      if (now - lastFall.current > 8_000) setStartled((n) => n + 1)
+      lastFall.current = now
       setFallen((list) => [...list.slice(-2), fall])
     },
-    [shoot, floatText, dropBills, puff, bandit],
+    [shoot, floatText, dropBills, puff, look],
   )
   // Le compagnon a touché : le bandit tombe (et ses voisins avec, sous les sabots du buffle).
   const shot = useGame((s) => s.companionShot)
   const find = useGame((s) => s.companionFind)
   const haul = useRef({ gain: new Decimal(0), crit: false, at: 0 })
-  const facing = useRef(bandit)
+  const facing = useRef(look)
   const seen = useRef({ shot: shot?.key, find: find?.key })
   /** Milieu du bandit, ou coin du compagnon, dans la scène. */
   const spot = (el: Element | null, down: number) => {
@@ -149,7 +160,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     const crowd = shot.crowd ? 3 : 1
     // Le bandit en or reste debout : il est pour Billy.
     if (useGame.getState().game.run.bandit.golden) return
-    const victims = Array.from({ length: crowd }, () => ({ key: falls.current++, canvas: facing.current }))
+    const victims = Array.from({ length: crowd }, () => fallOf(falls.current++, facing.current, false))
     setFallen((list) => [...list, ...victims].slice(-3))
     setSteps((k) => k + 1)
     // Il peut tirer plusieurs fois par seconde : ses gains sont affichés groupés.
@@ -174,8 +185,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     dropBills(x, place.y, 4)
   }, [find])
   useEffect(() => {
-    facing.current = bandit
-  }, [bandit])
+    facing.current = look
+  }, [look])
 
   useEffect(() => {
     if (golden) play('event')
@@ -224,8 +235,9 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       >
         {pixels && <StreetView pixels={pixels} railTier={raid ? 0 : visible.railroad ?? 0} night={night} />}
         {!raid && <Labels tiers={visible} />}
+        {!raid && <TownAir tiers={visible} dark={night > 0.5} />}
         {/* Face à une légende, les passants courent se cacher. */}
-        {!raid && <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>}
+        {!raid && <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /><TownLife tiers={visible} dark={night > 0.5} town={town} startled={startled} /></div>}
         {/* La diligence dorée roule ici : devant les bâtiments, derrière Billy et le bandit (EventsLayer). */}
         <div id={COACH_LANE} />
         {!raid && works.map((id) => <WorkSite key={id} id={id} />)}
@@ -252,15 +264,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
               className="group relative block w-full cursor-crosshair outline-none"
               aria-label={t('bandit.hint')}
             >
-              {fallen.map(({ key, canvas }) => (
-                <div key={key} className="fx-ko pointer-events-none absolute bottom-0 left-1/2" style={{ width: u(canvas.width), marginLeft: u(-canvas.width / 2) }} onAnimationEnd={() => setFallen((list) => list.filter((f) => f.key !== key))} aria-hidden>
-                  <PixelSprite canvas={canvas} className="w-full" />
-                </div>
-              ))}
-              <div key={`${hitKey}-${steps}`} className="fx-step-in relative">
-                {golden && <span aria-hidden className="fx-gleam absolute -inset-[30%] rounded-full" />}
-                <PixelSprite canvas={bandit} className="relative w-full" />
-              </div>
+              {fallen.map((fall) => <Fallen key={fall.key} fall={fall} onDone={() => setFallen((list) => list.filter((f) => f.key !== fall.key))} />)}
+              <Bandit key={`${hitKey}-${steps}`} look={look} turn={hitKey + steps} />
             </button>
           </div>
         )}
@@ -268,7 +273,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         <Companion layer="front" />
         <div className="absolute" style={at(190, H - 88, 42)}>
           <Shadow />
-          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0) + raidHits} /></div>
+          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0) + raidHits} calm={!!duel || !!heist || raid} /></div>
           {raid && <Dizzy />}
         </div>
         {heist && <HeistLoot heist={heist} />}

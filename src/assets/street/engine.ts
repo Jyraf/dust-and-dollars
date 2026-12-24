@@ -21,6 +21,9 @@ export const startIds = (first: number) => { nextId = first }
 /** Un bâtiment dans son repère : x le long de la façade, y vers le haut, z vers le fond (façade en z = 0). */
 export class Builder {
   prims: Prim[] = []
+  /** Hampes : le tissu est animé à part (TownLife), sauf sur les vignettes. */
+  flags: V[] = []
+  constructor(readonly still = false) {}
   add(planes: Plane[], lo: V, hi: V, mat: Mat, c: string, c2 = '#ffffff', text = ''): this {
     this.prims.push({ planes, lo, hi, mat, c: hex(c), c2: hex(c2), text, id: nextId++ })
     return this
@@ -143,7 +146,9 @@ export class Builder {
   barrel(x: number, z: number, y = 0.2) { return this.cone(x, z, y, y + 0.45, 0.32, 0.4, 'barrel', '#a5683a').cone(x, z, y + 0.45, y + 0.92, 0.4, 0.32, 'barrel', '#a5683a') }
   crate(x: number, z: number, s: number, y = 0.2) { return this.box(x - s / 2, x + s / 2, y, y + s, z - s / 2, z + s / 2, 'crate', '#c08a52') }
   flag(x: number, y: number, z = 0.4) {
-    return this.box(x - 0.04, x + 0.04, y, y + 1.5, z - 0.04, z + 0.04, 'wood', '#c98f58').box(x + 0.04, x + 1, y + 0.85, y + 1.45, z - 0.02, z + 0.02, 'plain', '#c8342a').box(x + 0.04, x + 1, y + 1.08, y + 1.22, z - 0.04, z + 0.03, 'plain', '#f6ecd6')
+    this.flags.push([x, y, z])
+    this.box(x - 0.04, x + 0.04, y, y + 1.5, z - 0.04, z + 0.04, 'wood', '#c98f58')
+    return !this.still ? this : this.box(x + 0.04, x + 1, y + 0.85, y + 1.45, z - 0.02, z + 0.02, 'plain', '#c8342a').box(x + 0.04, x + 1, y + 1.08, y + 1.22, z - 0.04, z + 0.03, 'plain', '#f6ecd6')
   }
   place(ox: number, oz: number, yaw: number): Group {
     const lo: V = [1e9, 1e9, 1e9], hi: V = [-1e9, -1e9, -1e9]

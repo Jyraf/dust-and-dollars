@@ -3,7 +3,7 @@
  * Paliers visuels (GDD §14.3) : 2 drapeau, 3 étage, lanternes ou annexe, 4 toit sépia, 5 toit et moulures dorés,
  * 6 guirlandes de lampions, 7 agrandissement (tours, dôme, moulin…), 8 façade de luxe et statue dorée de Billy.
  */
-import { Builder, startIds, type Group } from './engine'
+import { Builder, startIds, type Group, type V } from './engine'
 
 type Place = readonly [x: number, z: number, yaw: number]
 /** Les deux rangées de la grand-rue : façades alignées, à peine ouvertes vers le joueur. Du plus proche au plus lointain, avec le vide laissé avant chacun. */
@@ -271,6 +271,15 @@ const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
   },
 }
 
+/** Hampes des drapeaux d'un bâtiment, dans son repère. */
+export function flagsOf(id: string, tier: number): readonly V[] {
+  const b = new Builder()
+  if (tier > 0) DRAW[id]?.(b, look(tier))
+  return b.flags
+}
+/** Haut des cheminées, à partir du palier 3. */
+export const CHIMNEYS: Record<string, V> = { stagecoach: [1.9, 8.4, 1.9], ranch: [1.55, 8.2, 1.9] }
+
 /** Un bâtiment seul, tourné de `yaw` : pour les vignettes. */
 export const miniature = (id: string, tier: number, yaw: number): Group => building(id, tier, [0, 0, yaw])!
 
@@ -279,7 +288,7 @@ export function building(id: string, tier: number, place = PLACES[id]): Group | 
   if (!draw || !place) return null
   // Numéros fixes : les planches gardent leurs nuances d'un dessin à l'autre.
   startIds(1000 * (1 + Object.keys(DRAW).indexOf(id)))
-  const b = new Builder()
+  const b = new Builder(place !== PLACES[id])
   draw(b, look(tier))
   if (tier >= 6) EXTRAS[id]?.(b, look(tier))
   if (id === 'telegraph' && place === PLACES[id]) {

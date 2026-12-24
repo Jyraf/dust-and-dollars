@@ -131,14 +131,49 @@ body {
 }
 
 /* Le bandit abattu s'envole en tournoyant, le suivant arrive par la droite */
-@keyframes ko {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  35% { transform: translate(60px, -44px) rotate(100deg); opacity: 1; }
-  100% { transform: translate(150px, 60px) rotate(300deg); opacity: 0; }
+.fx-ko { animation: 520ms linear both; }
+@keyframes ko-spin {
+  0% { transform: none; }
+  30% { transform: translate(calc(26 * var(--px)), calc(-24 * var(--px))) rotate(110deg); }
+  60% { transform: translate(calc(52 * var(--px)), calc(-16 * var(--px))) rotate(240deg); opacity: 1; }
+  100% { transform: translate(calc(84 * var(--px)), calc(26 * var(--px))) rotate(400deg); opacity: 0; }
 }
-.fx-ko {
-  animation: ko 450ms ease-out forwards;
+.fx-ko-spin { animation-name: ko-spin; }
+@keyframes ko-back {
+  0% { transform: none; animation-timing-function: ease-in; }
+  45% { transform: translate(calc(12 * var(--px)), calc(-5 * var(--px))) rotate(90deg); }
+  58% { transform: translate(calc(15 * var(--px)), calc(-9 * var(--px))) rotate(84deg); }
+  70% { transform: translate(calc(18 * var(--px)), calc(-5 * var(--px))) rotate(90deg); opacity: 1; }
+  100% { transform: translate(calc(22 * var(--px)), calc(-5 * var(--px))) rotate(90deg); opacity: 0; }
 }
+.fx-ko-back { animation-name: ko-back; animation-duration: 620ms; transform-origin: 50% 100%; }
+@keyframes ko-sky {
+  0% { transform: scale(1.1, 0.8); }
+  12% { transform: translateY(calc(-14 * var(--px))) scale(0.9, 1.15); }
+  85% { opacity: 1; }
+  100% { transform: translate(calc(70 * var(--px)), calc(-150 * var(--px))) rotate(620deg) scale(0.12); opacity: 0; }
+}
+.fx-ko-sky { animation-name: ko-sky; animation-duration: 600ms; }
+@keyframes ko-top {
+  0% { transform: none; }
+  14% { transform: translateX(calc(6 * var(--px))) scaleX(-1); }
+  28% { transform: translateX(calc(12 * var(--px))) scaleX(1); }
+  42% { transform: translateX(calc(18 * var(--px))) scaleX(-1); }
+  56% { transform: translateX(calc(24 * var(--px))) scaleX(1); opacity: 1; }
+  100% { transform: translate(calc(32 * var(--px)), calc(-4 * var(--px))) rotate(94deg); opacity: 0; }
+}
+.fx-ko-top { animation-name: ko-top; animation-duration: 620ms; transform-origin: 50% 100%; animation-timing-function: steps(18); }
+@keyframes ko-hat {
+  0% { transform: none; }
+  40% { transform: translate(calc(-10 * var(--px)), calc(-34 * var(--px))) rotate(-170deg); opacity: 1; }
+  100% { transform: translate(calc(-22 * var(--px)), calc(40 * var(--px))) rotate(-400deg); opacity: 0; }
+}
+.fx-ko-hat { transform-origin: 50% 12%; animation: ko-hat 700ms cubic-bezier(0.3, 0.5, 0.7, 1) both; animation-duration: 520ms; }
+@keyframes scuff {
+  0% { transform: translateX(-50%) scale(0.5); opacity: 0.9; }
+  100% { transform: translate(calc(-50% + var(--dx) * var(--px)), calc(-6 * var(--px))) scale(1.7); opacity: 0; }
+}
+.fx-scuff { width: calc(5 * var(--px)); height: calc(4 * var(--px)); background: #e0bb86; animation: scuff 380ms steps(6) both; }
 
 @keyframes walk-in {
   0% { transform: translateX(46px); opacity: 0; }
@@ -149,13 +184,41 @@ body {
 }
 
 /* Le bandit suivant est déjà en place : on peut le viser tout de suite. */
-@keyframes step-in {
-  0% { transform: translateX(18px); opacity: 0.4; }
-  100% { transform: translateX(0); opacity: 1; }
+@keyframes in-run {
+  0% { transform: translateX(calc(14 * var(--px))) rotate(-7deg); opacity: 0.4; }
+  35% { transform: translate(calc(8 * var(--px)), calc(-2 * var(--px))) rotate(-5deg); opacity: 1; }
+  70% { transform: translateX(calc(-2 * var(--px))) rotate(3deg); }
 }
-.fx-step-in {
-  animation: step-in 110ms ease-out;
+.fx-in-run { transform-origin: bottom; animation: in-run 210ms steps(7); }
+@keyframes in-hop {
+  0% { transform: translate(calc(9 * var(--px)), calc(-15 * var(--px))); opacity: 0.4; }
+  60% { transform: scale(1.09, 0.88); opacity: 1; }
+  80% { transform: scale(0.97, 1.04); }
 }
+.fx-in-hop { transform-origin: bottom; animation: in-hop 230ms ease-in; }
+@keyframes in-pop {
+  0% { transform: scale(1.12, 0.55); opacity: 0.4; }
+  50% { transform: scale(0.94, 1.09); opacity: 1; }
+}
+.fx-in-pop { transform-origin: bottom; animation: in-pop 190ms ease-out; }
+@keyframes twinkle { 0%, 60%, 100% { opacity: 0; transform: scale(0.3); } 25% { opacity: 1; transform: none; } }
+.fx-twinkle { width: calc(5 * var(--px)); height: calc(5 * var(--px)); background: #fffbe0; clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%); animation: twinkle 1.2s steps(5) infinite; }
+/* Après le coup de feu : un peu de fumée, une douille qui rebondit */
+@keyframes gunsmoke {
+  0% { transform: scale(0.6); opacity: 0.85; }
+  100% { transform: translate(calc((3 + var(--dx) * 3) * var(--px)), calc(-15 * var(--px))) scale(2); opacity: 0; }
+}
+.fx-gunsmoke { width: calc(3 * var(--px)); height: calc(3 * var(--px)); background: #efe6d8; animation: gunsmoke 520ms steps(8) both; }
+@keyframes casing {
+  0% { transform: none; opacity: 1; }
+  35% { transform: translate(calc(var(--dx) * 0.5 * var(--px)), calc(-12 * var(--px))) rotate(200deg); }
+  75% { transform: translate(calc(var(--dx) * var(--px)), calc(56 * var(--px))) rotate(560deg); }
+  85% { transform: translate(calc(var(--dx) * 1.2 * var(--px)), calc(51 * var(--px))) rotate(640deg); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.4 * var(--px)), calc(56 * var(--px))) rotate(720deg); opacity: 0; }
+}
+.fx-casing { width: calc(3 * var(--px)); height: calc(2 * var(--px)); background: #ffd34a; border-bottom: calc(1 * var(--px)) solid #a8741c; animation: casing 560ms linear both; }
+@keyframes strip { to { transform: translateX(-100%); } }
+.fx-strip { animation: strip 1s infinite; }
 
 /* Halo du bandit en or */
 @keyframes gleam {
@@ -196,13 +259,31 @@ body {
   animation: smoke 3s linear infinite backwards;
 }
 
-@keyframes stroll {
-  0%, 10%, 100% { transform: translateX(0); }
-  45%, 60% { transform: translateX(70%); }
+/* Vie de la rue (TownLife) : fumée des cheminées, notes du saloon, oiseaux, bulles des passants */
+@keyframes puff {
+  0% { transform: none; opacity: 0; }
+  12% { opacity: 0.85; }
+  100% { transform: translate(calc(16 * var(--px)), calc(-30 * var(--px))) scale(3); opacity: 0; }
 }
-.fx-stroll {
-  animation: stroll 9s steps(14) infinite;
+.fx-puff { width: calc(3 * var(--px)); height: calc(3 * var(--px)); background: #ded2c6; animation: puff 4.8s steps(28) infinite both; }
+@keyframes note {
+  0%, 100% { transform: none; opacity: 0; }
+  10% { opacity: 1; }
+  35% { transform: translate(calc(var(--dx) * 0.7 * var(--px)), calc(-11 * var(--px))); }
+  55% { transform: translate(calc(var(--dx) * 0.4 * var(--px)), calc(-17 * var(--px))); opacity: 1; }
+  75% { transform: translate(calc(var(--dx) * var(--px)), calc(-24 * var(--px))); opacity: 0; }
 }
+.fx-note { animation: note 5.2s steps(26) infinite both; }
+@keyframes fly {
+  0% { transform: translate(calc(-60 * var(--px)), 0); }
+  25% { transform: translate(calc(230 * var(--px)), calc(-9 * var(--px))); }
+  50%, 100% { transform: translate(calc(560 * var(--px)), calc(5 * var(--px))); }
+}
+.fx-fly { animation: fly 46s linear infinite both; }
+@keyframes emote { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: none; } }
+.fx-emote { transform-origin: 50% 100%; animation: emote 200ms steps(5) both; }
+@keyframes startle { 35% { transform: translateY(-16%); } 70% { transform: scale(1.06, 0.92); } }
+.fx-startle { transform-origin: bottom; animation: startle 320ms ease-out; }
 
 /* Un pixel de haut en bas (--px : taille d'un pixel de la scène) */
 @keyframes breathe {
@@ -228,7 +309,7 @@ body {
 .fx-daylight {
   transition: opacity 2s linear;
 }
-.fx-dusk img:not([class*='drop-shadow']) {
+.fx-dusk :is(img, .pixel-canvas):not([class*='drop-shadow']) {
   filter: brightness(calc(1 - 0.38 * var(--night))) saturate(calc(1 - 0.25 * var(--night)));
 }
 .fx-stars {
@@ -668,11 +749,13 @@ body {
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
   .fx-heist-in, .fx-heist-out, .fx-heist-shake, .fx-tap { animation: none; }
-  .fx-loot, .fx-travel { display: none; }
-  .fx-tumble, .fx-wiggle, .fx-stroll, .fx-breathe { animation: none; }
+  .fx-loot, .fx-travel, [class*='fx-ko'], .fx-scuff, .fx-gunsmoke, .fx-casing, .fx-twinkle, .fx-puff, .fx-note { display: none; }
+  [class*='fx-in-'], .fx-strip, .fx-emote { animation: none; }
+  .fx-fly { display: none; }
+  .fx-tumble, .fx-wiggle, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }
-  .fx-bill, .fx-dust, .fx-earn, .fx-ko, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
-  .fx-crit, .fx-pop-in, .fx-walk-in, .fx-step-in, .fx-fall { animation-duration: 1ms; }
+  .fx-bill, .fx-dust, .fx-earn, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
+  .fx-crit, .fx-pop-in, .fx-walk-in, .fx-fall { animation-duration: 1ms; }
   * { transition-duration: 0s !important; }
 }

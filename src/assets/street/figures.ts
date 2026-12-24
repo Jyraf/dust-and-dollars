@@ -1,5 +1,6 @@
 /** Personnages en pied (52 × 74), dessinés comme les bandits : l'allié otage des duels et les habitants (GDD §14.3). */
 import { Canvas, INK } from '../sprites/canvas'
+import { breathe, nod } from '../sprites/puppet'
 import { keys, Sheet, tone, type Material, type Span } from '../sprites/sheet'
 
 type Points = readonly (readonly [number, number])[]
@@ -66,6 +67,11 @@ const cached = (key: string, paint: () => Canvas): Canvas => {
   return known
 }
 export const figure = (id: string): Canvas => cached(id, () => draw(id, ART[id]))
+/** Un habitant qui salue, ou qui respire. */
+export const FOLK_POSES = ['dip', 'look', 'wave1', 'wave2'] as const
+export const folkPose = (id: string, pose: (typeof FOLK_POSES)[number]): Canvas => cached(`${id}:${pose}`, () => (
+  pose === 'dip' ? breathe(figure(id), 38) : pose === 'look' ? nod(figure(id), 21, 1) : draw(id, { ...ART[id], arms: [DOWN, pose === 'wave1' ? UP_R : [[33, 27], [41, 28], [46, 20]]] })
+))
 /** L'otage : bras le long du corps, cordes et bâillon, sans ses objets. */
 export const tiedFigure = (id: string): Canvas => cached(`${id}:tied`, () => bind(draw(id, { ...ART[id], arms: [TIED, TIED_R] }, true)))
 /** Le poteau auquel l'otage est attaché ; dessiné à part, il ne gigote pas. */
