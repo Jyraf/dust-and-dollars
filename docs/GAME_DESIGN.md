@@ -555,7 +555,7 @@ Les poids sont définis en données. Une petite fiche affiche chaque bonus actif
 ### 9.4 Duel
 
 1. Un chef de gang apparaît (l'un des treize du mur des primes, 9.6) avec deux boutons **Accepter** / **Refuser**. Sans réponse en 12 s, il s'en va.
-2. Accepté : la scène centrale passe en mode duel (deux silhouettes face à face, fond rouge orangé).
+2. Accepté : **face-à-face des regards** (1,7 s, un clic ou Espace le passe), celui de Billy en haut, celui de l'adversaire en bas, puis la scène centrale passe en mode duel (deux silhouettes face à face, fond rouge orangé). Rien d'autre : la grande mise en scène est réservée aux légendes (9.11). Avec les animations réduites, le duel commence tout de suite.
 3. Attente aléatoire de **2 à 6 s** (le texte « … » vibre).
 4. Signal **« DÉGAINEZ ! »**. Le joueur doit cliquer (ou appuyer sur Espace) avant que le chef ne tire.
 5. Temps de réaction du chef :
@@ -568,7 +568,7 @@ Les poids sont définis en données. Une petite fiche affiche chaque bonus actif
 
 ### 9.5 Duel de sauvetage (alliés otages)
 
-Même geste que 9.4 (attendre « DÉGAINEZ ! », puis tirer le premier), avec ces différences :
+Même geste que 9.4 (les regards, attendre « DÉGAINEZ ! », puis tirer le premier), avec ces différences :
 
 - **Déclenché par le joueur** depuis un avis d'enlèvement (section 6), jamais aléatoire.
 - Temps de réaction du ravisseur :
@@ -658,11 +658,20 @@ Gardien de la première gare (10.8). **Ni son ni texte au moment de tirer** : to
 - Attente de 2,5 à 6,5 s, coupée de **fausses pistes** de 0,75 s : il touche son chapeau, ou lève son cornet acoustique. Toujours 0,45 s de calme avant le vrai geste. Tirer trop tôt = duel perdu.
 - Il tire 720 ms après avoir sorti son arme, 40 ms de moins à chaque touche reçue. Chaque défaite lui coûte 30 ms (maximum 900 ms).
 - Défaite : rien n'est perdu, revanche immédiate.
-- **Entrée en scène** (5 s, un clic ou Espace la passe) : bandes noires, silhouette qui remonte la rue derrière un virevoltant, gros plan sur le regard du Sourd et sur celui de Billy, qui se plissent l'un après l'autre, puis son nom claque avec un coup de feu. Pour une revanche, seulement le nom (1,5 s). Avec les animations réduites, le duel commence tout de suite.
-- **Regard de Billy** : un dessin par skin (`sprites/gazes.ts`), et en tenue normale le chapeau suit l'équipement. Un nouveau skin demande donc aussi son regard.
-- **Pendant le duel** : chaque touche fait trembler la rue et flasher l'écran. À la dernière, son chapeau s'envole, il vacille et s'écroule au ralenti, puis la fiche de victoire apparaît.
+- **Entrée en scène** (11,6 s, un clic ou Espace la passe), montée comme un western :
+  1. le ciel rougit, un virevoltant traverse, les passants s'enfuient ;
+  2. sa silhouette grandit devant un soleil géant ;
+  3. sa botte tombe dans la poussière, l'éperon tourne ;
+  4. sa main tremble au-dessus de l'étui ;
+  5. les regards se croisent et se plissent, puis quatre coupes de plus en plus rapides et serrées ;
+  6. noir, puis son nom claque, criblé de trois balles.
+
+  Pour une revanche, seulement le nom (1,9 s). Avec les animations réduites, le duel commence tout de suite.
+- **Une nouvelle légende demande** ses poses, ses deux regards et ses plans `boot`, `spur`, `hand`, `handTense` (un test le vérifie).
+- **Regards** (`sprites/gazes.ts`) : un dessin par skin de Billy, et en tenue normale le chapeau suit l'équipement. Un dessin par allure de chef, recoloré pour chacun des treize chefs et des ravisseurs. Un nouveau skin ou une nouvelle allure demande donc aussi son regard.
+- **Pendant le duel** : chaque touche fait trembler la rue et flasher l'écran. À la dernière, la balle traverse l'écran au ralenti (1,3 s), son chapeau s'envole, il vacille et s'écroule au ralenti, puis la fiche de victoire apparaît.
 - Équité : pas de battement de cœur ni de teinte à l'écran ; les quatre poses sont chargées d'avance ; la nuit ne l'assombrit pas.
-- **Code** : `LEGEND` dans `content/line.ts`, `duelStore.ts` (`startLegend`), `LegendIntro.tsx`, dessin dans `sprites/legends.ts`.
+- **Code** : `LEGEND` dans `content/line.ts`, `duelStore.ts` (`startLegend`), `DuelIntro.tsx` et `DuelLooks.tsx`, dessins dans `sprites/legends.ts` et `sprites/cinema.ts`.
 
 ## 10. Prestige : « Fonder une nouvelle ville »
 
@@ -1385,3 +1394,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.23** : dix skins cosmétiques et la Garde-robe (9.9), demandés par le joueur ; le ronin pour l'un de ses amis. Texte des cartes verrouillées rendu lisible (Garde-robe et Malles). |
 | 2026-12-23 | **v1.24** : attaque du train (9.10), photo de profil dans Rivaux (9.8), et trois pistes de fin de jeu à choisir (FIN_DE_JEU.md). |
 | 2026-12-24 | **v1.25** : la Ligne du Pacifique, choisie par le joueur parmi les trois pistes. Gare 1, le Grand Canyon : chantier (10.8), duel contre Le Sourd et son entrée en scène (9.11), décor et contrats du jour (10.9). |
+| 2026-12-24 | **v1.26** : face-à-face des regards avant les duels ordinaires (9.4, 9.5), grande scène de western et balle au ralenti pour les duels de légende (9.11). |

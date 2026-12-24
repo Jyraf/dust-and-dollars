@@ -1,3 +1,4 @@
+import type { BossLook } from '../../content/bosses'
 import type { SkinId } from '../../content/skins'
 import { hash, INK, type Canvas } from './canvas'
 import { Sheet, tone, type Material } from './sheet'
@@ -194,3 +195,63 @@ const LOOKS: Record<CostumeGaze, Look> = {
 }
 
 export const costumeGaze = (id: CostumeGaze, squint: boolean): Canvas => gaze(LOOKS[id], squint)
+
+/** Regard de chaque allure de chef ; boss.ts le recolore pour chacun, comme son dessin en pied. */
+const BOSS_LOOKS: Record<BossLook, Look> = {
+  // Cache-œil, balafre et cartouches au ruban
+  outlaw: {
+    skin: 'skin', hair: 'black', iris: '#3a2418', moustache: true, thick: 4, shadow: 7, arch: (t) => 6 + t * 3.4,
+    over: (s) => {
+      brim(s, 'black', 5)
+      for (let x = 5; x < W; x += 11) s.stamp(x, 1, ['lm', 'md'], { l: tone('steel', 0), m: tone('steel', 1), d: tone('steel', 2) })
+      each(s, (x, y) => {
+        const d = ((x - 64) / 13) ** 2 + ((y - 14) / 7) ** 2, strap = Math.abs(y - (5 + (x - 8) * 0.13)) < 1 && x < 60
+        return d < 1 || (strap && y > 4) || (x > 74 && Math.abs(y - (14 - (x - 74) * 0.35)) < 1) ? (d < 0.75 && x < 62 && y < 12 ? '#3c343e' : '#1c181e') : null
+      })
+      for (let y = 6; y < 23; y++) if (y < 11 || y > 17) s.px(27 + (y >> 2), y, '#f6cdb0').px(28 + (y >> 2), y, tone('skin', 2))
+    },
+  },
+  // Sourcils et barbe en broussaille, dents d'ours
+  trapper: {
+    skin: 'skin', hair: 'ginger', iris: '#4a3018', thick: 5, open: 2, shadow: 7, arch: (t) => 6 + t * 1.6,
+    over: (s) => {
+      brim(s, 'worn', 5)
+      for (let x = 6; x < W; x += 9) s.stamp(x, 4, ['www', 'wws', '.w.'], { w: '#fff8ea', s: '#c8bca8' })
+      each(s, (x, y) => (y > 18 + Math.max(0, 14 - Math.abs(x - 47.5)) / 4 + (x % 3) * 0.6 ? tone('ginger', x % 5 === 0 ? 0 : (x + y) % 3 ? 1 : 2) : null))
+      for (const x of [22, 27, 33, 38, 57, 62, 68, 73]) s.px(x, 6, tone('ginger', 0)).px(x + 1, 5, tone('ginger', 0))
+    },
+  },
+  // Cils, grain de beauté, rose au chapeau
+  widow: {
+    skin: 'skin', hair: 'ginger', brow: 'black', iris: '#3f8a4a', thick: 1, open: 4, shadow: 6, arch: (t) => 9 - 3 * Math.sin(t * 2.4) + t * 2,
+    over: (s, squint) => {
+      brim(s, 'black')
+      for (let x = 0; x < W; x++) s.px(x, 1, tone('purple', x % 6 ? 1 : 0))
+      for (const flip of [false, true]) {
+        const at = (x: number) => (flip ? W - 1 - x : x)
+        for (const [x, y] of [[22, 13], [21, 12], [20, 11], [19, 10], [22, 14], [25, 12], [24, 11], [28, 12], [27, 11]]) s.px(at(x), y + (squint ? 1 : 0), INK)
+        for (let x = 24; x < 39; x++) s.px(at(x), 12, tone('purple', 0))
+      }
+      s.px(70, 21, INK).px(71, 21, INK)
+      s.stamp(74, 0, ['..rrrr..', '.rRRrRr.', 'rRrrRrRr', 'rRrRRrrr', '.rrRrrgg', '..rrgggg'], { r: tone('red', 0), R: tone('red', 2), g: tone('green', 1) })
+    },
+  },
+  // Cordon doré, yeux d'acier
+  colonel: {
+    skin: 'skin', hair: 'silver', iris: '#5a86b8', thick: 3, shadow: 7, arch: (t, side) => (side ? 5 + t * 2 : 7 + t * 2), moustache: true,
+    over: (s) => {
+      brim(s, 'black', 5)
+      for (let x = 0; x < W; x++) s.px(x, 2 + ((x >> 1) % 2), tone('gold', x % 4 ? 1 : 0))
+    },
+  },
+  // Joues creuses, regard fixe et cerné
+  preacher: {
+    skin: 'pale', hair: 'silver', brow: 'black', iris: '#5f9ac0', thick: 2, open: 4, shadow: 8, arch: (t) => 8 + t * 2.4,
+    under: (s) => each(s, (x, y) => {
+      const m = Math.min(x, 95 - x), d = ((m - 31) / 13) ** 2 + ((y - 15) / 6) ** 2
+      return d < 1 && !(m > 22 && m < 40 && y > 12 && y < 19) ? (d > 0.7 && (x + y) % 2 ? null : tone('pale', 2)) : null
+    }),
+    over: (s) => brim(s, 'black', 5),
+  },
+}
+export const bossGaze = (look: BossLook, squint: boolean): Canvas => gaze(BOSS_LOOKS[look], squint)

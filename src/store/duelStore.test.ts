@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DUEL } from '../content/events'
 import { kidnap } from '../core/engine/allies'
 import { useDuel } from './duelStore'
 import { useGame } from './gameStore'
@@ -23,6 +24,7 @@ function start(level: number, equipment: Record<string, number>) {
   }
   useGame.setState({ game: kidnap(state, 'mayor') })
   useDuel.getState().startRescue('mayor')
+  useDuel.getState().skipIntro()
 }
 /** Quitte le duel sans le finir : le jeu ne le permet pas, les tests si. */
 const abandon = () => {
@@ -39,6 +41,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+it('un duel ordinaire s’ouvre sur les regards, qu’un clic peut passer', () => {
+  useDuel.getState().startBossDuel()
+  expect(duel()).toMatchObject({ phase: 'intro', intro: 'looks' })
+  vi.advanceTimersByTime(DUEL.intro.fullMs + 10)
+  expect(duel()?.phase).toBe('waiting')
+  abandon()
+  useDuel.getState().startBossDuel()
+  vi.advanceTimersByTime(600)
+  useDuel.getState().draw()
+  expect(duel()).toMatchObject({ phase: 'waiting', hits: 0 })
 })
 
 describe('duel de sauvetage en manches', () => {

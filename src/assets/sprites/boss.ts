@@ -1,4 +1,5 @@
-import { BOSSES, KIDNAPPER_LOOKS, type BossLook } from '../../content/bosses'
+import { BOSS_LOOKS, BOSSES, KIDNAPPER_LOOKS, type BossLook } from '../../content/bosses'
+import { bossGaze } from './gazes'
 import { Canvas, INK } from './canvas'
 import { keys, Sheet, tone, type Material } from './sheet'
 
@@ -255,6 +256,11 @@ function recolor(from: Canvas, swap: Swap): Canvas {
 }
 
 /** Chaque chef de gang, et chaque premier ravisseur (par identifiant d'allié). */
-export const BOSS_CAST: Record<string, () => Canvas> = Object.fromEntries(
-  [...BOSSES.map((b) => [b.id, b.look] as const), ...Object.entries(KIDNAPPER_LOOKS)].map(([id, look]) => [id, () => recolor(BOSS_ART[look](), COLORS[id] ?? {})]),
+const CAST = [...BOSSES.map((b) => [b.id, b.look] as const), ...Object.entries(KIDNAPPER_LOOKS)]
+export const BOSS_CAST: Record<string, () => Canvas> = Object.fromEntries(CAST.map(([id, look]) => [id, () => recolor(BOSS_ART[look](), COLORS[id] ?? {})]))
+
+/** Le regard de chacun, yeux ouverts puis plissés (`<id>.eyes`, `<id>.squint`), pour le face-à-face avant un duel. */
+export const BOSS_GAZES: Record<string, () => Canvas> = Object.fromEntries(
+  [...BOSS_LOOKS.map((look) => [look, look] as const), ...CAST].flatMap(([id, look]) =>
+    [false, true].map((squint) => [`${id}.${squint ? 'squint' : 'eyes'}`, () => recolor(bossGaze(look, squint), COLORS[id] ?? {})] as const)),
 )

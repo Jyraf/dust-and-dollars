@@ -1,10 +1,12 @@
+import { DUEL } from '../content/events'
 import { LEGEND } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
 import { useGame } from '../store/gameStore'
 import { useUi } from '../store/uiStore'
-import { play, unlockAudio } from './sound'
+import { reducedMotion } from '../ui/effects/motion'
+import { play, unlockAudio, type SoundId } from './sound'
 
 const sum = (values: Record<string, number>) => Object.values(values).reduce((a, b) => a + b, 0)
 
@@ -48,8 +50,12 @@ export function startSoundtrack(): () => void {
     cues.forEach((id) => window.clearTimeout(id))
     cues = []
     if (now?.phase === 'intro') {
-      const { lookMs, squintMs, nameMs } = LEGEND.intro
-      const plan = now.intro === 'full' ? ([[0, 'spurs'], [600, 'spurs'], [1_200, 'spurs'], [lookMs, 'standoff'], [squintMs, 'toll'], [nameMs, 'legend']] as const) : ([[0, 'legend']] as const)
+      const { sunMs, bootMs, handMs, squintMs, lookMs, cutsMs, nameMs, holesMs } = LEGEND.intro
+      const name = (at: number) => [[at, 'legend'], ...holesMs.map((ms) => [at + ms, 'crit'])] as [number, SoundId][]
+      const plan: [number, SoundId][] = now.intro === 'looks'
+        ? [[0, 'spurs'], [DUEL.intro.squintMs, 'toll']]
+        : now.intro === 'short' ? name(0)
+          : [[0, 'wind'], [sunMs, 'wind'], [sunMs + 300, 'standoff'], ...[0, 500, 1_000, 1_500].map((ms) => [sunMs + ms, 'spurs'] as [number, SoundId]), [bootMs + 180, 'stomp'], [handMs + 300, 'heartbeat'], [handMs + 900, 'heartbeat'], [lookMs, 'standoff'], [squintMs, 'toll'], ...cutsMs.map((ms) => [ms, 'cut'] as [number, SoundId]), ...name(nameMs)]
       cues = plan.map(([ms, id]) => window.setTimeout(() => play(id), ms))
     }
     // Face au Sourd, silence complet jusqu'à la première balle : rien ne doit trahir le bon moment.
@@ -61,7 +67,15 @@ export function startSoundtrack(): () => void {
     if (now?.phase === 'draw' && !silent) play('signal')
     // Entre deux manches : la balle de Billy a porté, ou il vient d'en encaisser une.
     if (now?.phase === 'round') play(now.round === 'hit' ? 'crit' : 'ricochet')
-    if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
+    if (now?.phase === 'over' && silent && now.outcome?.type === 'win') {
+      // La balle part, file au ralenti, puis touche
+      play('crit')
+      if (reducedMotion()) play('win')
+      else {
+        play('wind')
+        cues = [window.setTimeout(() => play('win'), LEGEND.bulletMs), window.setTimeout(() => play('stomp'), LEGEND.bulletMs + 1_350)]
+      }
+    } else if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
   })
 
   const stopHeist = useHeist.subscribe(({ heist: now }, { heist: before }) => {

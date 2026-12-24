@@ -39,7 +39,15 @@ export const LEGEND = {
   /** Calme avant une fausse piste, et calme garanti avant le vrai geste. */
   calmMs: [600, 1_700],
   settleMs: 450,
-  /** Entrée en scène : il arrive, les regards se croisent, ses yeux se plissent, son nom claque. Pour une revanche, seulement le nom. */
-  intro: { lookMs: 1_700, squintMs: 2_700, nameMs: 3_500, fullMs: 5_000, shortMs: 1_500 },
+  /**
+   * Entrée en scène, début de chaque plan : la rue se vide, la silhouette dans le soleil, la botte, la main, les regards
+   * (ses yeux se plissent, Billy répond), les coupes rapides, le noir, puis son nom et trois balles. Revanche : seulement le nom.
+   */
+  intro: {
+    sunMs: 1_700, bootMs: 3_700, handMs: 4_900, lookMs: 6_300, squintMs: 7_300, answerMs: 7_650,
+    cutsMs: [8_200, 8_500, 8_760, 8_960], blackMs: 9_120, nameMs: 9_450, holesMs: [260, 470, 680], fullMs: 11_600, shortMs: 1_900,
+  },
+  /** Dernière touche : la balle au ralenti. */
+  bulletMs: 1_300,
 } as const
 export type Gesture = (typeof LEGEND.gestures)[number]

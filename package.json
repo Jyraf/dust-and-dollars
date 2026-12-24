@@ -1,7 +1,7 @@
 {
   "name": "dust-and-dollars",
   "private": true,
-  "version": "1.25.0",
+  "version": "1.26.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

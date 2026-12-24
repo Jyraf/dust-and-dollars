@@ -20,7 +20,7 @@ export interface Duel {
   target: DuelTarget
   /** Temps de réaction de l'adversaire à cette manche (ms). */
   opponentMs: number
-  /** `intro` : entrée en scène d'une légende ; `round` : pause entre deux manches. */
+  /** `intro` : regards, ou entrée en scène d'une légende ; `round` : pause entre deux manches. */
   phase: 'intro' | 'waiting' | 'draw' | 'round' | 'over'
   /** Touches à placer, touches placées, et balles que Billy peut encore encaisser. */
   rounds: number
@@ -34,8 +34,8 @@ export interface Duel {
   round?: 'hit' | 'shot' | 'early'
   outcome?: DuelOutcome
   gain?: Decimal
-  /** Entrée en scène complète, ou raccourcie pour une revanche. */
-  intro?: 'full' | 'short'
+  /** Regards seuls (duel ordinaire), grande scène d'une légende, ou son nom seul pour une revanche. */
+  intro: 'looks' | 'full' | 'short'
 }
 
 interface DuelStore {
@@ -58,11 +58,12 @@ let startedAt = 0
 /** Meilleur temps du duel en cours, et vitesse de base de l'adversaire. */
 let bestMs = Infinity
 let baseMs = 0
+let firstWaitMs: readonly [number, number] = DUEL.waitMs
 /** Juste après le début, on ignore les clics : un double-clic sur « Accepter » ne doit pas faire perdre. */
 const GRACE_MS = 500
 
 export const useDuel = create<DuelStore>((set, get) => {
-  const begin = (target: DuelTarget, opponentMs: number, rounds = 1, shields = 0, waitMs: readonly [number, number] = DUEL.waitMs, intro?: Duel['intro']) => {
+  const begin = (target: DuelTarget, opponentMs: number, rounds = 1, shields = 0, waitMs: readonly [number, number] = DUEL.waitMs, intro: Duel['intro'] = 'looks') => {
     window.clearTimeout(timer)
     window.clearTimeout(feintTimer)
     useGame.getState().setEventsPaused(true)
@@ -70,17 +71,17 @@ export const useDuel = create<DuelStore>((set, get) => {
     bestMs = Infinity
     baseMs = opponentMs
     const duel: Duel = { target, opponentMs, phase: 'waiting', rounds, hits: 0, shields, intro }
-    if (!intro) return wait(duel, waitMs)
     startedAt = performance.now()
     set({ duel: { ...duel, phase: 'intro' } })
-    timer = window.setTimeout(skipIntro, intro === 'full' ? LEGEND.intro.fullMs : LEGEND.intro.shortMs)
+    firstWaitMs = waitMs
+    timer = window.setTimeout(skipIntro, { looks: DUEL.intro.fullMs, full: LEGEND.intro.fullMs, short: LEGEND.intro.shortMs }[intro])
   }
 
   const skipIntro = () => {
     const { duel } = get()
     if (duel?.phase !== 'intro') return
     window.clearTimeout(timer)
-    wait(duel, LEGEND.waitMs)
+    wait(duel, firstWaitMs)
   }
 
   const wait = (duel: Duel, [min, max]: readonly [number, number]) => {

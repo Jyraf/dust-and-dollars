@@ -5,7 +5,7 @@ import { STATIONS_BY_ID } from '../../content/line'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
-import { LegendIntro } from './LegendIntro'
+import { BulletShot, DuelIntro } from './DuelIntro'
 import { allyEffectText, allyName, kidnapperText } from '../shop/allyText'
 
 /** Textes et ambiance du duel, par-dessus la rue (GDD §9.4 et §9.5). Un clic n'importe où dégaine. */
@@ -28,7 +28,8 @@ export function DuelOverlay() {
       }}
       className="absolute inset-0 z-50 flex cursor-crosshair flex-col overflow-hidden"
     >
-      {phase === 'intro' && legend && <LegendIntro duel={duel} stationId={target.stationId} />}
+      {phase === 'intro' && <DuelIntro duel={duel} />}
+      {legend && phase === 'over' && duel.outcome?.type === 'win' && <BulletShot />}
       {/* Une touche contre une légende : l'écran flashe. */}
       {legend && duel.hits > 0 && <div key={duel.hits} className="fx-legend-flash pointer-events-none absolute inset-0 z-30 bg-white" />}
       <header className={`${phase === 'intro' ? 'invisible' : ''} relative z-20 bg-bar px-3 py-2 text-center text-paper`}>

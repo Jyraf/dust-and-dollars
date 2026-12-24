@@ -78,6 +78,8 @@ export const HEIST = {
 
 /** Duels (GDD §9.4 et §9.5). Temps en ms. */
 export const DUEL = {
+  /** Face-à-face des regards avant un duel ordinaire : le second regard entre, les yeux se plissent, Billy répond. */
+  intro: { secondMs: 200, squintMs: 800, answerMs: 1_050, fullMs: 1_700 },
   waitMs: [2_000, 6_000],
   bossReactionMs: 600,
   bossReactionPerWin: 20,

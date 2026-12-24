@@ -2,9 +2,10 @@ import { ALLY_ART, allyCanvas } from './allies'
 import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
 import { BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
-import { BOSS_ART, BOSS_CAST } from './boss'
+import { BOSS_ART, BOSS_CAST, BOSS_GAZES } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
+import { CINEMA_ART } from './cinema'
 import { COMPANION_ART } from './companions'
 import { DECORATIONS, EVENT_ART } from './events'
 import { billyGaze, costumeGaze } from './gazes'
@@ -20,7 +21,7 @@ import { TRINKET_ART } from './trinkets'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...CINEMA_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })
@@ -29,7 +30,7 @@ const WHITE = { k: '#2a1614', w: '#f1e0c5', r: '#e0523c' }
 registry['ui.sound'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 2, ['...w', '.w..w', '..w.w', '..w.w', '..w.w', '..w.w', '.w..w', '...w'], WHITE)
 registry['ui.muted'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 3, ['r....r', '.r..r.', '..rr..', '..rr..', '.r..r.', 'r....r'], WHITE)
 registry['fx.hammer'] = () => new Sheet(13, 13).stamp(0, 0, ['.....kkkkkk..', '....klllmmdk.', '....klmmmddk.', '.....kkkkkk..', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kkk....'], keys('steel', { w: '#c98f58' }))
-for (const [look, draw] of Object.entries({ ...BOSS_ART, ...BOSS_CAST })) registry[`boss.${look}`] = draw
+for (const [look, draw] of Object.entries({ ...BOSS_ART, ...BOSS_CAST, ...BOSS_GAZES })) registry[`boss.${look}`] = draw
 registry['event.gangBoss'] = BOSS_ART.outlaw
 
 for (const id of BANDIT_SPRITE_IDS) registry[`bandit.${id}`] = () => banditCanvas(id)

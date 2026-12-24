@@ -215,7 +215,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       >
         {pixels && <StreetView pixels={pixels} railTier={visible.railroad ?? 0} night={night} />}
         <Labels tiers={visible} />
-        <Townsfolk tiers={visible} />
+        {/* Face à une légende, les passants courent se cacher. */}
+        <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>
         {/* La diligence dorée roule ici : devant les bâtiments, derrière Billy et le bandit (EventsLayer). */}
         <div id={COACH_LANE} />
         {works.map((id) => <WorkSite key={id} id={id} />)}
@@ -334,7 +335,7 @@ function DuelCast({ duel }: { duel: NonNullable<ReturnType<typeof useDuel.getSta
         </div>
         {legend && won && <div className="fx-legend-hat pointer-events-none absolute inset-x-0 top-0"><Sprite id={`${target.sprite}.hatOnly`} className="w-full" /></div>}
       </div>
-      {phase === 'intro' && duel.intro === 'full' && <div className="fx-cross absolute z-10" style={{ top: '80%', width: u(20), animationDuration: `${LEGEND.intro.lookMs + 400}ms` }}><Sprite id="fx.tumbleweed" className="fx-tumble w-full" /></div>}
+      {phase === 'intro' && duel.intro === 'full' && <div className="fx-cross absolute z-10" style={{ top: '80%', width: u(20), animationDuration: `${LEGEND.intro.sunMs + 900}ms` }}><Sprite id="fx.tumbleweed" className="fx-tumble w-full" /></div>}
       {rescue && <Hostage id={target.allyId} free={won} struggling={phase !== 'over'} />}
     </>
   )

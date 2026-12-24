@@ -138,6 +138,9 @@ const SOUNDS = {
   /** Entrée en scène d'une légende : bottes à éperons, sifflement du face-à-face, cloche, puis son nom. */
   spurs: () => { noise(420, { dur: 0.09, gain: 0.4, to: 90 }); [0.05, 0.1, 0.16].forEach((at) => note(3400 * vary(0.2), { at, dur: 0.1, gain: 0.03, type: 'square' })) },
   standoff: () => { for (const [f, at, dur] of [[587, 0, 0.16], [698, 0.18, 0.16], [659, 0.36, 0.6]] as const) note(f, { at, dur, gain: 0.12, type: 'sine', attack: 0.03, wobble: 9 }); note(73, { dur: 0.9, gain: 0.12, attack: 0.1, type: 'sawtooth' }) },
+  wind: () => { noise(300, { dur: 1.6, gain: 0.16, to: 900, attack: 0.7, type: 'bandpass', q: 3 }); noise(700, { at: 0.5, dur: 1.2, gain: 0.07, to: 350, attack: 0.4, type: 'bandpass', q: 5 }) },
+  stomp: () => { note(95, { dur: 0.35, gain: 0.4, to: 34, type: 'sine' }); noise(600, { dur: 0.25, gain: 0.45, to: 90 }); [0.1, 0.17, 0.26].forEach((at) => note(3600 * vary(0.2), { at, dur: 0.12, gain: 0.035, type: 'square' })) },
+  cut: () => { note(82, { dur: 0.22, gain: 0.3, to: 55, type: 'sawtooth' }); noise(1400, { dur: 0.07, gain: 0.3, to: 300 }) },
   toll: () => bell(196, 0.24, 0.9),
   legend: () => { gunshot(0.23); [147, 220, 294].forEach((f) => note(f, { dur: 1.2, gain: 0.09, type: 'sawtooth' })); bell(147, 0.16, 1.3) },
   signal: () => bell(523, 0.26, 1.3),
