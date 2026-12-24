@@ -1,5 +1,12 @@
 @import 'tailwindcss';
 
+/* Écran tactile ou étroit : pas de survol, les infos doivent se voir ou s'ouvrir au doigt (GDD §14). */
+@custom-variant touch {
+  @media (any-pointer: coarse), (width < 40rem) {
+    @slot;
+  }
+}
+
 /* Palette du GDD §14.1 */
 @theme {
   --color-paper: #f1e0c5;

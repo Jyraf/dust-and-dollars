@@ -126,6 +126,7 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
   const all = totalProduction(game)
   const share = all.gt(0) ? total.div(all).mul(100).toNumber() : 0
 
+  const gain = buildingOutput(game, def, count + quote.amount).sub(total)
   const level = specialtyLevel(def, count)
   const tip = (
     <>
@@ -143,7 +144,7 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
   )
 
   return (
-    <WithTooltip tip={tip}>
+    <WithTooltip tip={tip} touch="button">
       <button
         type="button"
         onClick={() => buy(def.id)}
@@ -160,11 +161,12 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
             <span className="font-western text-lg font-bold leading-tight">{t(`${def.i18nKey}.name`)}</span>
             <span className="font-western text-2xl font-bold text-ink/70">{count}</span>
           </div>
-          <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className={`font-bold ${quote.affordable ? 'text-good' : 'text-alert'}`}>
+          <div className="flex items-baseline justify-between gap-x-2 text-sm touch:flex-wrap">
+            <span className={`font-bold touch:whitespace-nowrap ${quote.affordable ? 'text-good' : 'text-alert'}`}>
               {quote.amount > 1 && <span className="mr-1 text-ink/70">×{quote.amount}</span>}
               {formatNumber(quote.cost)} $
             </span>
+            <span className="hidden whitespace-nowrap pr-9 text-xs font-bold touch:inline">{t('shop.gain', { value: formatNumber(gain) })}</span>
           </div>
         </div>
       </button>

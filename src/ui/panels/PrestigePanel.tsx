@@ -176,7 +176,7 @@ function Node({ game, def }: { game: GameState; def: PrestigeNodeDef }) {
     </>
   )
   return (
-    <WithTooltip tip={tip}>
+    <WithTooltip tip={tip} touch="tap" action={cost ? { label: t('prestige.upgrade'), disabled: !affordable, run: () => buyNode(def.id) } : undefined}>
       <button
         type="button"
         aria-label={`${name} ${level}/${def.maxLevel}`}

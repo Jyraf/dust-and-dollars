@@ -95,7 +95,7 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
   )
 
   return (
-    <WithTooltip tip={tip}>
+    <WithTooltip tip={tip} touch="button">
       <button
         type="button"
         onClick={() => buyEquipment(def.id)}
@@ -117,12 +117,13 @@ function EquipmentRow({ def }: { def: EquipmentSlotDef }) {
             <LevelPips level={quote.level} />
           </div>
           <div className="truncate text-xs italic text-accent">{t(`${def.i18nKey}.levels.${quote.level}`)}</div>
-          <div className="text-sm font-bold">
+          <div className="text-sm font-bold touch:pr-9">
             {maxed ? (
               <span className="text-coin">{t('equipment.maxed')}</span>
             ) : (
               <span className={quote.affordable ? 'text-good' : 'text-alert'}>{formatNumber(quote.cost!)} $</span>
             )}
+            <span className="hidden text-xs font-normal touch:block">{effectText(def, quote.nextLevel ?? quote.level)}</span>
           </div>
         </div>
       </button>

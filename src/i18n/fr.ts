@@ -6,6 +6,9 @@ export const fr = {
   app: {
     title: 'Dust & Dollars',
   },
+  common: {
+    info: 'Plus d’infos',
+  },
   hud: {
     perSecond: 'par seconde',
   },
@@ -731,6 +734,7 @@ export const fr = {
     owned: { one: '{count} possédé', other: '{count} possédés' },
     unknown: '???',
     unknownDescription: 'Quelque chose se prépare au bout de la rue…',
+    gain: '+{value} $/s',
     eachProduces: 'Chacun : {value} $/s',
     totalProduces: 'Total : {value} $/s ({share} %)',
     nextMilestone: 'Palier {next} : production ×2',
@@ -768,6 +772,7 @@ export const fr = {
     ingots: { one: '{n} lingot d’or', other: '{n} lingots d’or' },
     gain: 'En fondant une nouvelle ville maintenant, tu empoches',
     next: 'Lingot suivant : encore {amount} $ à gagner',
+    upgrade: 'Améliorer',
     found: 'Fonder une nouvelle ville',
     confirm: 'Quitter {town} pour de bon ?',
     lost: 'Tu laisses derrière toi : tes dollars, tes bâtiments, ton équipement et tes bonus en cours.',

@@ -1196,6 +1196,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Alliés** : ils n'apparaissent pas dans la rue, qui serait trop chargée. On les voit dans l'onglet Alliés, et en pied (52 × 74) pendant leur duel de sauvetage. Un avis d'enlèvement est cloué au bureau du shérif et ouvre l'onglet Alliés.
 - **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (La Ligne une fois ouverte, Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
+- **Au doigt**, il n'y a pas de survol (`ui/common/WithTooltip.tsx`). Écran tactile ou étroit : chaque carte de bâtiment ou d'équipement affiche ce que l'achat apporte (« +8,2 $/s », « Prime des bandits ×2,8 ») et un bouton « i » qui ouvre l'info-bulle ; toucher le reste de la carte achète toujours. Pour les nœuds du Prestige, le premier appui montre l'info-bulle, avec un bouton « Améliorer » : on ne dépense plus de lingots à l'aveugle. Pour les succès, un appui montre le détail. La bulle se ferme en touchant ailleurs ou en faisant défiler, et reste toujours entière à l'écran (`placeBubble.ts`).
 - Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
 
 ### 14.4 Animations
@@ -1477,3 +1478,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.28** : gares 2 et 3 de la Ligne (10.8). La Fratrie et le Trappeur blanc (9.11), deux compagnons à la fois (6.7), le Télégraphe (4.1), deux décors. Premiers prix trop hauts (la gare 2 arrivait 38 h après la première) ; Télégraphe affaibli après simulation (production ÷3, +1 % au lieu de +2 %). Debug : trois boutons pour la Ligne. |
 | 2026-12-24 | **v1.29** : le combat en coop devient un long siège en quatre étapes, d'une demi-heure, au repaire des bandits, à reprendre quand on veut et à relancer aussitôt (9.12). Le serveur change de route et gagne trois tables (15.10). |
 | 2026-12-24 | **v1.30** : grande passe sur les animations. Billy et les bandits vivent, quatre chutes et trois arrivées (14.4) ; passants, chien, poules, drapeaux, fumée et musique dans la rue (14.3). |
+| 2026-12-24 | **v1.31** : infos accessibles au doigt sur téléphone, pour les bâtiments, l'équipement, le Prestige et les succès (14). |
