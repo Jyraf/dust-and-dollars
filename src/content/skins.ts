@@ -6,8 +6,8 @@ import { TRINKETS } from './trinkets'
  * Skins de Billy (GDD §9.9), purement cosmétiques. Débloqués par un exploit, calculé sur la partie : rien à sauvegarder.
  * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts), son regard (`LOOKS` dans sprites/gazes.ts) et ses textes (`skins.<id>`).
  */
-export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold'
-export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed'
+export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold' | 'marshal' | 'steam'
+export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed' | 'medals'
 
 export interface SkinDef {
   id: SkinId
@@ -30,5 +30,8 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'banker', condition: 'ingots', value: 1_000 },
   { id: 'ghost', condition: 'towns', value: 10 },
   { id: 'gold', condition: 'trinketsMaxed', value: TRINKETS.length },
+  // Échangés contre des médailles du combat en coop (GDD §9.12) : `value` est le prix.
+  { id: 'marshal', condition: 'medals', value: 15 },
+  { id: 'steam', condition: 'medals', value: 45 },
 ]
 export const SKINS_BY_ID: Record<string, SkinDef | undefined> = Object.fromEntries(SKINS.map((d) => [d.id, d]))

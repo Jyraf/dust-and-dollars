@@ -20,6 +20,7 @@ import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
 import { useHeist } from '../../store/heistStore'
+import { useRaid } from '../../store/raidStore'
 import { useGame } from '../../store/gameStore'
 import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
@@ -30,6 +31,7 @@ import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
 import { Counter } from './Counter'
 import { HeistGang, HeistLoot, HeistTrain } from './HeistCast'
+import { Dizzy, RaidBoss, RaidMates } from './RaidCast'
 import { Labels } from './Labels'
 import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
@@ -58,6 +60,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const scenery = useGame((s) => s.game.permanent.settings.scenery)
   const duel = useDuel((s) => s.duel)
   const heist = useHeist((s) => s.heist)
+  const raid = useRaid((s) => s.fighting)
+  const raidHits = useRaid((s) => (s.fighting ? s.damage : 0))
   const tiers = useMemo(() => Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(buildings[def.id] ?? 0)])), [buildings])
   const { shown, pixels, works } = useStreet(tiers, town, scenery)
   const next = BUILDINGS.find((def) => !tiers[def.id])?.id
@@ -176,7 +180,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
 
   /** Toute la scène tire (GDD §3) : pas besoin de viser. Les autres boutons gardent leur action. */
   const onPress = (e: PointerEvent) => {
-    if (duel || heist || e.button !== 0) return
+    if (duel || heist || raid || e.button !== 0) return
     const button = (e.target as Element).closest('button')
     if (button && button !== target.current) return
     if (button) fire(e.clientX, e.clientY)
@@ -216,7 +220,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         {pixels && <StreetView pixels={pixels} railTier={visible.railroad ?? 0} night={night} />}
         <Labels tiers={visible} />
         {/* Face à une légende, les passants courent se cacher. */}
-        <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>
+        <div className={duel?.target.kind === 'legend' || raid ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /></div>
         {/* La diligence dorée roule ici : devant les bâtiments, derrière Billy et le bandit (EventsLayer). */}
         <div id={COACH_LANE} />
         {works.map((id) => <WorkSite key={id} id={id} />)}
@@ -231,6 +235,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
           <DuelCast duel={duel} />
         ) : heist ? (
           <HeistGang heist={heist} />
+        ) : raid ? (
+          <RaidBoss />
         ) : (
           <div className="absolute" style={at(309 - bandit.width / 2, H - 52 - bandit.height, bandit.width)}>
             <Shadow />
@@ -253,23 +259,25 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
             </button>
           </div>
         )}
+        <RaidMates />
         <Companion layer="front" />
         <div className="absolute" style={at(190, H - 88, 42)}>
           <Shadow />
-          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0)} /></div>
+          <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0) + raidHits} /></div>
+          {raid && <Dizzy />}
         </div>
         {heist && <HeistLoot heist={heist} />}
       </div>
 
       {/* Compteur à gauche, fiche du bandit à droite */}
-      {!duel && !heist && (
+      {!duel && !heist && !raid && (
         <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2 max-sm:inset-x-1 max-sm:top-1 max-sm:gap-1">
           <Hud />
           <BanditCard />
         </div>
       )}
       {!coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
-      <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>
+      {!raid && <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>}
       <MuteButton />
       {glory && <div aria-hidden className="fx-glory pointer-events-none absolute inset-0 mix-blend-overlay" />}
       {layer}

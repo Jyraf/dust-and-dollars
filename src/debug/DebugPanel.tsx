@@ -16,6 +16,7 @@ import { formatNumber } from '../core/numbers/format'
 import { parseNumber } from '../core/numbers/parse'
 import { t } from '../i18n'
 import { DAY_MS } from '../content/daylight'
+import { useRaid } from '../store/raidStore'
 import { useDuel } from '../store/duelStore'
 import { useUi } from '../store/uiStore'
 import { useGame } from '../store/gameStore'
@@ -187,6 +188,8 @@ export function DebugPanel() {
       <Row>
         <Button onClick={() => useUi.getState().shiftTime(DAY_MS / 4)}>{t('debug.time')}</Button>
         <Button onClick={() => useDuel.getState().startBossDuel()}>{t('debug.duel')}</Button>
+        <Button onClick={() => useRaid.getState().rehearse()}>{t('debug.raid')}</Button>
+        <Button onClick={actions.debugMedals}>{t('debug.medals')}</Button>
         <Button onClick={() => actions.debugGolden()}>{t('debug.golden')}</Button>
         <Button onClick={() => actions.debugChests(10)}>{t('debug.chests')}</Button>
         <Button onClick={actions.debugLine}>{t('debug.line')}</Button>

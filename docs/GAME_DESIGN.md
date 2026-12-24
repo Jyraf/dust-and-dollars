@@ -610,7 +610,7 @@ Facultatif, et présent seulement si le serveur est configuré (15.10). Un joueu
 
 - **Six classements** : fortune amassée, duel le plus rapide, villes fondées, affiches, bandits abattus, succès. À égalité, même rang. Le premier de chaque porte un titre (« Le plus riche », « La gâchette la plus rapide »…), dès que le groupe compte deux joueurs.
 - **Photo de profil** : la tête de Billy dans la tenue du joueur, skin compris ; en tenue normale, on voit son équipement. Un joueur dont le jeu n'est pas à jour a un Billy sans équipement.
-- **Aucun bonus de jeu** : le classement ne donne que la gloire.
+- **Aucun bonus de jeu** : le classement ne donne que la gloire. Le groupe sert aussi au combat en coop, qui, lui, rapporte (9.12).
 - **Mise à jour** : à l'ouverture du panneau et toutes les 5 minutes quand on regarde le jeu.
 - **Vie privée** : le groupe voit le nom, la ville, les scores et la dernière activité. Quitter le groupe efface la ligne. Un joueur absent 90 jours est retiré.
 - **Triche** : le jeu calcule ses scores lui-même, donc un bricoleur peut mentir. On l'accepte entre amis. Le serveur refuse seulement les valeurs absurdes, et 🐞 signale qui a ouvert le mode debug.
@@ -634,8 +634,10 @@ Purement cosmétiques : aucun bonus, pour que chacun porte ce qui lui plaît. Un
 | Banquier véreux | 1 000 lingots gagnés au total | costume rayé, melon, monocle, cigare, billets qui dépassent |
 | Fantôme de l'Ouest | 10 villes fondées | spectre bleuté, trou dans le chapeau, traîne de brume |
 | Billy en or | 12 accessoires au niveau 5 | l'équipement du moment, coulé dans l'or |
+| Marshal | 15 médailles (9.12) | long manteau blanc, pèlerine, étoile d'argent dans le dos |
+| Billy à vapeur | 45 médailles (9.12) | automate en cuivre, foyer dans le dos, tuyau de poêle en guise de chapeau |
 
-- Débloqués par des compteurs qui ne redescendent jamais, donc calculés sur la partie : rien à sauvegarder à part le choix, et les exploits passés comptent.
+- Débloqués par des compteurs qui ne redescendent jamais, donc calculés sur la partie : rien à sauvegarder à part le choix, et les exploits passés comptent. Exception : les skins à médailles s'achètent, et se montrent avant l'achat.
 - **Garde-robe** : dans le menu déroulant (touche V). Skins verrouillés en silhouette, avec condition et avancée. Notification au déblocage.
 
 ### 9.10 Attaque du train
@@ -672,6 +674,32 @@ Gardien de la première gare (10.8). **Ni son ni texte au moment de tirer** : to
 - **Pendant le duel** : chaque touche fait trembler la rue et flasher l'écran. À la dernière, la balle traverse l'écran au ralenti (1,3 s), son chapeau s'envole, il vacille et s'écroule au ralenti, puis la fiche de victoire apparaît.
 - Équité : pas de battement de cœur ni de teinte à l'écran ; les quatre poses sont chargées d'avance ; la nuit ne l'assombrit pas.
 - **Code** : `LEGEND` dans `content/line.ts`, `duelStore.ts` (`startLegend`), `DuelIntro.tsx` et `DuelLooks.tsx`, dessins dans `sprites/legends.ts` et `sprites/cinema.ts`.
+
+### 9.12 Combat en coop
+
+Une fois par heure, un groupe de Rivaux (9.8) attaque ensemble un ennemi. Demandé par le joueur (une heure plutôt qu'une semaine). Deux ennemis se relaient, choisis par lui à la place d'un éléphant mécanique qui ne lui plaisait pas :
+
+- **Le Fort Sans-Loi** : il sort de terre ; des bandits surgissent à ses cinq ouvertures. Vaincu, il s'écroule.
+- **Le gang au complet** : un des 13 chefs du Mur des primes, tiré au sort, debout sur un chariot blindé à mitrailleuse. Vaincu, le chariot explose ; sinon il s'enfuit.
+
+**Déroulement**
+1. **Alerte** : n'importe quel membre la sonne dans le panneau Rivaux. Les autres, s'ils ont le jeu ouvert, entendent la cloche et voient « Rejoindre » (délai de 30 s au plus, 1 min onglet masqué ; le titre de l'onglet prévient aussi).
+2. **Rassemblement** (2 min) : la partie continue, les présents s'alignent dans la rue, dans leur tenue.
+3. **Combat** (90 s) : chaque clic ou Espace est un tir, sans limite. La **cible jaune** change de place toutes les 3 s et vaut **5 tirs**. Quatre à six **salves** : après 1,1 s d'avertissement, tirer pendant 1,5 s laisse sonné 3 s. On peut encore rejoindre en cours de route.
+
+**Vie** : 800 par combattant, moins pour un retardataire (au prorata du temps restant). Un inscrit qui ne vient pas cesse de compter après 10 s. Tout le monde frappe pareil, riche ou fauché. Repère : un joueur seul, 5 clics/s, 60 % sur la cible, gagne en 50 s environ ; à Espace seul, il perd.
+
+| | Dollars | Médailles | Malle |
+|---|---|---|---|
+| Victoire | max(30 min de production, 1 500 primes), +10 % par ami qui a tiré (5 au plus) | 3 | 1, à la première victoire du jour |
+| Défaite | max(5 min, 250 primes) | 1 | — |
+
+- Il faut avoir tiré au moins une fois. Une récompense par heure au plus, même en changeant de groupe. Qui ferme le jeu avant la fin touche sa part en revenant, tant que personne n'a sonné l'alerte suivante.
+- Les **médailles** s'échangent contre deux skins (9.9). Stats : combats gagnés, record de dégâts, médailles.
+- **Simulation**, combat gagné toutes les heures avec 2 amis : dix villes 4 à 6 % plus vite pour un joueur type (21,5 → 20,3 h et 23,4 → 22,4 h sur deux parties), 14 % pour un actif (15,3 → 13,1 h).
+- **Réseau** : le serveur garde l'alerte et les dégâts de chacun, et décide de la victoire. Le jeu envoie son total toutes les 2 s, montre ses propres tirs tout de suite, et garde les tirs pendant une coupure. Salves et cibles sont calculées à partir de l'heure de l'alerte : tout le monde voit les mêmes sans rien échanger.
+- **Triche** : le serveur écarte seulement plus de 100 dégâts par seconde ; les récompenses sont calculées par le jeu. Accepté entre amis.
+- **Code** : règles partagées dans `content/raid.ts`, `RAID_REWARD` dans `content/events.ts`, `core/engine/raids.ts`, `store/raidStore.ts`, `RaidCast.tsx`, `RaidOverlay.tsx`, `RaidBanner.tsx`, `RaidCard.tsx`, `server/src/raid.ts`. Debug : « Combat en coop » lance une répétition de 8 s d'attente avec trois faux équipiers, sans récompense.
 
 ## 10. Prestige : « Fonder une nouvelle ville »
 
@@ -1287,7 +1315,7 @@ Facultative : sans elle, le jeu n'envoie rien. Elle n'apparaît dans les Options
 - **Échanges** : l'appareil qu'on regarde envoie sa partie à l'ouverture, toutes les minutes et en partant. Un onglet masqué n'envoie plus rien.
 - **Conflits** : chaque envoi cite la version dont il part ; le serveur refuse s'il en a une plus récente et la renvoie. Si le joueur n'a rien fait ici depuis le dernier échange, la partie en ligne est reprise sans question. Sinon, une fenêtre compare les deux (ville, fortune, succès, temps de jeu) et il choisit. La partie remplacée ici reste récupérable (« Annuler le dernier import »).
 - **Sécurités** : un envoi sans réponse est reconnu au suivant ; une partie d'une version plus récente du jeu n'est jamais écrasée ; « Tout effacer » délie l'appareil au lieu de vider la partie en ligne ; le code n'est jamais dans la partie exportée. Le rappel de sauvegarde (15.5) se tait sur un appareil relié.
-- **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go.
+- **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go. Le combat en coop (9.12) a sa propre limite, 300 requêtes par minute et par adresse, pour plusieurs joueurs sous le même toit ; un combat coûte une cinquantaine de requêtes par joueur.
 - **Code** : règles dans `src/sync/`, déroulement dans `store/syncStore.ts`, écrans `SyncDialog.tsx` et `SyncOptions.tsx`.
 
 ## 16. Roadmap
@@ -1395,3 +1423,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-23 | **v1.24** : attaque du train (9.10), photo de profil dans Rivaux (9.8), et trois pistes de fin de jeu à choisir (FIN_DE_JEU.md). |
 | 2026-12-24 | **v1.25** : la Ligne du Pacifique, choisie par le joueur parmi les trois pistes. Gare 1, le Grand Canyon : chantier (10.8), duel contre Le Sourd et son entrée en scène (9.11), décor et contrats du jour (10.9). |
 | 2026-12-24 | **v1.26** : face-à-face des regards avant les duels ordinaires (9.4, 9.5), grande scène de western et balle au ralenti pour les duels de légende (9.11). |
+| 2026-12-24 | **v1.27** : combat en coop toutes les heures (9.12), deux skins à médailles (9.9). Le serveur gagne une route et deux tables (15.10). |

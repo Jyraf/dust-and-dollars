@@ -39,6 +39,7 @@ describe('skins', () => {
       stats.bestReactionMs = ms
       expect(unlockedSkins(state).includes('ronin')).toBe(ok)
     }
+    state.permanent.raids.skins = { marshal: 1, steam: 1 }
     expect(unlockedSkins(state)).toEqual(SKINS.map((d) => d.id))
     state.permanent.stats.kills = 1e9
     expect(skinProgress(state, SKINS_BY_ID.undertaker!)).toBe(10_000)

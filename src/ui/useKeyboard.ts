@@ -4,6 +4,7 @@ import type { BuyMode } from '../core/state/types'
 import { startGlory } from './scene/GloryButton'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
+import { useRaid } from '../store/raidStore'
 import { t } from '../i18n'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { useUi, type PanelId, type ShopTab } from '../store/uiStore'
@@ -74,6 +75,10 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
           useHeist.getState().grab()
           return
         }
+        if (useRaid.getState().fighting) {
+          useRaid.getState().shoot(false)
+          return
+        }
         shootRef.current()
         if (debugRef.current && autofire === undefined) {
           autofire = window.setInterval(() => shootRef.current(), AUTOFIRE_MS)
@@ -105,6 +110,10 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
       }
       if (useHeist.getState().heist) {
         if (e.key === 'Escape' || e.key === 'Enter') useHeist.getState().close()
+        return
+      }
+      if (useRaid.getState().fighting) {
+        if (e.key === 'Escape' || e.key === 'Enter') useRaid.getState().close()
         return
       }
       if (e.key.toLowerCase() === 'g') {

@@ -85,6 +85,7 @@ export function createPermanentState(now: number): PermanentState {
     trinkets: { chests: 0, opened: 0, dry: 0, levels: Object.fromEntries(TRINKETS.map((d) => [d.id, 0])), slots: Array.from({ length: TRINKET_SLOTS }, () => '') },
     line: Object.fromEntries(STATIONS.map((s) => [s.id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 }])),
     contracts: { day: 0, base: {}, done: {}, total: 0 },
+    raids: { last: 0, chestDay: 0, medals: 0, won: 0, lost: 0, bestDamage: 0, skins: {} },
     bosses: {},
     achievements: {},
     tutorial: {},

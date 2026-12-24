@@ -3,12 +3,15 @@ import { startSoundtrack } from '../audio/soundtrack'
 import { DebugPanel } from '../debug/DebugPanel'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { startGameLoop } from '../store/loop'
+import { startRaids } from '../store/raidStore'
 import { startLeague } from '../store/leagueStore'
 import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
 import { DuelOverlay } from './scene/DuelOverlay'
 import { EventsLayer } from './scene/EventsLayer'
 import { HeistOverlay } from './scene/HeistOverlay'
+import { RaidBanner } from './scene/RaidBanner'
+import { RaidOverlay } from './scene/RaidOverlay'
 import { Scene } from './scene/Scene'
 import { BackupReminder } from './BackupReminder'
 import { SyncDialog } from './SyncDialog'
@@ -32,6 +35,7 @@ export function App() {
   useEffect(() => startSoundtrack(), [])
   useEffect(() => startSync(), [])
   useEffect(() => startLeague(), [])
+  useEffect(() => startRaids(), [])
   useReducedMotion()
   useTheme()
   useKeyboard(() => shootRef.current(), debug)
@@ -44,9 +48,11 @@ export function App() {
         <Tutorial />
         <BackupReminder />
         <EventsLayer />
+        <RaidBanner />
         <PanelOverlay />
         <DuelOverlay />
         <HeistOverlay />
+        <RaidOverlay />
       </section>
 
       {/* Colonne droite : boutique, puis menus */}

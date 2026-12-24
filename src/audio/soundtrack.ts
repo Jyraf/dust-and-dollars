@@ -3,6 +3,7 @@ import { LEGEND } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
+import { myFighter, useRaid } from '../store/raidStore'
 import { useGame } from '../store/gameStore'
 import { useUi } from '../store/uiStore'
 import { reducedMotion } from '../ui/effects/motion'
@@ -88,6 +89,18 @@ export function startSoundtrack(): () => void {
     }
   })
 
+  const stopRaid = useRaid.subscribe((now, before) => {
+    if (now.phase === 'gather' && before.phase !== 'gather' && !myFighter(now.raid)) play('alarm')
+    if (now.fighting && !before.fighting && !now.result) play('raidStart')
+    if (!now.fighting) return
+    if (now.damage > before.damage && before.fighting) play(now.damage - before.damage > 1 ? 'crit' : 'shot')
+    if (now.stunnedUntil > before.stunnedUntil) play('ricochet')
+    if (now.result && !before.result) {
+      play(now.result.won ? 'chestBurst' : 'lose')
+      if (now.result.won) play('win')
+    }
+  })
+
   const stopUi = useUi.subscribe((now, before) => {
     const seen = new Set(before.toasts.map((toast) => toast.id))
     for (const toast of now.toasts) {
@@ -106,6 +119,7 @@ export function startSoundtrack(): () => void {
     stopGame()
     stopDuel()
     stopHeist()
+    stopRaid()
     stopUi()
   }
 }

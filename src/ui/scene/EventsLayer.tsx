@@ -7,6 +7,7 @@ import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
 import { useHeist } from '../../store/heistStore'
+import { useRaid } from '../../store/raidStore'
 import { useGame } from '../../store/gameStore'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
 import { at, COACH_LANE, u } from './stage'
@@ -20,7 +21,8 @@ export function EventsLayer() {
   const tumbleweed = useGame((s) => s.events.tumbleweed)
   const duel = useDuel((s) => s.duel !== null)
   const heist = useHeist((s) => s.heist !== null)
-  const duelling = duel || heist
+  const raid = useRaid((s) => s.fighting)
+  const duelling = duel || heist || raid
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const ref = useRef<HTMLDivElement>(null)
 

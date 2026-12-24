@@ -14,12 +14,14 @@ const COUNTERS: Record<SkinCondition, (state: GameState) => number> = {
   towns: (s) => s.layer1.townsFounded,
   kills: (s) => s.permanent.stats.kills,
   companions: (s) => Object.keys(s.permanent.companion.unlocked).length,
+  medals: (s) => s.permanent.raids.medals,
   trinketsMaxed: (s) => Object.values(s.permanent.trinkets.levels).filter((level) => level >= TRINKET_MAX_LEVEL).length,
 }
 
 /** Avancée vers un skin, bornée à son objectif. */
 export const skinProgress = (state: GameState, def: SkinDef): number => Math.min(def.value, COUNTERS[def.condition](state))
-export const skinUnlocked = (state: GameState, def: SkinDef): boolean => skinProgress(state, def) >= def.value
+/** Un skin à médailles s'achète ; les autres se débloquent tout seuls. */
+export const skinUnlocked = (state: GameState, def: SkinDef): boolean => (def.condition === 'medals' ? !!state.permanent.raids.skins[def.id] : skinProgress(state, def) >= def.value)
 export const unlockedSkins = (state: GameState): SkinId[] => SKINS.filter((def) => skinUnlocked(state, def)).map((def) => def.id)
 
 /** Skin porté ; vide = la tenue normale. `all` : tout est essayable (debug). */

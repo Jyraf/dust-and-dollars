@@ -6,6 +6,8 @@ import { EVENT_TIMING, EVENTS_BY_ID } from '../src/content/events'
 import { catchEvent, resolveHeist, catchTumbleweed, pickEvent } from '../src/core/engine/events'
 import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
+import { resolveRaid } from '../src/core/engine/raids'
+import { RAID } from '../src/content/raid'
 import { eventDurationMultiplier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
 import type { GameState } from '../src/core/state/types'
@@ -22,11 +24,15 @@ export class SimEvents {
   /** Délais restants, en ms de jeu à fréquence ×1. */
   private eventMs: number
   private tumbleweedMs: number
+  private raidMs = RAID.everyMs
+  private raids = 0
 
   /** `catchRate` : part des événements que le joueur voit et attrape à temps. */
   constructor(
     private catchRate: number,
     seed: number,
+    /** Amis présents à un combat en coop gagné chaque heure de jeu ; absent = aucun combat. */
+    private raidFriends?: number,
   ) {
     this.rng = createRng(seed)
     this.eventMs = between(this.rng, EVENT_TIMING.delayMs)
@@ -43,6 +49,12 @@ export class SimEvents {
     let next = state
     this.eventMs -= dtMs * eventFrequencyMultiplier(state)
     this.tumbleweedMs -= dtMs
+    this.raidMs -= dtMs
+    if (this.raidMs <= 0) {
+      this.raidMs += RAID.everyMs
+      // Trois heures de jeu par jour : une malle tous les trois combats.
+      if (this.raidFriends !== undefined) next = resolveRaid(next, { startedAt: ++this.raids * RAID.everyMs, won: true, damage: 1, friends: this.raidFriends }, Math.ceil(this.raids / 3))?.state ?? next
+    }
     if (this.eventMs <= 0) {
       const def = pickEvent(this.rng)
       const caught = this.rng() < Math.min(1, this.catchRate * eventDurationMultiplier(state))

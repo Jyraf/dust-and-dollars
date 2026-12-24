@@ -475,5 +475,71 @@ const ronin: Costume = {
   },
 }
 
-export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin } as const satisfies Record<string, Costume>
+/** Marshal : long cache-poussière blanc, grande étoile d'argent dans le dos, chapeau noir. */
+const marshal: Costume = {
+  sleeve: 'cream', cuff: 'black', rise: 0,
+  legs: (s) => {
+    legs(s, rampOf('slate'))
+    shoes(s, 'black', 60)
+    for (const dx of [12.8, 0]) s.stamp(6 + Math.round(dx), 73, ['.l.', 'lml', '.l.'], keys('gold'))
+  },
+  body: (s) => {
+    const coat = rampOf('cream')
+    hang(s, [[12.6, 21.4], [18, 19], [24.6, 20], [28, 23], [27.6, 30], [26, 37], [28, 47], [30, 58], [31.6, 70], [18, 74], [6, 70], [8.4, 56], [11.4, 45], [12.6, 36], [11.2, 28], [10.8, 23.6]], 8, coat, [...BACKBONE.slice(0, 2), [13, 52, 1.1, 10, -1.4], [15.2, 54, 1.1, 10, 1], [22, 53, 1.1, 10, -1.3], [25, 53, 1.3, 10, 1]], (x) => 65 - Math.abs(x - 18) * 0.2)
+    for (let y = 45; y < 65; y++) s.px(18, y, y > 52 ? INK : coat[4])
+    // Pèlerine courte, bordée de noir
+    sculpt(s, [[[[12.4, 21.4], [18, 18.8], [25, 19.8], [28.8, 23.4], [29, 28.4], [20, 31], [10, 28.4], [10.6, 23.6]], 6]], coat)
+    for (let x = 11; x < 29; x++) { const y = 28 + Math.round(2 - Math.abs(x - 19.5) * 0.24); s.px(x, y, tone('black', 1)) }
+    // Grande étoile d'argent
+    s.stamp(12, 30, ['......k......', '.....klk.....', '.....klk.....', 'kkkkkllmkkkkk', 'kllllllmmmmdk', '.kkllllmmmkk.', '...kllmmmk...', '...kllmmmk...', '..kllmkmmdk..', '..klkk.kkdk..', '..kk.....kk..'], { ...keys('silver'), l: '#ffffff' })
+    s.rect(12, 42, 15, 2, tone('dark', 1)).rect(12, 42, 15, 1, tone('dark', 0)).stamp(17, 41, ['kkkk', 'klmk', 'kmdk', 'kkkk'], keys('gold'))
+  },
+  head: (s, r) => {
+    face(s, r, 'skin', 'silver')
+    // Foulard rouge impeccable
+    sculpt(s, [[shift([[14.2, 21], [16.8, 18.2], [22.4, 18.2], [24.8, 20.6], [22, 22.2], [16.8, 22.2]], 0, r), 2.2]], rampOf('red'))
+    const felt = rampOf('black')
+    sculpt(s, [[shift([[5.4, 5.6], [9, 7.4], [13, 7.2], [27, 7.2], [31, 7], [34.4, 5], [32.6, 9], [26, 10.2], [18, 10.6], [10, 9.8]], 0, r), 2.4]], felt)
+    sculpt(s, [[shift([[14.4, 8], [14.6, 2.6], [16.4, 0.4], [18.8, 1.6], [21.4, 0.2], [24.4, 1.6], [25.4, 5], [25.4, 8], [20, 9]], 0, r), 5]], felt, { bumps: [[19.2, 1.8, 1.3, 2.4, -2]] })
+    s.rect(15, 6 + r, 11, 2, tone('silver', 1)).rect(15, 6 + r, 5, 1, '#ffffff').stamp(20, 4 + r, ['.k.', 'klk', 'lll', 'klk'], { k: INK, l: tone('gold', 0) })
+  },
+}
+
+/** Billy à vapeur : un automate en cuivre bâti avec les restes d'un coffre-fort. Il siffle quand il s'énerve. */
+const steam: Costume = {
+  sleeve: 'bronze', cuff: 'gold', skin: 'steel', rise: 9,
+  legs: (s) => {
+    for (const dx of [12.8, 0]) {
+      const x = Math.round(dx)
+      sculpt(s, [[shift([[11, 42], [18.6, 42], [17.8, 56], [11, 56]], dx * 0.8), 3.6], [shift([[10.6, 60], [16.6, 60], [16.4, 73], [10.4, 73]], dx), 3]], rampOf('bronze'))
+      s.disc(14 + dx * 0.95, 58, 3.6, 3.6, 'gold', { shade: 1 }).disc(14 + dx * 0.95, 58, 1, 1, 'dark', { shade: 0, ink: false })
+      for (let y = 62; y < 73; y++) s.px(16 + x, y, tone('steel', y % 3 ? 1 : 0))
+      s.spans([[72, 9 + x, 17 + x], [75, 9 + x, 20 + x], [77, 9 + x, 20 + x]], 'slate', { shade: 2 })
+    }
+  },
+  body: (s) => {
+    sculpt(s, [[[[12, 22], [18, 19.4], [25, 20], [29, 23.4], [29.6, 32], [28, 43], [11, 43], [9.6, 32], [10, 24.6]], 8]], rampOf('bronze'), { bumps: [[14, 28, 3, 6, 1]] })
+    for (const y of [24, 40]) { for (let x = 11; x < 29; x++) if (s.get(x, y) !== INK) s.px(x, y, tone('gold', 0)).px(x, y + 1, tone('gold', 1)).px(x, y + 2, tone('gold', 2)); for (let x = 13; x < 28; x += 3) s.px(x, y + 1, INK) }
+    // Foyer dans le dos, et sa grille
+    s.spans([[28, 13, 25], [38, 13, 25]], 'dark', { shade: 0 })
+    for (let y = 29; y < 38; y++) for (let x = 14; x < 25; x++) s.px(x, y, x % 3 === 1 ? INK : ['#fff0a0', '#ffc04a', '#f0702a', '#a82c1c'][Math.min(3, Math.floor((37 - y) / 3 + hash(x, y, 6) * 1.4))])
+    // Manivelle à remonter
+    s.limb([[27, 33], [32, 33]], 1, 'steel', { shade: 0 }).disc(33.4, 31, 2.4, 2.4, 'gold', { shade: 1 }).disc(33.4, 35.4, 2.4, 2.4, 'gold', { shade: 1 })
+  },
+  head: (s, r) => {
+    // Cou à soufflet, tête en bouilloire, mâchoire articulée
+    for (let y = 16; y < 21; y++) s.rect(17, y + r, 7, 1, tone('steel', y % 2 ? 0 : 2)).px(16, y + r, INK).px(24, y + r, INK)
+    sculpt(s, [[shift([[13.4, 14], [13, 6], [15, 2.4], [20, 1.2], [25, 2.4], [27, 6], [27.2, 13], [25.4, 17], [15.6, 17]], 0, r), 6]], rampOf('bronze'), { bumps: [[16.6, 7, 1.4, 5, 1.4]] })
+    for (let x = 14; x < 27; x++) s.px(x, 13 + r, x % 3 ? tone('bronze', 2) : tone('gold', 0))
+    s.disc(23.6, 9 + r, 3.4, 3.4, 'gold', { shade: 1 }).disc(23.6, 9 + r, 1.8, 1.8, 'orange', { shade: 0 }).px(23, 8 + r, '#fff6c8')
+    s.disc(15.4, 10 + r, 2.4, 2.4, 'steel', { shade: 1 })
+    // Moustache en tôle, comme l'original
+    s.stamp(20, 13 + r, ['.kkkkkk.', 'klllmmmk', 'kmmkkkmk', '.kk..kk.'], keys('slate'))
+    // Un tuyau de poêle en guise de haut-de-forme
+    s.spans([[2 + r, 9, 31], [4 + r, 9, 31]], 'slate', { shade: 3 })
+    s.spans([[-6 + r, 15, 26], [2 + r, 15, 26]], 'slate', { shade: 3 }).spans([[-8 + r, 13, 28], [-6 + r, 13, 28]], 'gold', { shade: 2 }).spans([[-1 + r, 15, 26], [r, 15, 26]], 'red', { shade: 2 })
+  },
+}
+
+export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin, marshal, steam } as const satisfies Record<string, Costume>
 export type CostumeId = keyof typeof COSTUMES

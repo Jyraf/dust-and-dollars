@@ -59,6 +59,8 @@ export interface SimOptions {
   allies?: boolean
   /** Part des événements attrapés (0 à 1). Par défaut : 0, aucun événement. */
   events?: number
+  /** Amis présents à un combat en coop gagné chaque heure ; absent = aucun combat. */
+  raidFriends?: number
   /** Graine du tirage des événements. */
   seed?: number
   /** Construit la gare du Grand Canyon : lingots dès qu'il en a, dollars quand 20 min de revenu suffisent à finir. */
@@ -306,7 +308,7 @@ function options(state: GameState, cps: number): Option[] {
   return result
 }
 
-export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true }: SimOptions): SimResult {
+export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true, raidFriends }: SimOptions): SimResult {
   let state = createInitialState(0, createRng(42))
   let now = 0
   let lastPurchaseMs = 0
@@ -318,7 +320,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   const snapshots: SimResult['snapshots'] = []
   const towns: TownResult[] = []
   const rng = createRng(7)
-  const events = catchRate > 0 ? new SimEvents(catchRate, seed) : null
+  const events = catchRate > 0 ? new SimEvents(catchRate, seed, raidFriends) : null
   let awayMs = 0
   let nextBreakMs = session?.playMs ?? Infinity
   let rescueCount = 0

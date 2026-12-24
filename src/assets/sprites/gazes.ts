@@ -94,6 +94,32 @@ export const billyGaze = (hatLevel: number, squint: boolean): Canvas => {
 const SPECTRE = { dark: '#23405e', deep: '#3f6f95', mid: '#74abc9', light: '#b4dcea', white: '#f2fdff' }
 
 const LOOKS: Record<CostumeGaze, Look> = {
+  // Tempes argentées, regard droit, ruban d'argent
+  marshal: {
+    skin: 'skin', hair: 'silver', iris: '#4f82b0', moustache: true, thick: 3, shadow: 7, arch: (t) => 7 + t * 1.8,
+    over: (s) => {
+      brim(s, 'black', 5)
+      for (let x = 0; x < W; x++) s.px(x, 2, tone('silver', x % 7 ? 1 : 0))
+      s.stamp(44, 0, ['...l...', 'k..l..k', 'lllllll', '.lllll.', '..lll..', '.ll.ll.'], { l: tone('gold', 0), k: INK })
+    },
+  },
+  // Deux hublots braisés dans une tête en cuivre ; les volets se ferment
+  steam: {
+    skin: 'bronze', hair: 'steel', iris: '#000000',
+    over: (s, squint) => {
+      each(s, (x, y) => (y < 4 ? tone('slate', y ? 1 : 0) : y === 4 ? INK : y === 6 || y === 20 ? tone('bronze', 2) : tone('bronze', hash(x >> 1, y, 5) > 0.9 ? 0 : 1)))
+      for (let x = 4; x < W; x += 8) for (const y of [8, 22]) s.px(x, y, tone('gold', 0)).px(x + 1, y, tone('gold', 1)).px(x, y + 1, INK).px(x + 1, y + 1, INK)
+      for (const x of [31, 64]) {
+        s.disc(x, 14, 12.5, 8.6, 'gold', { shade: 3 }).disc(x, 14, 10, 6.6, 'dark', { shade: 0 })
+        each(s, (px, y) => {
+          const d = Math.hypot((px - x) / 1.4, y - 14)
+          return d < 2 ? '#fffbe0' : d < 3.6 ? '#ffd24a' : d < 5.2 ? '#f0702a' : null
+        })
+        if (squint) each(s, (px, y) => (Math.abs(px - x) < 11 && Math.hypot((px - x) / 10.5, (y - 14) / 7) < 1 && (y < 13 || y > 15) ? (y === 12 || y === 16 ? INK : tone('steel', y % 2 ? 1 : 2)) : null))
+      }
+      each(s, (x, y) => (Math.abs(x - 47.5) < 3 && y > 4 ? tone('gold', x < 46 ? 0 : x > 48 ? 2 : 1) : Math.abs(x - 47.5) < 4 && y > 4 ? INK : null))
+    },
+  },
   // Grands yeux verts, cils, taches de rousseur
   redhead: {
     skin: 'skin', hair: 'ginger', iris: '#3f8f4a', open: 4, thick: 2, shadow: 4, arch: (t) => 9 - 2.5 * Math.sin(t * 2.6) + t * 1.4,

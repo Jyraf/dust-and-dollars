@@ -76,6 +76,18 @@ export const HEIST = {
   bag: { productionSeconds: 6, bounties: 7 } as GainDef,
 } as const
 
+/** Récompenses du combat en coop (GDD §9.12) ; ses règles sont dans raid.ts. */
+export const RAID_REWARD = {
+  win: { productionSeconds: 1_800, bounties: 1_500 } as GainDef,
+  lose: { productionSeconds: 300, bounties: 250 } as GainDef,
+  /** Par ami présent, jusqu'au maximum. */
+  friendBonus: 0.1,
+  friendsMax: 5,
+  medals: { win: 3, lose: 1 },
+  /** À la première victoire du jour. */
+  chests: 1,
+} as const
+
 /** Duels (GDD §9.4 et §9.5). Temps en ms. */
 export const DUEL = {
   /** Face-à-face des regards avant un duel ordinaire : le second regard entre, les yeux se plissent, Billy répond. */

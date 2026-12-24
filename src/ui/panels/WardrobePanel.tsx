@@ -1,4 +1,4 @@
-import { BillySprite } from '../../assets/sprites'
+import { BillySprite, Sprite } from '../../assets/sprites'
 import { SKINS, type SkinDef } from '../../content/skins'
 import { skinProgress, skinUnlocked, wornSkin } from '../../core/engine/skins'
 import { formatNumber } from '../../core/numbers/format'
@@ -30,6 +30,8 @@ export function WardrobePanel() {
 function Outfit({ def, worn }: { def?: SkinDef; worn: boolean }) {
   const all = useUi((s) => s.allSkins)
   const open = useGame((s) => !def || all || skinUnlocked(s.game, def))
+  // Un skin à médailles se montre avant l'achat : on sait pour quoi on se bat.
+  const priced = !open && def?.condition === 'medals'
   const progress = useGame((s) => (def ? skinProgress(s.game, def) : 0))
   const update = useGame((s) => s.updateSettings)
   const levels = useBillyLevels()
@@ -39,9 +41,10 @@ function Outfit({ def, worn }: { def?: SkinDef; worn: boolean }) {
     <li>
       <button
         type="button"
-        disabled={!open}
+        disabled={!open && !(priced && progress >= def.value)}
         aria-pressed={worn}
         onClick={() => {
+          if (priced) useGame.getState().buySkin(id)
           update({ skin: id })
           play('equip')
         }}
@@ -49,11 +52,13 @@ function Outfit({ def, worn }: { def?: SkinDef; worn: boolean }) {
       >
         <span className="flex h-40 items-end justify-center">
           {/* Même arme pour tous, pour que les silhouettes se comparent bien */}
-          <BillySprite levels={{ ...levels, revolver: Math.min(2, levels.revolver) }} skin={id} className={`w-[4.6rem] ${open ? '' : 'opacity-45 brightness-0'}`} />
+          <BillySprite levels={{ ...levels, revolver: Math.min(2, levels.revolver) }} skin={id} className={`w-[4.6rem] ${open ? '' : priced ? 'opacity-80' : 'opacity-45 brightness-0'}`} />
         </span>
-        <span className="font-western font-bold leading-tight">{open ? t(`skins.${key}.name`) : '???'}</span>
+        <span className="font-western font-bold leading-tight">{open || priced ? t(`skins.${key}.name`) : '???'}</span>
         {open ? (
           <span className="text-[11px] italic leading-tight text-ink/70">« {t(`skins.${key}.description`)} »</span>
+        ) : priced && progress >= def.value ? (
+          <span className="ui-danger mt-auto flex items-center gap-1 rounded bg-wanted px-2 py-0.5 text-xs font-bold text-paper"><Sprite id="raid.medal" className="w-3.5" />{t('raid.exchange')} · {def.value}</span>
         ) : (
           <>
             <span className="text-xs leading-tight">{t(`skins.${key}.how`)}</span>

@@ -6,6 +6,7 @@ import { useGame } from '../../store/gameStore'
 import { useLeague } from '../../store/leagueStore'
 import { Portrait } from '../common/Portrait'
 import { lookOf, rank, RANKINGS, type Placed, type Ranking, type Rival } from '../../sync/league'
+import { RaidCard } from './RaidCard'
 import { showCode } from '../../sync/protocol'
 
 const BUTTON = 'rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-40'
@@ -69,6 +70,7 @@ function Board({ group }: { group: string }) {
   }
   return (
     <>
+      <RaidCard />
       <div role="tablist" className="flex flex-wrap gap-1">
         {RANKINGS.map((id) => (
           <button key={id} type="button" role="tab" aria-selected={by === id} onClick={() => setBy(id)} className={`ui-chip rounded border border-line px-2 py-0.5 text-xs font-bold ${by === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}>

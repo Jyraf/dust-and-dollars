@@ -174,6 +174,20 @@ export interface ContractsState {
   total: number
 }
 
+/** Combats en coop (GDD §9.12). */
+export interface RaidsState {
+  /** Alerte du dernier combat réglé (heure du serveur) : ses récompenses ne tombent qu'une fois. */
+  last: number
+  /** Jour de la dernière malle gagnée. */
+  chestDay: number
+  medals: number
+  won: number
+  lost: number
+  bestDamage: number
+  /** Skins échangés contre des médailles (1). */
+  skins: Record<string, number>
+}
+
 export interface PermanentState {
   stats: {
     totalEarned: Decimal
@@ -213,6 +227,7 @@ export interface PermanentState {
   trinkets: TrinketsState
   line: Record<string, StationState>
   contracts: ContractsState
+  raids: RaidsState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
   bosses: Record<string, number>
   /** Succès obtenus : identifiant → date d'obtention (ms). */
