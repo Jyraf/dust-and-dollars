@@ -1,6 +1,6 @@
 import { type AllyDef } from '../../content/allies'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
-import { formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 
 /** Textes dérivés des données d'un allié. */
@@ -15,7 +15,7 @@ export function allyEffectText(def: AllyDef, level: number): string {
     const building = t(`${BUILDINGS_BY_ID[effect.buildingId].i18nKey}.name`)
     return t('allies.effects.buildingMult', { building, value: formatNumber(value) })
   }
-  return t(`allies.effects.${effect.type}`, { value: value.toLocaleString('fr-FR') })
+  return t(`allies.effects.${effect.type}`, { value: formatDecimal(value) })
 }
 
 export function allyConditionText(def: AllyDef): string {

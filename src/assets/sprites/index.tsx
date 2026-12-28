@@ -2,7 +2,7 @@ import { ALLY_ART, allyCanvas } from './allies'
 import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
 import { COSTUMES, type Costume } from './costumes'
-import { BILLY_HEIGHT, BILLY_LAYERS, billyCanvas, iconCanvas, type BillyLayer } from './billy'
+import { BILLY_HEIGHT, BILLY_LAYERS, billyCanvas, iconCanvas, MYTHIC_LOOK, type BillyLayer } from './billy'
 import { BOSS_ART, BOSS_CAST, BOSS_GAZES } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
@@ -13,6 +13,9 @@ import { billyGaze, costumeGaze } from './gazes'
 import { HEIST_ART } from './heist'
 import { hitchCanvas, HITCH_POSES, horseCanvas, type HitchPose } from './horse'
 import { BROTHERS_ART } from './legendBrothers'
+import { BLASTER_ART } from './legendBlaster'
+import { doubleCanvas, glow, shade } from './legendDouble'
+import { MIRAGE_ART } from './legendMirage'
 import { LEGEND_ART } from './legends'
 import { TRAPPER_ART } from './legendTrapper'
 import { RAID_ART } from './raid'
@@ -26,7 +29,7 @@ import { TRINKET_ART } from './trinkets'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...BROTHERS_ART, ...TRAPPER_ART, ...CINEMA_ART, ...RAID_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...BROTHERS_ART, ...TRAPPER_ART, ...MIRAGE_ART, ...BLASTER_ART, ...CINEMA_ART, ...RAID_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })
@@ -41,8 +44,12 @@ registry['event.gangBoss'] = BOSS_ART.outlaw
 for (const id of BANDIT_SPRITE_IDS) registry[`bandit.${id}`] = () => banditCanvas(id)
 for (const id of BUILDING_SPRITE_IDS) for (let tier = 1; tier <= 5; tier++) registry[`building.${id}.${tier}`] = () => buildingCanvas(id, tier)
 
+// Ton double, pour qui n'a pas de partie sous la main ; en jeu, FoeSprite le dessine dans la tenue du joueur.
+const SAMPLE: Record<BillyLayer, number> = { pants: 2, boots: 2, vest: 2, belt: 1, scarf: 2, hat: 2, revolver: 1 }
+for (const part of ['', '.spin', '.tip', '.draw', '.bare', '.hatOnly', '.eyes', '.squint', '.boot', '.spur', '.hand', '.handTense']) registry[`legend.pacific${part}`] = () => getDouble(SAMPLE, '', part)
+
 // Icônes de la boutique. Celle du niveau 0 montre la pièce du niveau 1, en silhouette côté interface ; sauf l'arme, que Billy a dès le départ.
-for (let level = 0; level <= 5; level++) {
+for (let level = 0; level <= MYTHIC_LOOK; level++) {
   for (const layer of BILLY_LAYERS) registry[`icon.${layer}.${level}`] = () => iconCanvas(layer, layer === 'revolver' ? level : Math.max(1, level))
   registry[`icon.horse.${level}`] = () => horseCanvas(level)
   if (level === 0) registry['hitch.0.stand'] = () => hitchCanvas(0, 'stand')
@@ -83,11 +90,15 @@ export const BILLY_POSES = ['dip', 'blink', 'look', 'kick', 'settle'] as const
 export const BILLY_SPINS = ['spin1', 'spin2', 'spin3'] as const
 export type BillyPose = '' | (typeof BILLY_POSES)[number] | (typeof BILLY_SPINS)[number]
 
+/** Billy en or recolore la tenue du moment au lieu de la cacher. */
+const costumeOf = (skin: SkinId | '') => (skin && skin !== 'gold' ? skin : undefined)
+const recolor = (canvas: Canvas, skin: SkinId | ''): Canvas => (skin === 'gold' ? gild(canvas) : canvas)
+
 /** Une pose de Billy (GDD §14.4), quelle que soit sa tenue. */
 export function getBillyPose(levels: Record<BillyLayer, number>, skin: SkinId | '', pose: BillyPose): Canvas {
   const rest = getBilly(levels, skin)
   if (!pose) return rest
-  const costume = skin && skin !== 'gold' ? skin : undefined
+  const costume = costumeOf(skin)
   const id = `pose:${pose}:${skin}:${costume ? levels.revolver : BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
   let canvas = drawn.get(id)
   if (canvas) return canvas
@@ -99,18 +110,18 @@ export function getBillyPose(levels: Record<BillyLayer, number>, skin: SkinId | 
   else if (pose === 'settle') canvas = kick(rest, waist, 1, 33)
   else {
     canvas = billyCanvas(levels, costume, Number(pose.slice(4)))
-    if (skin === 'gold') canvas = gild(canvas)
+    canvas = recolor(canvas, skin)
   }
   drawn.set(id, canvas)
   return canvas
 }
 
 export function getBilly(levels: Record<BillyLayer, number>, skin: SkinId | '' = ''): Canvas {
-  const costume = skin && skin !== 'gold' ? skin : undefined
+  const costume = costumeOf(skin)
   // Un costume cache tout l'équipement, sauf l'arme
   const id = `billy:${skin}:${costume ? levels.revolver : BILLY_LAYERS.map((layer) => levels[layer]).join('-')}`
   let canvas = drawn.get(id)
-  if (!canvas) drawn.set(id, (canvas = skin === 'gold' ? gild(billyCanvas(levels)) : billyCanvas(levels, costume)))
+  if (!canvas) drawn.set(id, (canvas = recolor(billyCanvas(levels, costume), skin)))
   return canvas
 }
 
@@ -129,14 +140,29 @@ export function getPortrait(levels: Record<BillyLayer, number>, skin: SkinId | '
 
 /** Gros plan sur les yeux de Billy, dans sa tenue du moment (entrée en scène d'une légende). */
 export function getGaze(levels: Record<BillyLayer, number>, skin: SkinId | '', squint: boolean): Canvas {
-  const costume = skin && skin !== 'gold' ? skin : undefined
+  const costume = costumeOf(skin)
   const id = `gaze:${skin}:${costume ? '' : levels.hat}:${squint}`
   let canvas = drawn.get(id)
   if (!canvas) {
     canvas = costume ? costumeGaze(costume, squint) : billyGaze(levels.hat, squint)
-    if (skin === 'gold') canvas = gild(canvas)
+    canvas = recolor(canvas, skin)
     drawn.set(id, canvas)
   }
+  return canvas
+}
+
+/** Ton double (GDD §9.11), dans la tenue du joueur, vu de face, les yeux rouges. */
+export function getDouble(worn: Record<BillyLayer, number>, skin: SkinId | '', part: string): Canvas {
+  const levels = worn, costume = costumeOf(skin)
+  const id = `double:${part}:${costume ?? BILLY_LAYERS.map((layer) => (layer === 'revolver' ? 0 : levels[layer])).join('-')}`
+  let canvas = drawn.get(id)
+  if (canvas) return canvas
+  if (part === '.eyes' || part === '.squint') {
+    const gaze = costume ? costumeGaze(costume, part === '.squint') : billyGaze(levels.hat, part === '.squint')
+    canvas = glow(shade(gaze), gaze, ['#f4ecd8', '#fffbe6', '#ffffff'], 11, 19)
+  } else if (['.boot', '.spur', '.hand', '.handTense'].includes(part)) canvas = shade(getSprite(`legend.canyon${part}`))
+  else canvas = doubleCanvas(levels, costume, part)
+  drawn.set(id, canvas)
   return canvas
 }
 

@@ -1,6 +1,7 @@
 import type { BossLook } from '../../content/bosses'
 import type { SkinId } from '../../content/skins'
 import { hash, INK, type Canvas } from './canvas'
+import { LAVA } from './costumes'
 import { Sheet, tone, type Material } from './sheet'
 
 /**
@@ -83,7 +84,7 @@ function gaze(look: Look, squint: boolean): Canvas {
 
 const BILLY: Look = { skin: 'skin', hair: 'hair', iris: '#4a2a1a', moustache: true }
 /** Chapeau de chaque niveau, mêmes matières que dans billy.ts. */
-const HATS: readonly (Material | null)[] = [null, 'straw', 'worn', 'felt', 'black', 'gold']
+const HATS: readonly (Material | null)[] = [null, 'straw', 'worn', 'felt', 'black', 'gold', 'leather']
 
 /** Regard de Billy dans sa tenue normale : son chapeau change avec son niveau. */
 export const billyGaze = (hatLevel: number, squint: boolean): Canvas => {
@@ -118,6 +119,28 @@ const LOOKS: Record<CostumeGaze, Look> = {
       for (const flip of [false, true]) for (const [x, y] of [[20, 15], [19, 14], [18, 13], [17, 12], [20, 17], [19, 18], [18, 19], [17, 20], [25, 19], [27, 20], [29, 20], [31, 20], [33, 20], [35, 19], [41, 12], [41, 13], [41, 14]] as const) s.px(flip ? W - 1 - x : x, y, line)
       each(s, (x, y) => (x < 12 || x > 83 || y < 8 ? null : y > 19 && Math.abs(x - 47) > 11 && hash(x, y, 7) > 0.5 ? tone('dark', 0) : hash(x, y, 17) > 0.975 ? tone('duster', 0) : null))
     },
+  },
+  // Pas de visage : du noir, des fissures, et deux brasiers sous un bord de chapeau qui se consume
+  ember: {
+    skin: 'black', hair: 'black', iris: '#000000',
+    over: (s, squint) => each(s, (x, y) => {
+      const m = Math.min(x, 95 - x), edge = 4 + Math.round(hash(x >> 1, 3) * 1.6)
+      if (y < edge) return tone('black', y === 0 ? 0 : 1)
+      if (y === edge) return LAVA[hash(x, 5) > 0.4 ? 1 : 2]
+      if (y === edge + 1) return LAVA[3]
+      // Deux yeux en amande, inclinés vers le nez, plus blancs au cœur
+      const cy = 14 + (m - 31) * 0.16, d = ((m - 31) / 10.5) ** 2 + ((y - cy) / (squint ? 1.7 : 3.6)) ** 2
+      if (d < 0.3) return '#fffbe6'
+      if (d < 0.62) return LAVA[1]
+      if (d < 1) return LAVA[2]
+      if (d < 1.5) return LAVA[3]
+      // Des flammèches qui s'échappent vers les tempes
+      if (m < 24 && m > 8 && Math.abs(y - (10 + (m - 24) * 0.25 + Math.sin(m * 0.9) * 1.2)) < (m - 6) / 14) return LAVA[m > 17 ? 2 : 3]
+      // Peau de charbon fendue
+      const crack = Math.abs(((x * 0.37 + Math.sin(y * 0.8) * 1.6 + y * 0.5) % 9) - 4.5)
+      if (y > 17 && crack < 0.22) return LAVA[y > 20 ? 2 : 3]
+      return hash(x >> 1, y >> 1, 4) > 0.86 ? '#2c2428' : '#1a1418'
+    }),
   },
   // Tempes argentées, regard droit, ruban d'argent
   marshal: {

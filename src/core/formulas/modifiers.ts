@@ -4,6 +4,7 @@ import { BUILDINGS, type BuildingDef, type SpecialtyType } from '../../content/b
 import { COMPANION, COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
+import { MYTHICS, type MythicDef, type MythicEffect } from '../../content/mythic'
 import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
 import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectType } from '../../content/trinkets'
@@ -15,6 +16,16 @@ import type { GameState } from '../state/types'
  * Point unique d'agrégation des modificateurs (GDD §15.3).
  * Équipement, succès, alliés, bonus temporaires et arbre de prestige.
  */
+
+/** Retient le résultat d'un calcul tant que l'état ne change pas : l'interface le redemande des dizaines de fois par image. */
+export function perState<T>(compute: (state: GameState) => T): (state: GameState) => T {
+  const known = new WeakMap<GameState, { value: T }>()
+  return (state) => {
+    let entry = known.get(state)
+    if (!entry) known.set(state, (entry = { value: compute(state) }))
+    return entry.value
+  }
+}
 
 export function nodeLevel(state: GameState, nodeId: string): number {
   const level = state.layer1.nodes[nodeId] ?? 0
@@ -61,14 +72,36 @@ export function trinketValue(state: GameState, type: TrinketEffectType): number 
   }
   return 0
 }
-/** Lanterne : production en plus la nuit, jeu ouvert. */
+/** Pièce mythique d'un emplacement : 0, 1, puis une étoile par niveau (GDD §5.10). */
+export const mythicLevel = (state: GameState, id: string): number => Math.max(0, Math.floor(state.permanent.mythics[id] ?? 0))
+/** Rang du dessin d'un emplacement : son niveau, ou 6 pour la pièce mythique. */
+export const gearLook = (state: GameState, id: string): number => (mythicLevel(state, id) > 0 ? EQUIPMENT_MAX_LEVEL + 1 : equipmentLevel(state, id))
+/** Effet d'une pièce à un niveau donné ; `stars` : ce que font ses étoiles, quand c'est autre chose. */
+export function mythicEffect({ effect, value, star, starEffect }: MythicDef, level: number, type: MythicEffect = effect): number {
+  if (level < 1) return 0
+  if (type === starEffect) return star * (level - 1)
+  if (starEffect) return value
+  return effect === 'eventAgain' ? 1 - (1 - value) * (1 - star) ** (level - 1) : value + star * (level - 1)
+}
+/** Somme d'un effet mythique ; 0 sans la pièce. */
+export function mythicValue(state: GameState, type: MythicEffect): number {
+  let result = 0
+  for (const def of MYTHICS) if (def.effect === type || def.starEffect === type) result += mythicEffect(def, mythicLevel(state, def.id), type)
+  return result
+}
+/** Veste et Pantalon mythiques se multiplient. */
+const mythicProduction = (state: GameState): number => MYTHICS.reduce((all, def) => (def.effect === 'prodMult' ? all * (1 + mythicEffect(def, mythicLevel(state, def.id))) : all), 1)
+/** Ce que paie un coup critique (Foulard mythique). */
+export const critMultiplier = (state: GameState): number => BALANCE.critMultiplier * (1 + mythicValue(state, 'critPay'))
+
+/** Lanterne et Cadran solaire : production en plus la nuit ou le jour, jeu ouvert. */
 export const lanternMultiplier = (state: GameState): number => {
-  const bonus = trinketValue(state, 'nightProduction')
-  return bonus > 0 && isNightAt(state.permanent.stats.playTimeMs) ? 1 + bonus : 1
+  const [night, day] = [trinketValue(state, 'nightProduction'), trinketValue(state, 'dayProduction')]
+  return night > 0 || day > 0 ? 1 + (isNightAt(state.permanent.stats.playTimeMs) ? night : day) : 1
 }
 
-/** Coût des bâtiments (E2, Chemin de fer) et de l'équipement (Magasin général). */
-export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost'))
+/** Coût des bâtiments (E2, Chemin de fer, Plume) et de l'équipement (Magasin général). */
+export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost')) * (1 - trinketValue(state, 'buildingCost'))
 export const equipmentCostModifier = (state: GameState): number => 1 - specialty(state, 'equipmentCost')
 /** Vitesse du compagnon (Ranch, Harmonica). */
 export const companionSpeed = (state: GameState): number => (1 + specialty(state, 'companionSpeed')) * (1 + trinketValue(state, 'companionSpeed'))
@@ -90,16 +123,20 @@ export const hasTalent = (state: GameState, type: CompanionDef['talent']['type']
 function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult'): number {
   return talents(state).reduce((all, talent) => (talent.type === type ? all * talent.value : all), 1)
 }
-/** Gain de tous les tirs, prime et part de production (vautour). */
-export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult')
-/** Temps laissé en plus par tous les adversaires de duel (moufette), en ms. */
+/** Gain de tous les tirs, prime et part de production (vautour, Chapeau mythique). */
+export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult') * (1 + mythicValue(state, 'shotMult'))
+/** Temps laissé en plus par tous les adversaires de duel (moufette, Miroir, Santiags mythiques), en ms. */
 function duelSlow(state: GameState): number {
-  return talents(state).reduce((all, talent) => (talent.type === 'duelSlow' ? all + talent.value : all), 0)
+  return talents(state).reduce((all, talent) => (talent.type === 'duelSlow' ? all + talent.value : all), trinketValue(state, 'duelSlow') + mythicValue(state, 'duelSlow'))
 }
 /** Durée des bonus : Q5, le Saloon, la Montre et l'opossum (qui ne change pas le temps à l'écran). */
 export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult') * (1 + specialty(state, 'buffDuration')) * (1 + trinketValue(state, 'buffDuration'))
-/** Gains des duels contre les chefs de gang (P3, Bureau du shérif). */
-export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain'))
+/** Butin du train (Fabrique de dynamite). */
+export const heistGainMultiplier = (state: GameState): number => 1 + specialty(state, 'heistGain')
+/** Part de lingots en plus à chaque ville fondée (Routes). */
+export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain')
+/** Gains des duels contre les chefs de gang (P3, Bureau du shérif, étoiles des Santiags). */
+export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain')) * (1 + mythicValue(state, 'duelGain'))
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
 export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state)
 export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state)
@@ -108,8 +145,8 @@ export const goldenChanceMultiplier = (state: GameState): number => multiplyNode
 export const goldenSecondsBonus = (state: GameState): number => sumNodes(state, 'goldenSecondsAdd')
 /** Part de la production en plus à chaque tir (G3, Pompes funèbres, Cure-dents). */
 export const shotShareBonus = (state: GameState): number => sumNodes(state, 'shotShareAdd') + specialty(state, 'shotShare') + trinketValue(state, 'shotShare')
-/** Production en plus quand la série est pleine (G2, G4, Mine d'or), et répit avant qu'elle redescende (G5). */
-export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd') + specialty(state, 'streak')
+/** Production en plus quand la série est pleine (G2, G4, Mine d'or, Éperons), et répit avant qu'elle redescende (G5). */
+export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd') + specialty(state, 'streak') + trinketValue(state, 'streak')
 export const streakGrace = (state: GameState): number => BALANCE.streakGraceMs + sumNodes(state, 'streakGraceAdd')
 export const streakMultiplier = (state: GameState): number => 1 + (streakMax(state) * Math.min(state.run.streak, BALANCE.streakShots)) / BALANCE.streakShots
 /** Plafond de critique : 75 %, 85 % avec G5. */
@@ -189,9 +226,8 @@ export function lineProductionMultiplier(state: GameState): number {
   return result
 }
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne. */
-export function productionMultiplier(state: GameState): number {
-  return (
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne × pièces mythiques. */
+export const productionMultiplier = perState((state: GameState): number => (
     multiplyEquipment(state, 'prodMult') *
     achievementMultiplier(state) *
     multiplyAllies(state, 'prodMult') *
@@ -202,13 +238,13 @@ export function productionMultiplier(state: GameState): number {
     lineProductionMultiplier(state) *
     (1 + specialty(state, 'production')) *
     (1 + trinketValue(state, 'production')) *
-    lanternMultiplier(state)
-  )
-}
+    lanternMultiplier(state) *
+    mythicProduction(state)
+))
 
-/** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais. */
+/** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais × Cloche. */
 export function eventFrequencyMultiplier(state: GameState): number {
-  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult') * companionMult(state, 'eventFreqMult') * (1 + specialty(state, 'eventFreq'))
+  return multiplyEquipment(state, 'eventFreqMult') * multiplyNodes(state, 'eventFreqMult') * companionMult(state, 'eventFreqMult') * (1 + specialty(state, 'eventFreq')) * (1 + trinketValue(state, 'eventFreq'))
 }
 
 /** Bonus de critique additif : Foulard + Santiags + Tireuse d'élite + nœuds + Fer à cheval. */
@@ -223,10 +259,10 @@ export function critBonus(state: GameState): number {
   return result
 }
 
-/** Plafond et taux des gains hors-ligne : Cheval + nœuds + Banque + Oreiller (taux limité à 100 %). */
+/** Plafond et taux des gains hors-ligne : Cheval (mythique compris) + nœuds + Banque + Oreiller (taux limité à 100 %). */
 export function offlineSettings(state: GameState): { capHours: number; rate: number } {
   const horse = EQUIPMENT.find((d) => d.effect.type === 'offline')
-  const vault = specialty(state, 'offlineCap') + trinketValue(state, 'offlineCap')
+  const vault = specialty(state, 'offlineCap') + trinketValue(state, 'offlineCap') + mythicValue(state, 'offlineCap')
   if (!horse || horse.effect.type !== 'offline') return { capHours: 8, rate: 0.5 }
   const level = equipmentLevel(state, horse.id)
   return {

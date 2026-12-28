@@ -10,7 +10,7 @@ import type { GameState } from '../state/types'
 import { quotePurchase } from './buildings'
 import { goldenChance, shotShare } from './combat'
 import { quoteEquipment } from './equipment'
-import { buffDurationMultiplier, companionSpeed, duelGainMultiplier, eventFrequencyMultiplier, offlineSettings, specialtyLevel, specialtyValue, streakMax } from './modifiers'
+import { buffDurationMultiplier, companionSpeed, duelGainMultiplier, eventFrequencyMultiplier, heistGainMultiplier, ingotGainBonus, offlineSettings, specialtyLevel, specialtyValue, streakMax } from './modifiers'
 
 const base = createInitialState(0, createRng(1))
 /** Ville où `id` a exactement `levels` niveaux de spécialité, moins `missing` exemplaires. */
@@ -40,6 +40,8 @@ describe('spécialités des bâtiments', () => {
     expect(streakMax(withLevels('goldMine', 2))).toBeCloseTo(BALANCE.streakBonus + 2 * value('goldMine'))
     expect(eventFrequencyMultiplier(withLevels('stagecoach', 2))).toBeCloseTo(eventFrequencyMultiplier(base) * (1 + 2 * value('stagecoach')))
     expect(offlineSettings(withLevels('bank', 3)).capHours).toBeCloseTo(offlineSettings(base).capHours + 3 * value('bank'))
+    expect(ingotGainBonus(withLevels('roads', 3))).toBeCloseTo(3 * value('roads'))
+    expect(heistGainMultiplier(withLevels('dynamite', 2))).toBeCloseTo(1 + 2 * value('dynamite'))
     expect(duelGainMultiplier(withLevels('sheriff', 2))).toBeCloseTo(1 + 2 * value('sheriff'))
   })
 

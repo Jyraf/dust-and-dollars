@@ -45,7 +45,7 @@ const arms = (s: Sheet, cloth: Material, cuff: Material) =>
     .spans([[51, 7, 15], [54, 7, 15]], cuff, { shade: 2 }).spans([[29, 59, 67], [32, 59, 67]], cuff, { shade: 2 })
 
 /** Une cartouchière en travers : départ, longueur, pente. */
-function bullets(s: Sheet, x0: number, y0: number, length: number, slope: number, step = 1) {
+export function bullets(s: Sheet, x0: number, y0: number, length: number, slope: number, step = 1) {
   for (let i = 0; i < length; i++) {
     const [x, y, on] = [x0 + i * step, y0 + Math.round(i * slope), i % 3 !== 2]
     s.px(x, y - 1, INK).px(x, y, on ? tone('gold', 0) : tone('dark')).px(x, y + 1, on ? tone('gold') : tone('dark')).px(x, y + 2, tone('leather', on ? 1 : 2)).px(x, y + 3, INK)
@@ -83,7 +83,7 @@ export function head(s: Sheet, skin: Material, hair: Material, eyes = '#fff2d8')
 }
 
 /** Foulard noué autour du cou. */
-const bandana = (s: Sheet, cloth: Material) => s.spans([[24, 27, 44], [27, 27, 44], [33, 34, 37]], cloth, { shade: 3 }).stamp(29, 25, ['l....l....d.', '.ll...l..d..', '...ll.l.d...', '.....ll.....'], keys(cloth))
+export const bandana = (s: Sheet, cloth: Material) => s.spans([[24, 27, 44], [27, 27, 44], [33, 34, 37]], cloth, { shade: 3 }).stamp(29, 25, ['l....l....d.', '.ll...l..d..', '...ll.l.d...', '.....ll.....'], keys(cloth))
 
 /** Le Balafré : hors-la-loi en noir, cache-œil, cartouchières croisées, un colt dans chaque main. */
 function outlaw(): Canvas {

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { HITCH_POSES, type HitchPose } from '../../assets/sprites/horse'
-import { equipmentLevel } from '../../core/formulas/modifiers'
+import { gearLook } from '../../core/formulas/modifiers'
 import { useGame } from '../../store/gameStore'
 import { reducedMotion } from '../effects/motion'
 
@@ -17,8 +17,8 @@ const HABITS: readonly (readonly Step[])[] = [
 const POSES = Object.keys(HITCH_POSES) as HitchPose[]
 
 /** La monture de Billy, attachée à sa barre : elle boit, chasse les mouches, tourne une oreille (GDD §14.3). */
-export function HitchedHorse() {
-  const level = useGame((s) => equipmentLevel(s.game, 'horse'))
+export const HitchedHorse = memo(function HitchedHorse() {
+  const level = useGame((s) => gearLook(s.game, 'horse'))
   const [pose, setPose] = useState<HitchPose>('stand')
   // Les poses se dessinent une à une, puis restent empilées : aucun à-coup, aucun clignotement
   const [ready, setReady] = useState(1)
@@ -53,4 +53,4 @@ export function HitchedHorse() {
       ))}
     </div>
   )
-}
+})

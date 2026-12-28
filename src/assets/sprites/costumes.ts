@@ -658,5 +658,84 @@ const drifter: Costume = {
   },
 }
 
-export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin, marshal, steam, giraffe, drifter } as const satisfies Record<string, Costume>
+/** Couleurs de la lave, du cœur au bord. */
+export const LAVA = ['#fff2a8', '#ffc23a', '#ff7a22', '#d23a1a', '#7c1c18'] as const
+const flat = (c: string): Ramp => [c, c, c, c, c, c] as unknown as Ramp
+/** Tissu noir fendu de lave : des plaques, et le feu dans les fentes, de plus en plus large vers le bas. */
+const cracked = (from: number, to: number, base: Material = 'black') => (x: number, y: number): Ramp => {
+  const [u, v] = [x / 5.2, y / 6.6]
+  let [first, second] = [9, 9]
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const [i, j] = [Math.floor(u) + a, Math.floor(v) + b], d = Math.hypot(i + 0.15 + hash(i, j, 21) * 0.7 - u, j + 0.15 + hash(i, j, 22) * 0.7 - v)
+    if (d < first) [first, second] = [d, first]; else if (d < second) second = d
+  }
+  const heat = Math.max(0, Math.min(1, (y - from) / (to - from))), gap = second - first, wide = 0.03 + heat * 0.15
+  return gap < wide * 0.5 ? flat(LAVA[heat > 0.55 ? 0 : 1]) : gap < wide ? flat(LAVA[heat > 0.4 ? 2 : 3]) : gap < wide + 0.07 ? flat(LAVA[4]) : rampOf(base)
+}
+/** Une langue de feu : pied, hauteur, largeur, et de quel côté elle penche. */
+function flame(s: Sheet, x: number, y: number, h: number, w: number, lean: number) {
+  for (let j = 0; j < h; j++) {
+    const k = j / h, half = (w / 2) * (1 - k) ** 0.8 * (0.75 + 0.25 * Math.sin(j * 1.3 + x)), cx = x + lean * k * k
+    for (let i = Math.round(cx - half); i <= Math.round(cx + half); i++) s.px(i, y - j, LAVA[Math.abs(i - cx) < half * 0.4 && k < 0.5 ? (k < 0.25 ? 0 : 1) : k > 0.75 ? 3 : 2]!)
+  }
+}
+
+/** Cavalier de braise : la récompense du bout de la Ligne. Long manteau noir fendu de lave, pas de visage, deux yeux qui brûlent. */
+const ember: Costume = {
+  sleeve: 'black', cuff: 'dark', skin: 'black', weave: cracked(18, 56), rise: 12,
+  legs: (s) => {
+    legs(s, cracked(30, 78, 'dark'))
+    shoes(s, 'black', 60)
+    // Le sol brûle sous ses semelles, éperons rougis
+    for (const dx of [12.8, 0]) {
+      const x = Math.round(dx)
+      for (let i = 9; i < 20; i++) s.px(i + x, 78, LAVA[i % 3 ? 2 : 1]!)
+      s.stamp(6 + x, 72, ['..o.', '.oyo', 'oyyo', '.oo.'], { o: LAVA[2], y: LAVA[0] })
+    }
+  },
+  body: (s) => {
+    const coat = cracked(24, 74)
+    // Manteau jusqu'aux chevilles, ourlet en lambeaux qui se consume
+    const hem = (x: number) => 70 - Math.abs(x - 17) * 0.2 + hash(x, 3, 31) * 5 - (x % 5 === 0 ? 4 : 0)
+    hang(s, [[12.6, 21.4], [18, 19], [24.6, 20], [28, 23], [27.4, 30], [25.4, 37], [27.4, 46], [30, 56], [33, 68], [33, 82], [18, 84], [2, 82], [3.6, 68], [8, 56], [11.6, 45], [13, 37], [11.2, 29], [10.8, 23.6]], 6, coat, [[14.4, 26, 3, 4, 1.1], [22.6, 26, 3.4, 4, 1.2], [18, 31, 1.4, 8, -1.3], [13, 54, 1.2, 10, 1.1], [22, 54, 1.2, 10, -1.3]], hem)
+    for (let x = 0; x < s.width; x++) for (let y = 58; y < 78; y++) {
+      const c = s.get(x, y)
+      if (c === INK && y === Math.round(hem(x))) { s.px(x, y, LAVA[1]!); if (s.get(x, y - 1) !== INK && s.get(x, y - 1)) s.px(x, y - 1, LAVA[2]!); if (hash(x, y, 5) > 0.5 && s.get(x, y - 2)) s.px(x, y - 2, LAVA[3]!) }
+    }
+    // Fente du dos, noire, un bord rougi
+    for (let y = 46; y < 68; y++) s.px(17, y, INK).px(18, y, y > 54 ? INK : LAVA[4]).px(y > 54 ? 19 : 18, y, LAVA[y > 62 ? 2 : 4]!)
+    // Ceinture à boucle en fer à cheval
+    s.rect(12, 38, 15, 3, tone('dark', 1)).rect(12, 37, 15, 1, INK).rect(12, 41, 15, 1, INK)
+    s.stamp(16, 36, ['.kkk.', 'kgkgk', 'kgkgk', 'kgggk', '.kkk.'], { k: INK, g: LAVA[1] })
+  },
+  head: (s, r) => {
+    // L'écharpe de feu qui claque derrière lui
+    for (const [from, len, thick, dy] of [[19, 17, 3.4, 0], [22, 13, 2.6, 0.8]] as const) for (let i = 0; i < len; i++) {
+      const k = i / len, mid = from + Math.sin(i * 0.62 + dy * 3) * (0.6 + k * 1.6) - k * 3, half = thick * (1 - k) ** 0.7
+      for (let y = Math.round(mid - half); y <= Math.round(mid + half); y++) s.px(16 - i, y + r, LAVA[y > mid + half * 0.4 ? 3 : Math.abs(y - mid) < half * 0.45 && k < 0.6 ? 1 : 2]!)
+    }
+    // Pas de visage : du noir et deux yeux
+    sculpt(s, [[shift(NECK, 0, r), 3]], rampOf('black'), { darker: 1 })
+    sculpt(s, [[shift(FACE, 0, r), 4]], rampOf('black'), { darker: 2 })
+    s.stamp(18, 10 + r, ['o.......', 'royo.oy.', '.ryyoyyr', '..rr.rr.'], { r: LAVA[3], o: LAVA[2], y: LAVA[0] })
+    // Col montant, liseré rouge
+    sculpt(s, [[shift([[12.6, 22], [12.4, 14], [15, 13], [18.4, 18.4], [23, 18.8], [26, 17], [26.4, 21], [22, 22.6], [17, 23]], 0, r), 2.4]], rampOf('black'))
+    for (const [x, y] of [[13, 14], [14, 14], [15, 15], [16, 16], [17, 17], [18, 18]] as const) s.px(x, y + r, LAVA[2]!)
+    // Des flammes sortent de la calotte, puis le chapeau, dont le bord se consume
+    for (const [x, h, w, lean] of [[15, 11, 5, -5], [24, 9, 4, -4], [19.5, 14, 6, -6]] as const) flame(s, x, 1 + r, h, w, lean)
+    const felt = rampOf('black')
+    sculpt(s, [[shift([[14, 8], [13.6, 1], [15.4, -2.4], [18.4, -0.8], [21.6, -3], [25, -1.2], [26, 8], [20, 9]], 0, r), 5]], (x, y) => (y - r < 0 && hash(x, y, 12) > 0.7 ? flat(LAVA[3]) : felt), { bumps: [[18.6, 1.4, 1.2, 3, -2.2]] })
+    s.rect(14, 5 + r, 12, 2, LAVA[2]).rect(15, 5 + r, 6, 1, LAVA[1])
+    for (const x of [17, 21, 24]) s.px(x, 6 + r, INK)
+    sculpt(s, [[shift([[3.4, 4.6], [8.4, 7], [14, 7], [26, 7], [32, 7.4], [37.4, 10.6], [32, 11.4], [26, 10], [14, 10], [7, 9.6]], 0, r), 2.2]], felt)
+    for (let x = 2; x < 40; x++) for (let y = 14 + r; y > 3 + r; y--) if (s.get(x, y) === INK && (x < 12 || x > 27) && s.get(x, y - 1)) { if (hash(x, 2, 9) > 0.3) s.px(x, y, LAVA[hash(x, 4, 9) > 0.5 ? 1 : 2]!); break }
+  },
+  finish: (s) => {
+    // Des braises montent autour de lui
+    for (const [x, y, k] of [[2, 34, 1], [5, 47, 2], [1, 58, 1], [36, 62, 2], [34, 50, 3], [38, 74, 1], [4, 8, 2], [9, 2, 3], [30, 6, 2], [33, 14, 1], [6, 70, 0], [37, 40, 2]] as const) if (!s.get(x, y)) { s.px(x, y, LAVA[k]!); if (k < 2 && !s.get(x + 1, y)) s.px(x + 1, y, LAVA[k + 1]!) }
+    return s
+  },
+}
+
+export const COSTUMES = { undertaker, chicken, redhead, potato, banker, cactus, masked, ghost, ronin, marshal, steam, giraffe, drifter, ember } as const satisfies Record<string, Costume>
 export type CostumeId = keyof typeof COSTUMES

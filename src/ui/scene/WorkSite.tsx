@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react'
+import { memo, useMemo, type CSSProperties } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { Canvas, INK } from '../../assets/sprites/canvas'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
@@ -26,7 +26,7 @@ function scaffold(w: number, h: number): Canvas {
 }
 
 /** Bâtiment en travaux, le temps que la rue soit redessinée (GDD §14.4). */
-export function WorkSite({ id }: { id: string }) {
+export const WorkSite = memo(function WorkSite({ id }: { id: string }) {
   const [x, y, w, h] = siteBox(id)
   const canvas = useMemo(() => scaffold(w, h), [w, h])
   const lines = tList('town.hammer')
@@ -54,7 +54,7 @@ export function WorkSite({ id }: { id: string }) {
       <Dust w={w} h={h} />
     </div>
   )
-}
+})
 
 /** Bouffée de poussière quand l'échafaudage tombe. */
 export function Built({ id }: { id: string }) {

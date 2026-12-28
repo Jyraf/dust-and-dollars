@@ -1,13 +1,12 @@
 import { BOSSES } from './bosses'
 import { COMPANIONS } from './companions'
-import { TRINKETS } from './trinkets'
 
 /**
  * Skins de Billy (GDD §9.9), purement cosmétiques. Débloqués par un exploit, calculé sur la partie : rien à sauvegarder.
  * Ajouter un skin = une ligne ici, son dessin (`COSTUMES` dans sprites/costumes.ts), son regard (`LOOKS` dans sprites/gazes.ts) et ses textes (`skins.<id>`).
  */
-export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold' | 'marshal' | 'steam' | 'giraffe' | 'drifter'
-export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'events' | 'duelsWon' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed' | 'medals'
+export type SkinId = 'redhead' | 'potato' | 'ronin' | 'undertaker' | 'cactus' | 'masked' | 'chicken' | 'banker' | 'ghost' | 'gold' | 'marshal' | 'steam' | 'giraffe' | 'drifter' | 'ember'
+export type SkinCondition = 'bossWins' | 'duelsLost' | 'quickDraw' | 'kills' | 'nights' | 'posters' | 'events' | 'duelsWon' | 'companions' | 'ingots' | 'towns' | 'trinketsMaxed' | 'medals' | 'pacific'
 
 export interface SkinDef {
   id: SkinId
@@ -17,6 +16,9 @@ export interface SkinDef {
 
 /** Réaction à battre pour le ronin (ms). */
 export const QUICK_DRAW_MS = 300
+
+/** Accessoires à monter au maximum pour Billy en or : le compte de la première collection, pour que personne ne le reperde. */
+const GOLD_TRINKETS = 12
 
 /** Du plus facile au plus long. */
 export const SKINS: readonly SkinDef[] = [
@@ -31,7 +33,8 @@ export const SKINS: readonly SkinDef[] = [
   { id: 'chicken', condition: 'companions', value: COMPANIONS.length },
   { id: 'banker', condition: 'ingots', value: 1_000 },
   { id: 'ghost', condition: 'towns', value: 10 },
-  { id: 'gold', condition: 'trinketsMaxed', value: TRINKETS.length },
+  { id: 'gold', condition: 'trinketsMaxed', value: GOLD_TRINKETS },
+  { id: 'ember', condition: 'pacific', value: 1 },
   // Échangés contre des médailles du siège en coop (GDD §9.12) : `value` est le prix.
   { id: 'marshal', condition: 'medals', value: 15 },
   { id: 'steam', condition: 'medals', value: 45 },

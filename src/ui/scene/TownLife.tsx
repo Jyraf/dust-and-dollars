@@ -3,6 +3,8 @@ import { PixelSprite } from '../../assets/sprites/PixelSprite'
 import { CHIMNEYS, flagsOf, PLACES } from '../../assets/street/buildings'
 import { near } from '../../assets/street/scene'
 import { BEASTS, beastStrip, emote, FLAG_FRAMES, flagStrip, note, WALKER, WALKERS, walkerPose, walkStrip, WALK_FRAMES, type BeastId, type EmoteId, type WalkerId } from '../../assets/street/walkers'
+import { onBeat } from '../../store/beat'
+import { useLite } from '../../store/lite'
 import { useStill } from '../useReducedMotion'
 import { Strip } from './Poses'
 import { at, u } from './stage'
@@ -15,7 +17,9 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min)
 
 /** Ce que le vent et la musique animent : drapeaux, fumée des cheminées, notes du saloon. */
 export const TownAir = memo(function TownAir({ tiers, dark }: { tiers: Record<string, number>; dark: boolean }) {
+  const lite = useLite()
   const built = Object.keys(PLACES).filter((id) => (tiers[id] ?? 0) > 0)
+  if (lite) return built.map((id) => <Flags key={id} id={id} tier={tiers[id]!} />)
   return (
     <div aria-hidden className="pointer-events-none">
       {built.map((id) => <Flags key={id} id={id} tier={tiers[id]!} />)}
@@ -31,7 +35,8 @@ export const TownAir = memo(function TownAir({ tiers, dark }: { tiers: Record<st
 /** Ceux qui vivent dans la rue sans rien rapporter (GDD §14.3) : passants, chien, poules. */
 export const TownLife = memo(function TownLife({ tiers, dark, town, startled }: { tiers: Record<string, number>; dark: boolean; town: number; startled: number }) {
   const built = Object.keys(PLACES).filter((id) => (tiers[id] ?? 0) > 0)
-  const count = Math.min(7, Math.ceil(built.length * 0.75))
+  const lite = useLite()
+  const count = Math.min(lite ? 2 : 7, Math.ceil(built.length * 0.75))
   const doors = useMemo(() => doorsOf(tiers), [tiers])
   const wagon = (tiers.prospector ?? 0) > 0
   // Une autre ville, une autre foule
@@ -43,8 +48,8 @@ export const TownLife = memo(function TownLife({ tiers, dark, town, startled }: 
       {!still && (
         <div className="absolute inset-0 isolate">
           {crowd.map((id, i) => <Passerby key={id} id={id} rank={i} doors={doors} wagon={wagon} home={dark && i >= Math.ceil(count / 3)} dark={dark} startled={startled} />)}
-          {built.length >= 2 && <Dog doors={doors} wagon={wagon} startled={startled} />}
-          {(tiers.ranch ?? 0) > 0 && !dark && HENS.map((spot, i) => <Hen key={i} home={spot} startled={startled} />)}
+          {!lite && built.length >= 2 && <Dog doors={doors} wagon={wagon} startled={startled} />}
+          {!lite && (tiers.ranch ?? 0) > 0 && !dark && HENS.map((spot, i) => <Hen key={i} home={spot} startled={startled} />)}
         </div>
       )}
     </div>
@@ -52,18 +57,35 @@ export const TownLife = memo(function TownLife({ tiers, dark, town, startled }: 
 })
 
 function Flags({ id, tier }: { id: string; tier: number }) {
+  const lite = useLite()
   const flags = useMemo(() => flagsOf(id, tier).map(([x, y, z]) => {
     const top = near(id, x + 0.04, z, y + 1.45), tip = near(id, x + 1, z, y + 1.45), foot = near(id, x + 0.04, z, y + 0.85)
     const dx = tip[0] - top[0], dy = tip[1] - top[1], canvas = flagStrip(dx, dy, Math.max(3, foot[1] - top[1]))
     const width = canvas.width / FLAG_FRAMES
     return { canvas, width, left: dx < 0 ? top[0] - width : top[0], top: top[1] - 2 - Math.max(0, -dy) }
   }), [id, tier])
-  return flags.map(({ canvas, width, left, top }, i) => <Strip key={i} canvas={canvas} frames={FLAG_FRAMES} ms={820 + ((left * 7) % 5) * 60} className="absolute" style={at(left, top, width)} />)
+  return flags.map(({ canvas, width, left, top }, i) => <Strip key={i} still={lite} canvas={canvas} frames={FLAG_FRAMES} ms={820 + ((left * 7) % 5) * 60} className="absolute" style={at(left, top, width)} />)
 }
 
-const Smoke = ({ spot: [x, y] }: { spot: readonly [number, number] }) => (
-  <>{[0, 1, 2, 3].map((i) => <span key={i} className="fx-puff absolute" style={{ left: u(x - 2), top: u(y - 3), animationDelay: `${i * -1.2}s` }} />)}</>
-)
+const [SMOKE_W, SMOKE_H, SMOKE_MS] = [28, 42, 4_800]
+/** La fumée d'une cheminée : quatre bouffées carrées qui montent, grossissent et s'effacent. */
+function Smoke({ spot: [x, y] }: { spot: readonly [number, number] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    ctx.fillStyle = '#ded2c6'
+    return onBeat((now) => {
+      ctx.clearRect(0, 0, SMOKE_W, SMOKE_H)
+      for (let i = 0; i < 4; i++) {
+        const t = (now / SMOKE_MS + i / 4) % 1, size = Math.round(3 + t * 6)
+        ctx.globalAlpha = 0.85 * Math.min(1, t / 0.12, (1 - t) / 0.88)
+        ctx.fillRect(Math.round(1.5 + t * 16 + 1.5 - size / 2) + 2, Math.round(SMOKE_H - 5 - t * 30 - size / 2), size, size)
+      }
+    })
+  }, [])
+  return <canvas ref={ref} width={SMOKE_W} height={SMOKE_H} className="pixelated absolute h-auto" style={at(x - 5, y + 3 - SMOKE_H, SMOKE_W)} />
+}
 
 /** Sursaut quand un coup de feu rompt le silence : un petit bond et un « ! ». */
 function useStartle(count: number): boolean {
@@ -93,9 +115,15 @@ function useStroll(box: RefObject<HTMLDivElement | null>, options: Stroll): Gait
       const el = box.current, { tall, body, speed } = latest.current
       if (!el || !alive) return
       setGait({ mode: 'walk', left: b[0] / b[1] < a[0] / a[1] })
-      Object.assign(el.style, { ...pose(b, tall, body), zIndex: String(pose(b, tall, body).zIndex) })
+      el.style.transform = pose(b, tall, body).transform
       walk = el.animate(walkFrames(a, b, tall, body, fadeIn, fadeOut), { duration: (distance(a, b) / speed) * 1_000 })
+      // Les plus proches passent devant : son rang suit sa marche.
+      const step = walk, total = (distance(a, b) / speed) * 1_000
+      const order = () => { el.style.zIndex = String(pose(along(a, b, Math.min(1, Number(step.currentTime ?? 0) / total)), tall, body).zIndex) }
+      order()
+      const stop = onBeat(order)
       await walk.finished.catch(() => undefined)
+      stop()
     }
     const live = async () => {
       let from = latest.current.doors[Math.floor(Math.random() * latest.current.doors.length)]!, first = true

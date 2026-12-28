@@ -8,7 +8,8 @@ export function currentNight(): number {
   return settings.dayNight ? nightAt(stats.playTimeMs + useUi.getState().timeShiftMs) : 0
 }
 
+/** Par petits pas : la rue se fond d'un pas à l'autre, sans tout redessiner dix fois par seconde au crépuscule. */
 export function useNight(): number {
   const shift = useUi((s) => s.timeShiftMs)
-  return useGame((s) => (s.game.permanent.settings.dayNight ? nightAt(s.game.permanent.stats.playTimeMs + shift) : 0))
+  return useGame((s) => (s.game.permanent.settings.dayNight ? Math.round(nightAt(s.game.permanent.stats.playTimeMs + shift) * 24) / 24 : 0))
 }

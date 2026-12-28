@@ -1,13 +1,16 @@
 import { rampOf, sculpt, type Bump, type Point, type Ramp } from './anatomy'
-import { hash, INK, type Canvas } from './canvas'
+import { Canvas, hash, INK } from './canvas'
 import { COSTUMES, HEAD, headKeys, type Costume, type CostumeId } from './costumes'
+import { chaps, drifterHat, engraving, gunBelt, hide, longWinchester, MYTHIC_HAT_RISE, neckerchief, poncho, spurBoot, stock } from './mythicArt'
 import { keys, Sheet, tone, type Material } from './sheet'
 
 /**
  * Dusty Billy de trois quarts dos, tourné vers le bandit (42 × 80, plus large à la Winchester ; GDD §14.2).
  * Le milieu du dos est donc décalé vers la gauche (`BACK`), et on devine sa joue à droite.
- * Chaque emplacement a six niveaux : une matière, et parfois une forme différente.
+ * Chaque emplacement a six niveaux, et un septième dessin pour la pièce mythique : une matière, et parfois une forme différente.
  */
+/** Rang du dessin d'une pièce mythique, après les niveaux 0 à 5 (GDD §5.10). */
+export const MYTHIC_LOOK = 6
 export const BILLY_LAYERS = ['pants', 'boots', 'vest', 'belt', 'scarf', 'hat', 'revolver'] as const
 export type BillyLayer = (typeof BILLY_LAYERS)[number]
 
@@ -18,45 +21,49 @@ export const BILLY_HEIGHT = 80
 const BACK = 17
 
 type Coat = Ramp | ((x: number, y: number) => Ramp)
-interface Hat { felt: Material; band: Material; brim: number }
-interface Vest { kind: 'none' | 'vest' | 'jacket' | 'coat' | 'poncho' | 'fringed'; cloth: Material; sleeve: Material; cuff?: Material }
-interface Belt { strap: Material; metal: Material; kind: 'string' | 'plain' | 'bullets' | 'conchos' }
-interface Boots { leather: Material; kind: 'clogs' | 'work' | 'spurs'; metal: Material }
+export interface Hat { felt: Material; band: Material; brim: number }
+export interface Vest { kind: 'none' | 'vest' | 'jacket' | 'coat' | 'poncho' | 'fringed' | 'serape'; cloth: Material; sleeve: Material; cuff?: Material }
+export interface Belt { strap: Material; metal: Material; kind: 'string' | 'plain' | 'bullets' | 'conchos' }
+export interface Boots { leather: Material; kind: 'clogs' | 'work' | 'spurs'; metal: Material }
 interface Gun { metal: Material; grip: Material; kind: 'small' | 'colt' | 'sawed' | 'rifle' }
 
-const HATS: readonly (Hat | null)[] = [
+export const HATS: readonly (Hat | null)[] = [
   null,
   { felt: 'straw', band: 'worn', brim: 10 },
   { felt: 'worn', band: 'dark', brim: 9 },
   { felt: 'felt', band: 'dark', brim: 13 },
   { felt: 'black', band: 'red', brim: 13 },
   { felt: 'gold', band: 'dark', brim: 13 },
+  { felt: 'leather', band: 'dark', brim: 14 },
 ]
-const SCARVES: readonly (Material | null)[] = [null, 'blue', 'red', 'purple', 'pink', 'gold']
-const VESTS: readonly Vest[] = [
+export const SCARVES: readonly (Material | null)[] = [null, 'blue', 'red', 'purple', 'pink', 'gold', 'star']
+export const VESTS: readonly Vest[] = [
   { kind: 'none', cloth: 'cream', sleeve: 'cream' },
   { kind: 'vest', cloth: 'brown', sleeve: 'cream' },
   { kind: 'jacket', cloth: 'suede', sleeve: 'suede' },
   { kind: 'coat', cloth: 'duster', sleeve: 'duster', cuff: 'leather' },
   { kind: 'poncho', cloth: 'olive', sleeve: 'cream', cuff: 'leather' },
   { kind: 'fringed', cloth: 'gold', sleeve: 'gold', cuff: 'dark' },
+  { kind: 'serape', cloth: 'night', sleeve: 'cream', cuff: 'leather' },
 ]
-const BELTS: readonly (Belt | null)[] = [
+export const BELTS: readonly (Belt | null)[] = [
   null,
   { strap: 'rope', metal: 'rope', kind: 'string' },
   { strap: 'leather', metal: 'steel', kind: 'plain' },
   { strap: 'dark', metal: 'gold', kind: 'bullets' },
   { strap: 'dark', metal: 'silver', kind: 'conchos' },
   { strap: 'dark', metal: 'gold', kind: 'conchos' },
+  { strap: 'leather', metal: 'silver', kind: 'conchos' },
 ]
-const PANTS: readonly Material[] = ['rags', 'red', 'denim', 'tan', 'leather', 'snake']
-const BOOTS: readonly (Boots | null)[] = [
+export const PANTS: readonly Material[] = ['rags', 'red', 'denim', 'tan', 'leather', 'snake', 'dark']
+export const BOOTS: readonly (Boots | null)[] = [
   null,
   { leather: 'wood', kind: 'clogs', metal: 'wood' },
   { leather: 'brown', kind: 'work', metal: 'steel' },
   { leather: 'leather', kind: 'spurs', metal: 'steel' },
   { leather: 'croc', kind: 'spurs', metal: 'steel' },
   { leather: 'dark', kind: 'spurs', metal: 'gold' },
+  { leather: 'leather', kind: 'spurs', metal: 'silver' },
 ]
 /** Billy a une arme dès le départ : le niveau 0 est un pistolet rouillé. */
 const GUNS: readonly Gun[] = [
@@ -66,6 +73,7 @@ const GUNS: readonly Gun[] = [
   { metal: 'steel', grip: 'leather', kind: 'sawed' },
   { metal: 'steel', grip: 'leather', kind: 'rifle' },
   { metal: 'gold', grip: 'dark', kind: 'rifle' },
+  { metal: 'silver', grip: 'wood', kind: 'rifle' },
 ]
 
 /** Revolver pointé vers le haut et la droite ; la crosse est en bas à gauche. */
@@ -75,17 +83,19 @@ const GUN_UP: Record<'small' | 'colt', readonly string[]> = {
 }
 
 /** Winchester épaulée, tenue à deux mains et pointée vers le bandit, puis le bras droit par-dessus. */
-function rifle(s: Sheet, { metal, grip }: Gun, vest: Vest, skin: Ramp, sleeve: Coat) {
-  const barrel = rampOf(metal === 'gold' ? 'gold' : 'slate'), wood = rampOf(grip), iron = rampOf(metal)
+function rifle(s: Sheet, { metal, grip }: Gun, vest: Vest, skin: Ramp, sleeve: Coat, mythic: boolean) {
+  const barrel = rampOf(metal === 'steel' ? 'slate' : metal), wood = rampOf(grip), iron = rampOf(metal)
   sculpt(s, [[[[22.4, 21.6], [25, 20.4], [30, 18.8], [33, 18], [33, 21], [29, 23], [24, 27]], 2.6]], wood, { fur: [0.4, -0.3] }); s.rect(22, 22, 1, 4, iron[2])
   sculpt(s, [[[[38, 15.4], [58, 8.8], [59, 10.6], [39, 17.6]], 1.6]], barrel); sculpt(s, [[[[38, 17], [47.6, 13.8], [48, 16], [39, 19.6]], 2]], wood, { fur: [0.4, -0.3] })
   s.px(46, 14, iron[1]).px(47, 15, iron[3]).px(57, 7, INK).px(57, 8, iron[1])
+  if (mythic) longWinchester(s)
   sculpt(s, [[[[30.6, 18.4], [39, 15.4], [40, 18.6], [32, 21.8]], 2.2]], iron); s.px(35, 18, iron[4]).px(36, 18, iron[4]).px(34, 19, iron[5])
+  if (mythic) engraving(s)
   // Main gauche sous le fût
   sculpt(s, [[[[39.6, 18.4], [43, 17], [44.4, 18.4], [42.6, 20.8], [40, 21]], 1.8]], skin); s.px(42, 18, skin[4]).px(43, 19, skin[4])
   // Levier d'armement
   s.stamp(33, 21, ['k...k', 'mk..k', '.mkmk', '..kk.'], keys(metal))
-  if (vest.kind === 'poncho') sculpt(s, [[[[27, 31.6], [30.6, 24], [34, 25.4], [31.4, 32.4]], 2.6]], sleeve, { bumps: [[30, 29, 2.6, 0.8, -1]] })
+  if (vest.kind === 'poncho' || vest.kind === 'serape') sculpt(s, [[[[27, 31.6], [30.6, 24], [34, 25.4], [31.4, 32.4]], 2.6]], sleeve, { bumps: [[30, 29, 2.6, 0.8, -1]] })
   else sculpt(s, [[[[22.6, 22.8], [26.4, 22], [28.8, 25.6], [30.4, 24], [34, 25.4], [32.4, 31], [29.6, 34.6], [26, 33], [23.4, 28.6]], 3.6]], sleeve, { bumps: [[29, 27.4, 1.1, 2.4, -1.7], [26.6, 30.6, 3, 0.9, -1.1]] })
   if (vest.kind === 'fringed') for (let i = 0; i < 4; i++) s.px(25 + i * 2, 33 + (i > 0 ? 2 : 0), tone('gold', 0)).px(25 + i * 2, 34 + (i > 0 ? 2 : 0), tone('gold', 1))
   if (vest.cuff) sculpt(s, [[[[29.6, 26], [31, 23.4], [34.8, 25], [33.6, 28]], 2]], rampOf(vest.cuff))
@@ -137,7 +147,7 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
   const at = (layer: BillyLayer) => levels[layer] ?? 0
   const hat = HATS[at('hat')], scarf = SCARVES[at('scarf')], vest: Vest = worn ? { kind: 'none', cloth: worn.sleeve, sleeve: worn.sleeve, cuff: worn.cuff } : VESTS[at('vest')] ?? VESTS[0]!, belt = BELTS[at('belt')], pants = PANTS[at('pants')] ?? 'rags', boots = BOOTS[at('boots')], gun = GUNS[at('revolver')] ?? GUNS[0]!
   const hip = gun.kind === 'sawed', armed = hip || gun.kind === 'rifle', long = vest.kind === 'coat', open = vest.kind === 'none' || vest.kind === 'vest'
-  const s = new Sheet(hip ? 53 : armed ? 62 : spin ? BILLY_WIDTH + 8 : BILLY_WIDTH, 80)
+  const s = new Sheet(hip ? 53 : armed ? (at('revolver') === MYTHIC_LOOK ? 70 : 62) : spin ? BILLY_WIDTH + 8 : BILLY_WIDTH, 80)
   const skin = rampOf(worn?.skin ?? 'skin'), sleeve: Coat = worn?.weave ?? woven(vest.sleeve), front: Coat = worn?.weave ?? rampOf(vest.sleeve)
   const cuff = (p: Point[]) => { if (vest.cuff) sculpt(s, [[p, 2]], rampOf(vest.cuff)) }
 
@@ -187,7 +197,7 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
     if (armed) {
       const over = new Sheet(s.width, 80)
       if (hip) sawedOff(over, gun, vest, skin, front)
-      else rifle(over, gun, vest, skin, front)
+      else rifle(over, gun, vest, skin, front, at('revolver') === MYTHIC_LOOK)
       over.cells.forEach((c, n) => c && out.px(n % s.width, Math.floor(n / s.width) + worn.rise, c))
     }
     return worn.finish?.(out) ?? out
@@ -207,11 +217,12 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
   for (let y = 41; y < 50; y++) s.px(BACK + 1, y, y > 46 ? INK : seam)
   if (bare) for (const [x, y] of [[11, 68], [14, 69], [24, 69], [27, 68]] as const) s.px(x, y, seam).px(x, y - 1, INK)
   if (level === 1) s.stamp(14, 42, ['ddddddd', 'dw...wd', 'd.....d', '.ddddd.'], keys(pants, { w: tone('white', 1) }))
-  else if (!long && vest.kind !== 'poncho') for (const x of [12, 20]) s.stamp(x, 43, ['d...d', 'd...d', '.ddd.'], { d: rampOf(pants)[4] })
+  else if (!long && vest.kind !== 'poncho' && vest.kind !== 'serape') for (const x of [12, 20]) s.stamp(x, 43, ['d...d', 'd...d', '.ddd.'], { d: rampOf(pants)[4] })
   if (level === 0) for (const [x, y] of [[14, 55], [15, 55], [14, 56], [25, 62], [26, 62]] as const) s.px(x, y, skin[2]).px(x, y + 1, seam)
   if (level === 3) for (let y = 43; y < 72; y++) { const x = 26 + Math.round((y - 43) * 0.08); if (s.get(x, y) && s.get(x, y) !== INK) s.px(x, y, tone('gold', y % 3 ? 1 : 0)) }
   // Chaps : franges sur les côtés
-  if (level >= 4) for (let y = 45; y < 66; y += 2) s.px(10 - (y > 58 ? 1 : 0), y, tone(pants, 1)).px(9 - (y > 58 ? 1 : 0), y + 1, tone(pants, 2)).px(29, y, tone(pants, 1)).px(30, y + 1, tone(pants, 2))
+  if (level === MYTHIC_LOOK) chaps(s)
+  else if (level >= 4) for (let y = 45; y < 66; y += 2) s.px(10 - (y > 58 ? 1 : 0), y, tone(pants, 1)).px(9 - (y > 58 ? 1 : 0), y + 1, tone(pants, 2)).px(29, y, tone(pants, 1)).px(30, y + 1, tone(pants, 2))
 
   // Bottes
   if (boots) for (const dx of [12.8, 0]) {
@@ -222,7 +233,8 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
     const X = Math.round(dx)
     s.rect(10 + X, 78, 4, 1, INK).rect(15 + X, 78, 5, 1, INK).rect(10 + X, 77, 4, 1, leather[5])
     for (let x = 11; x < 16; x += 2) s.px(x + X, top + 2, leather[1])
-    if (boots.kind === 'spurs') { s.stamp(13 + X, top + 4, ['l.l', '.l.', 'l.l'], { l: leather[0] }); s.rect(9 + X, 74, 5, 1, leather[5]).stamp(6 + X, 73, ['.l.', 'lml', '.l.'], keys(boots.metal)) }
+    if (at('boots') === MYTHIC_LOOK) spurBoot(s, dx)
+    else if (boots.kind === 'spurs') { s.stamp(13 + X, top + 4, ['l.l', '.l.', 'l.l'], { l: leather[0] }); s.rect(9 + X, 74, 5, 1, leather[5]).stamp(6 + X, 73, ['.l.', 'lml', '.l.'], keys(boots.metal)) }
   }
 
   // Buste
@@ -251,10 +263,12 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
     }
   }
 
+
   // Ceinture et étui
   if (belt && !long) {
     const y = vest.kind === 'jacket' || vest.kind === 'fringed' ? 37 : 39
-    if (belt.kind === 'string') { for (let x = 12; x < 27; x++) s.px(x, y + 1, tone('rope', x % 3 ? 1 : 0)).px(x, y + 2, tone('rope', 2)); s.stamp(22, y + 2, ['l.l', 'm.m', '..d'], keys('rope')) }
+    if (at('belt') === MYTHIC_LOOK) gunBelt(s, y)
+    else if (belt.kind === 'string') { for (let x = 12; x < 27; x++) s.px(x, y + 1, tone('rope', x % 3 ? 1 : 0)).px(x, y + 2, tone('rope', 2)); s.stamp(22, y + 2, ['l.l', 'm.m', '..d'], keys('rope')) }
     else {
       sculpt(s, [[[[12.4, y], [19, y + 0.6], [26.4, y], [27, y + 3], [19, y + 3.4], [12, y + 3]], 2]], rampOf(belt.strap))
       if (belt.kind === 'bullets') for (let x = 13; x < 26; x += 2) s.px(x, y, tone('gold', 0)).px(x, y + 1, tone('gold', 1)).px(x, y + 2, tone('gold', 2))
@@ -277,6 +291,7 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
   }
 
   leftArm()
+  if (vest.kind === 'serape') poncho(s)
 
   if (vest.kind === 'poncho') {
     sculpt(s, [[[[13, 20.4], [18, 18.6], [24.4, 19.6], [28.4, 23], [31, 31], [31.4, 37.6], [27, 41], [18, 48], [9.6, 41.6], [6, 38], [7, 30], [10, 23]], 10]], (x, y) => rampOf(ponchoCloth(x - BACK, y)), { bumps: [[12, 33, 1.1, 8, -1.4], [15, 36, 1.2, 8, 1], [21, 36, 1.1, 8, -1.3], [25.6, 33, 1.2, 8, 1], [28, 33, 1, 7, -1.3], [14.4, 25, 3, 3, 0.9], [22.6, 25, 3, 3, 0.9]] })
@@ -286,9 +301,10 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
 
   // Nuque, visage tourné vers la droite, oreille et cheveux
   sculpt(s, [[[[18, 14], [22.6, 14], [22.8, 20], [17, 20]], 3]], skin, { darker: 1 })
-  if (!open || scarf) sculpt(s, [[[[13.6, 20.6], [16.4, 18], [22.4, 18], [25, 20.4], [22, 22], [16.6, 22]], 2.4]], scarf ? woven(scarf) : rampOf(vest.kind === 'poncho' ? 'leather' : vest.cloth))
+  if (!open || scarf) sculpt(s, [[[[13.6, 20.6], [16.4, 18], [22.4, 18], [25, 20.4], [22, 22], [16.6, 22]], 2.4]], scarf ? woven(scarf) : rampOf(vest.kind === 'poncho' || vest.kind === 'serape' ? 'leather' : vest.cloth))
   else sculpt(s, [[[[14.6, 20.4], [16.4, 18.6], [22.4, 18.6], [24, 20.4], [19, 21.6]], 1.6]], rampOf('cream'))
-  if (scarf) {
+  if (scarf && at('scarf') === MYTHIC_LOOK) neckerchief(s)
+  else if (scarf) {
     const r = rampOf(scarf)
     s.stamp(14, 19, ['.kkkk..', 'kablbk.', '.kbck..', 'kbkkck.', 'kbk.kck', 'kck..kk', '.k.....'], { k: INK, a: r[0], b: r[1], c: r[3], l: r[2] })
     if (at('scarf') === 1) for (const [x, y] of [[20, 19], [22, 20], [24, 20]] as const) s.px(x, y, tone('white', 0))
@@ -299,7 +315,7 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
   // Sous un chapeau, le haut des cheveux disparaît
   s.stamp(13, hat ? 8 : 2, hat ? HEAD.slice(6) : HEAD, headKeys(skin, 'hair'))
 
-  if (hat) {
+  if (hat && at('hat') !== MYTHIC_LOOK) {
     const [l, r] = [19 - hat.brim, 20 + hat.brim], felt = at('hat') === 1 ? straw : woven(hat.felt), curl = hat.brim > 11 ? 1.6 : 0
     // Ombre du bord sur la nuque et le visage
     for (let x = 14; x < 27; x++) { const c = s.get(x, 10); if (c && c !== INK) s.px(x, 10, x > 21 ? skin[3] : tone('hair', 2)) }
@@ -313,8 +329,13 @@ export function billyCanvas(levels: Partial<Record<BillyLayer, number>>, costume
     if (at('hat') === 2) s.stamp(18, 2, ['ddd', 'dld', 'ddd'], { d: tone(hat.felt, 2), l: tone('orange', 1) })
   }
   if (hip) sawedOff(s, gun, vest, skin, front)
-  else if (armed) rifle(s, gun, vest, skin, front)
-  return s
+  else if (armed) rifle(s, gun, vest, skin, front, at('revolver') === MYTHIC_LOOK)
+  if (at('hat') !== MYTHIC_LOOK) return s
+  // Ce chapeau-là dépasse : toile plus haute, les pieds restent au sol
+  const tall = new Sheet(s.width, 80 + MYTHIC_HAT_RISE)
+  s.cells.forEach((c, n) => c && tall.px(n % s.width, Math.floor(n / s.width) + MYTHIC_HAT_RISE, c))
+  drifterHat(tall, MYTHIC_HAT_RISE)
+  return tall
 }
 
 /** Rayures du poncho, en V. `dx` : distance au milieu du dos. */
@@ -327,8 +348,29 @@ function ponchoCloth(dx: number, y: number): Material {
   return step === 0 || Math.abs(step - 3) === Math.abs(b - 32.5) - 0.5 ? 'cream' : 'red'
 }
 
+/** Les pièces mythiques ont leur vraie silhouette dans la boutique : la pièce portée, découpée au plus près. */
+function mythicIcon(layer: BillyLayer): Canvas {
+  const s = new Sheet(72, 96)
+  if (layer === 'hat') drifterHat(s, 16)
+  else if (layer === 'scarf') neckerchief(s)
+  else if (layer === 'vest') poncho(s)
+  else if (layer === 'belt') gunBelt(s, 20)
+  else if (layer === 'pants') { sculpt(s, [[RIGHT_LEG, 5], [LEFT_LEG, 5], [[[12.4, 38], [26.2, 38], [27, 44], [26.6, 47.6], [19.6, 48.4], [12, 47.6], [11.6, 43]], 6]], woven('dark'), { bumps: CREASES }); chaps(s) }
+  else if (layer === 'boots') { sculpt(s, [[[[9.4, 61], [13, 62.4], [16.8, 60.6], [16.6, 68], [15.8, 73], [10.2, 73], [9.8, 68]], 4], [FOOT, 3]], hide); spurBoot(s, 0) }
+  else {
+    sculpt(s, [[[[22.4, 21.6], [25, 20.4], [30, 18.8], [33, 18], [33, 21], [29, 23], [24, 27]], 2.6]], stock); longWinchester(s)
+    sculpt(s, [[[[30.6, 18.4], [39, 15.4], [40, 18.6], [32, 21.8]], 2.2]], rampOf('silver')); engraving(s); s.stamp(33, 21, ['k...k', 'mk..k', '.mkmk', '..kk.'], keys('silver'))
+  }
+  let [x0, y0, x1, y1] = [72, 96, 0, 0]
+  s.cells.forEach((c, n) => { if (c) { const x = n % 72, y = Math.floor(n / 72); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } })
+  const out = new Canvas(x1 - x0 + 1, y1 - y0 + 1)
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.px(x - x0, y - y0, s.get(x, y))
+  return out
+}
+
 /** Icône de la boutique : la pièce seule, avec la même matière que sur Billy (28 × 24). */
 export function iconCanvas(layer: BillyLayer, level: number): Canvas {
+  if (level === MYTHIC_LOOK) return mythicIcon(layer)
   const s = new Sheet(28, 24)
   switch (layer) {
     case 'hat': {
@@ -371,7 +413,7 @@ export function iconCanvas(layer: BillyLayer, level: number): Canvas {
     case 'revolver': {
       const gun = GUNS[level] ?? GUNS[0]!
       if (gun.kind === 'rifle') {
-        const barrel: Material = gun.metal === 'gold' ? 'gold' : 'slate'
+        const barrel: Material = gun.metal === 'steel' ? 'slate' : gun.metal
         s.limb([[9, 15], [3, 20]], 2.2, gun.grip).limb([[1.4, 18.6], [3, 22]], 0.7, gun.metal, { shade: 1 })
         s.limb([[14, 11.6], [26, 3]], 1.1, barrel, { shade: 1 }).limb([[14, 12.2], [18, 9.2]], 1.5, gun.grip, { shade: 1 })
         s.limb([[9, 15], [14, 11.4]], 1.8, gun.metal)

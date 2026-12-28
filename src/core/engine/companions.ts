@@ -1,7 +1,6 @@
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
-import { BALANCE } from '../../content/balance'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { companionSlots, companionSpeed, workingCompanions } from '../formulas/modifiers'
+import { companionSlots, companionSpeed, critMultiplier, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
@@ -152,7 +151,7 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
     let crit = false
     for (let i = 1; i <= count; i++) {
       crit = rng() < chance || (talent.type === 'critEvery' && (counters.shots + i) % talent.value === 0)
-      hits += crit ? BALANCE.critMultiplier : 1
+      hits += crit ? critMultiplier(state) : 1
     }
     const gain = base.mul(hits)
     next = credit(next, gain)

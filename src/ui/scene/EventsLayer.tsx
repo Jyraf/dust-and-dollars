@@ -74,7 +74,7 @@ export function EventsLayer() {
           key={tumbleweed.key}
           type="button"
           aria-label={t('events.tumbleweed')}
-          onMouseDown={catchWeed}
+          onPointerDown={catchWeed}
           className="fx-cross pointer-events-auto absolute w-12 cursor-pointer p-1"
           style={{ top: `${84 + tumbleweed.y * 7}%`, animationDuration: `${EVENT_TIMING.tumbleweedVisibleMs}ms` }}
         >
@@ -85,7 +85,7 @@ export function EventsLayer() {
       {!duelling && (active?.id === 'gangBoss' || active?.id === 'trainHeist') && (
         <div
           key={active.key}
-          className="paper ui-tip fx-pop-in pointer-events-auto absolute left-1/2 top-1/4 flex w-60 max-w-[90%] -translate-x-1/2 flex-col items-center gap-2 rounded border-2 border-wanted p-3 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+          className="paper ui-tip fx-pop-in pointer-events-auto absolute left-1/2 top-1/4 max-sm:fixed flex w-60 max-w-[90%] -translate-x-1/2 flex-col items-center gap-2 rounded border-2 border-wanted p-3 text-center shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
         >
           {active.id === 'trainHeist' ? <Sprite id="event.trainHeist" className="w-full" /> : <Sprite id={`boss.${bossId}`} className="w-28" />}
           {active.id === 'gangBoss' && !bosses[bossId] && <span className="rounded bg-gold px-1.5 text-xs font-bold text-wood">{t('wall.missing')}</span>}
@@ -112,7 +112,7 @@ export function EventsLayer() {
           type="button"
           title={t(`events.${active.id}.name`)}
           aria-label={t(`events.${active.id}.name`)}
-          onMouseDown={catchActive}
+          onPointerDown={catchActive}
           className="fx-pop-in pointer-events-auto absolute w-14 cursor-pointer drop-shadow-[0_0_10px_#ffe29a]"
           style={{ left: `${8 + active.x * 70}%`, top: `${20 + active.y * 28}%`, opacity: active.leftMs < 1500 ? 0.5 : 1 }}
         >
@@ -126,7 +126,7 @@ export function EventsLayer() {
           type="button"
           title={t('events.goldenCoach.name')}
           aria-label={t('events.goldenCoach.name')}
-          onMouseDown={catchActive}
+          onPointerDown={catchActive}
           className="fx-cross pointer-events-auto absolute cursor-pointer"
           style={{ ...at(0, COACH_Y - 60, 122), left: undefined, animationDuration: `${active.totalMs}ms` }}
         >

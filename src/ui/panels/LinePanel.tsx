@@ -1,4 +1,3 @@
-import { Sprite } from '../../assets/sprites'
 import { CONTRACT, CONTRACTS_BY_ID } from '../../content/contracts'
 import { LINE, ROUTE, STATIONS_BY_ID, type StationDef } from '../../content/line'
 import { contractProgress, contractsOf, dayNumber } from '../../core/engine/contracts'
@@ -7,7 +6,9 @@ import { canFaceLegend, currentStation, depositAmount, isBuilt, isLineOpen, miss
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
+import { FoeSprite } from '../scene/FoeSprite'
 
 /** La Ligne du Pacifique (GDD §10.8) : le trajet, la gare en chantier, puis ce que les gares ouvertes apportent. */
 export function LinePanel() {
@@ -22,7 +23,7 @@ export function LinePanel() {
       {current && <Worksite def={STATIONS_BY_ID[current]} />}
       {canyon && <Contracts />}
       {canyon && <Scenery />}
-      {!current && <p className="text-center text-ink/80">{t('line.soon')}</p>}
+      {!current && <p className="text-center text-ink/80">{t('line.finished')}</p>}
     </div>
   )
 }
@@ -68,7 +69,7 @@ function Worksite({ def }: { def: StationDef }) {
           </div>
         </div>
         <div className="flex w-44 shrink-0 flex-col items-center text-center max-sm:w-full">
-          <Sprite id={`legend.${def.id}`} className={`${def.id === 'plains' ? 'w-44' : 'w-28'} ${ready ? '' : 'opacity-40 brightness-0'}`} />
+          <FoeSprite id={`legend.${def.id}`} className={`${def.id === 'plains' ? 'w-44' : 'w-28'} ${ready ? '' : 'opacity-40 brightness-0'}`} />
           <p className="mt-1 font-western font-bold">{ready ? t(`line.stations.${def.id}.legend`) : t('line.legendHidden')}</p>
           <p className="text-xs">{ready ? t(`line.stations.${def.id}.advice`) : t('line.legendWaits')}</p>
           {ready && (
@@ -84,7 +85,7 @@ function Worksite({ def }: { def: StationDef }) {
 
 /** Une jauge, et de quoi la remplir : les boutons disent ce qui sera vraiment versé. */
 function Fund({ def, currency, shares }: { def: StationDef; currency: Currency; shares: readonly number[] }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const deposit = useGame((s) => s.deposit)
   const total = def.cost[currency]
   const paid = game.permanent.line[def.id][currency]
@@ -103,10 +104,10 @@ function Fund({ def, currency, shares }: { def: StationDef; currency: Currency; 
       {!done && (
         <div className="flex gap-1">
           {shares.map((share) => {
-            const amount = depositAmount(game, def.id, currency, share)
+            const amount = depositAmount(game, def.id, currency, share), last = amount.gt(0) && amount.gte(missing(game, def.id, currency))
             return (
               <button key={share} type="button" disabled={amount.lte(0)} onClick={() => deposit(def.id, currency, share)} className="ui-chip min-w-0 flex-1 rounded border border-line bg-surface px-1 py-1 leading-tight hover:bg-shade/50 disabled:cursor-not-allowed disabled:opacity-60">
-                <span className="block text-xs font-bold">{share === 1 ? t('line.all') : `${share * 100} %`}</span>
+                <span className="block text-xs font-bold">{last ? t('forge.finish') : share === 1 ? t('line.all') : `${share * 100} %`}</span>
                 <span className="block truncate text-[11px]">{formatNumber(amount)} {unit}</span>
               </button>
             )
@@ -118,7 +119,7 @@ function Fund({ def, currency, shares }: { def: StationDef; currency: Currency; 
 }
 
 function Contracts() {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const { day, done } = game.permanent.contracts
   const ids = contractsOf(day || dayNumber(Date.now()))
   const all = ids.every((id) => done[id])

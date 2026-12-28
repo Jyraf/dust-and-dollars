@@ -1,6 +1,6 @@
 import { CHESTS, RARITIES, TRINKET_MAX_LEVEL, TRINKET_SLOTS, TRINKETS, TRINKETS_BY_ID, type Rarity, type TrinketDef } from '../../content/trinkets'
 import { BALANCE } from '../../content/balance'
-import { trinketValue } from '../formulas/modifiers'
+import { isBuilt, trinketValue } from '../formulas/modifiers'
 import type { Decimal } from '../numbers/decimal'
 import { pick, type Rng } from '../rng'
 import type { GameState } from '../state/types'
@@ -75,10 +75,13 @@ export function startGlory(state: GameState): GameState {
   return { ...state, run: { ...state.run, buffs: { ...state.run.buffs, glory: durationMs }, gloryWaitMs: durationMs + CHESTS.gloryWaitMs } }
 }
 
-/** Places d'une sauvegarde lue : trois, sans doublon ni accessoire inconnu. */
-export function cleanSlots(slots: readonly unknown[], levels: Record<string, number>): string[] {
+/** Places d'accessoires : une de plus avec la gare du Lac salé (GDD §10.8). */
+export const slotCount = (state: GameState): number => TRINKET_SLOTS + (isBuilt(state, 'saltLake') ? 1 : 0)
+
+/** Places remises en ordre : `count` places, sans doublon ni accessoire inconnu. */
+export function cleanSlots(slots: readonly unknown[], levels: Record<string, number>, count: number): string[] {
   const seen = new Set<string>()
-  return Array.from({ length: TRINKET_SLOTS }, (_, i) => {
+  return Array.from({ length: count }, (_, i) => {
     const id = slots[i]
     if (typeof id !== 'string' || !TRINKETS_BY_ID[id] || !(levels[id] > 0) || seen.has(id)) return ''
     seen.add(id)

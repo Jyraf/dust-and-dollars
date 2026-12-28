@@ -38,5 +38,6 @@ export function walkFrames(a: Spot, b: Spot, tall: number, body: number, fadeIn:
   const n = 12, edge = Math.min(0.04, 0.35 / (distance(a, b) || 1))
   // Un fondu très court aux portes, le temps d'un pas : plus long, on dirait un fantôme
   const stops = [0, edge, ...Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), 1 - edge, 1]
-  return stops.map((t) => ({ ...pose(along(a, b, t), tall, body), offset: t, opacity: (fadeIn && t === 0) || (fadeOut && t === 1) ? 0 : 1 }))
+  // Sans `zIndex` : animé, il empêcherait la carte graphique de faire marcher le personnage toute seule.
+  return stops.map((t) => ({ transform: pose(along(a, b, t), tall, body).transform, offset: t, opacity: (fadeIn && t === 0) || (fadeOut && t === 1) ? 0 : 1 }))
 }

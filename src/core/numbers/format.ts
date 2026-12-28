@@ -99,6 +99,14 @@ export function formatNumber(source: DecimalSource, style: NumberStyle = default
   return `${mantissa}${THIN_SPACE}${letterSuffix(group - FIRST_LETTER_GROUP)}`
 }
 
+const french = new Map<number, Intl.NumberFormat>()
+/** Petit nombre à virgule. Le formateur est gardé : `toLocaleString` en refait un à chaque appel, ce qui est très lent. */
+export function formatDecimal(value: number, digits = 3): string {
+  let format = french.get(digits)
+  if (!format) french.set(digits, (format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits })))
+  return format.format(value)
+}
+
 /** Durée lisible : « 1 j 4 h », « 12 min 5 s ». */
 export function formatDuration(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))

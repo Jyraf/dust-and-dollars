@@ -1,9 +1,10 @@
 import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
+import { MYTHIC } from '../../content/mythic'
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { isForSale, quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
-import { goldenSecondsBonus, trinketValue } from '../formulas/modifiers'
+import { critMultiplier, goldenSecondsBonus, mythicValue, trinketValue } from '../formulas/modifiers'
 import { CHESTS } from '../../content/trinkets'
 import { eventGain } from './events'
 import { addChests } from './trinkets'
@@ -23,6 +24,10 @@ export interface ClickResult {
   chest: boolean
   /** Explosion du Bâton de dynamite, comprise dans `bounty`. */
   blast: Decimal | null
+  /** La Balle en argent a fait mouche. */
+  silver: boolean
+  /** Bandits abattus d'un coup par la rafale de l'Arme mythique ; 1 = tir ordinaire. */
+  volley: number
 }
 
 /** Gros lot d'un bandit en or, hors bonus temporaires (GDD §3.7). */
@@ -37,12 +42,17 @@ export const dynamiteGain = (state: GameState): Decimal => {
 /** Un tir, un bandit abattu (GDD §3). `withProduction` : ce tir a droit à la part de production (limite par seconde). */
 export function clickBandit(state: GameState, rng: Rng, withProduction = true): ClickResult {
   const crit = rng() < critChance(state)
-  const base = withProduction ? bountyFor(state).add(shotProduction(state)) : bountyFor(state)
+  const shots = state.permanent.stats.clicks + 1
+  const volley = withProduction && shots % MYTHIC.volleyEvery === 0 ? Math.max(1, mythicValue(state, 'volley')) : 1
+  const base = (withProduction ? bountyFor(state).add(shotProduction(state)) : bountyFor(state)).mul(volley)
   const golden = state.run.bandit.golden ? goldenGain(state) : null
-  const lit = withProduction && (state.permanent.stats.clicks + 1) % CHESTS.dynamiteShots === 0 && trinketValue(state, 'dynamite') > 0
+  const lit = withProduction && shots % CHESTS.dynamiteShots === 0 && trinketValue(state, 'dynamite') > 0
   const blast = lit ? dynamiteGain(state) : null
-  const chest = golden !== null && rng() < CHESTS.goldenChance
-  const bounty = (crit ? base.mul(BALANCE.critMultiplier) : base).add(golden ?? 0).add(blast ?? 0)
+  const chest = golden !== null && rng() < CHESTS.goldenChance + trinketValue(state, 'chestChance')
+  // Balle en argent : un critique, parfois, en vaut dix.
+  const silverChance = crit && withProduction ? trinketValue(state, 'silverBullet') : 0
+  const silver = silverChance > 0 && rng() < silverChance
+  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).add(golden ?? 0).add(blast ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
@@ -59,7 +69,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         stats: {
           ...stats,
           clicks: stats.clicks + 1,
-          kills: stats.kills + 1,
+          kills: stats.kills + volley,
           crits: stats.crits + (crit ? 1 : 0),
           msSinceLastClick: 0,
           earned: stats.earned.add(bounty),
@@ -71,7 +81,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         stats: {
           ...perm,
           clicks: perm.clicks + 1,
-          kills: perm.kills + 1,
+          kills: perm.kills + volley,
           crits: perm.crits + (crit ? 1 : 0),
           totalEarned: perm.totalEarned.add(bounty),
           bestBounty: Decimal.max(perm.bestBounty, bounty),
@@ -79,7 +89,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         },
       },
   }
-  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast }
+  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast, silver, volley }
 }
 
 /** Achat de bâtiments selon le mode ×1 / ×10 / ×100 / Max. Renvoie l'état inchangé si inabordable. */

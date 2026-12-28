@@ -53,7 +53,7 @@ export const Townsfolk = memo(function Townsfolk({ tiers }: { tiers: Record<stri
         </div>
       ))}
       {taken && tiers.sheriff > 0 && (
-        <button type="button" title={`${t('allies.kidnapped')} ${allyName(taken)}`} onClick={() => useUi.getState().setTab('allies')} className="pointer-events-auto absolute" style={at(x - 8, y - 23, 16)}>
+        <button type="button" title={`${t('allies.kidnapped')} ${allyName(taken)}`} onClick={() => useUi.getState().openTab('allies')} className="pointer-events-auto absolute" style={at(x - 8, y - 23, 16)}>
           <Sprite id="deco.notice" className="fx-wiggle w-full" />
         </button>
       )}

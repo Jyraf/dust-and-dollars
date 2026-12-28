@@ -10,9 +10,10 @@ import {
   type EventId,
   type GainDef,
 } from '../../content/events'
+import { MYTHIC } from '../../content/mythic'
 import { totalProduction } from '../formulas/buildings'
 import { bountyFor } from '../formulas/combat'
-import { buffDurationMultiplier } from '../formulas/modifiers'
+import { buffDurationMultiplier, heistGainMultiplier } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { GameState } from '../state/types'
@@ -78,9 +79,9 @@ export function spawnTumbleweed(events: EventsState, rng: Rng): EventsState {
   }
 }
 
-/** Retire l'événement à l'écran et programme le suivant. */
-export function clearEvent(events: EventsState, rng: Rng): EventsState {
-  return { ...events, active: null, nextEventMs: between(rng, EVENT_TIMING.delayMs) }
+/** Retire l'événement à l'écran et programme le suivant. `again` : chance qu'il arrive tout de suite (Ceinture mythique, événement attrapé). */
+export function clearEvent(events: EventsState, rng: Rng, again = 0): EventsState {
+  return { ...events, active: null, nextEventMs: again > 0 && rng() < again ? MYTHIC.againMs : between(rng, EVENT_TIMING.delayMs) }
 }
 
 export function clearTumbleweed(events: EventsState, rng: Rng): EventsState {
@@ -183,7 +184,7 @@ export function catchEvent(state: GameState, id: EventId): CatchResult {
 
 /** Butin de l'attaque du train pour ce nombre de sacs. */
 export function heistGain(state: GameState, bags: number): Decimal {
-  return eventGain(state, HEIST.bag).mul(bags)
+  return eventGain(state, HEIST.bag).mul(bags * heistGainMultiplier(state))
 }
 
 /** Fin de l'attaque du train (GDD §9.10) : le butin est encaissé, et le record mis à jour. */

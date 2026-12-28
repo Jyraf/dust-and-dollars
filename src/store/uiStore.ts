@@ -46,7 +46,12 @@ interface UiStore {
   shiftTime: (ms: number) => void
   tab: ShopTab
   panel: PanelId | null
-  setTab: (tab: ShopTab) => void
+  /** Sur téléphone, ce qui est ouvert au-dessus de la barre du bas (GDD §14.3). Sans effet sur grand écran. */
+  drawer: 'shop' | 'menu' | null
+  /** Choisit un onglet, et ouvre le tiroir sur téléphone. */
+  openTab: (tab: ShopTab) => void
+  toggleMenu: () => void
+  closeDrawer: () => void
   /** Ouvre le panneau, ou le ferme s'il est déjà ouvert. */
   togglePanel: (panel: PanelId) => void
   closePanel: () => void
@@ -85,7 +90,10 @@ export const useUi = create<UiStore>((set) => ({
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   tab: 'buildings',
   panel: null,
-  setTab: (tab) => set({ tab }),
+  drawer: null,
+  openTab: (tab) => set({ tab, drawer: 'shop', panel: null }),
+  toggleMenu: () => set((s) => ({ drawer: s.drawer === 'menu' ? null : 'menu', panel: null })),
+  closeDrawer: () => set({ drawer: null }),
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
   closePanel: () => set({ panel: null }),
 }))

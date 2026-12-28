@@ -55,6 +55,17 @@ describe('fondation', () => {
     expect(foundTown(state, 5, createRng(2))).toBe(state)
   })
 
+  it('les Routes offrent des lingots en plus, sans les retirer à la ville suivante', () => {
+    const plain = game(2.5e17), paved = game(2.5e17)
+    paved.run.buildings.roads = 100
+    const [a, b] = [plain, paved].map((s) => foundTown(s, 5, createRng(2)))
+    expect([a!, b!].map((s) => s.layer1.ingots.toNumber())).toEqual([398, 398 + Math.floor(398 * 0.1)])
+    expect(b!.layer1.history.at(-1)!.ingots.toNumber()).toBe(437)
+    const later = (s: GameState) => ingotGain({ ...s, permanent: { ...s.permanent, stats: { ...s.permanent.stats, totalEarned: new Decimal(2.5e18) } } }).toNumber()
+    expect(later(b!)).toBe(later(a!))
+    expect(later(b!)).toBeGreaterThan(0)
+  })
+
   it('remet la ville à zéro et garde tout le reste', () => {
     const state = game(2.5e13)
     state.run.dollars = new Decimal(500)

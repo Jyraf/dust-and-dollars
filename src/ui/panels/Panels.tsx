@@ -3,24 +3,20 @@ import { ACHIEVEMENTS } from '../../content/achievements'
 import { AchievementsPanel } from '../achievements/AchievementsPanel'
 import { BUILDINGS } from '../../content/buildings'
 import { totalProduction } from '../../core/formulas/buildings'
-import { affordableNodes } from '../../core/formulas/prestige'
-import { formatDuration, formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatDuration, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
-import { useGame } from '../../store/gameStore'
+import { useCalmGame } from '../../store/calm'
 import { useUi, type PanelId } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
-import { syncAvailable } from '../../sync/client'
 import { ChestsPanel } from './ChestsPanel'
 import { LeaguePanel } from './LeaguePanel'
-import { canFaceLegend, currentStation, isLineOpen } from '../../core/engine/line'
 import { LinePanel } from './LinePanel'
+import { MORE, useCanSpend, useChests, useKnowsChests, useLineCalls, useLineOpen } from './menu'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WardrobePanel } from './WardrobePanel'
 import { WallPanel } from './WallPanel'
 
-/** Rangés dans le menu déroulant. Sans serveur, pas de classement. */
-const MORE = (['line', 'wardrobe', 'achievements', 'wall', 'league', 'stats', 'options'] as const).filter((id) => id !== 'league' || syncAvailable)
 const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', line: 'N', stats: 'T', options: 'O' }
 
 /** Boutons du bas de la colonne droite (GDD §14.3) : ce qui sert en jouant, puis un menu pour le reste. */
@@ -28,10 +24,9 @@ export function MenuBar() {
   const panel = useUi((s) => s.panel)
   const togglePanel = useUi((s) => s.togglePanel)
   const pointed = useTutorialTarget('prestige')
-  const canSpend = useGame((s) => s.game.layer1.ingots.gte(1) && affordableNodes(s.game).length > 0)
-  const chests = useGame((s) => s.game.permanent.trinkets.chests)
-  // Absent tant que le joueur n'a jamais vu de malle.
-  const knowsChests = useGame((s) => s.game.permanent.trinkets.chests + s.game.permanent.trinkets.opened > 0)
+  const canSpend = useCanSpend()
+  const chests = useChests()
+  const knowsChests = useKnowsChests()
   const look = (active: boolean) => `ui-chip relative min-w-0 flex-1 rounded border border-line py-1 font-western text-sm ${active ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`
   return (
     <nav className="ui-menu flex gap-1 border-t-2 border-line p-1">
@@ -55,14 +50,9 @@ function MoreMenu({ className }: { className: string }) {
   const box = useRef<HTMLDivElement>(null)
   const panel = useUi((s) => s.panel)
   const togglePanel = useUi((s) => s.togglePanel)
-  // La Ligne n'apparaît qu'une fois le chantier ouvert ; elle appelle tant qu'on n'a rien versé, et quand la légende attend.
-  const line = useGame((s) => isLineOpen(s.game))
-  const calls = useGame(({ game }) => {
-    const id = currentStation(game)?.id
-    if (!id || !isLineOpen(game)) return false
-    const { dollars, ingots } = game.permanent.line[id]
-    return dollars.add(ingots).lte(0) || canFaceLegend(game, id)
-  })
+  // La Ligne n'apparaît qu'une fois le chantier ouvert.
+  const line = useLineOpen()
+  const calls = useLineCalls()
 
   useEffect(() => {
     if (!open) return
@@ -113,18 +103,18 @@ export function PanelOverlay() {
   const closePanel = useUi((s) => s.closePanel)
   if (!panel) return null
   return (
-    <div className="absolute inset-0 z-50 flex flex-col items-center bg-wood/40 p-3 backdrop-blur-[1px]" onClick={closePanel}>
+    <div className="absolute inset-0 z-50 flex flex-col items-center bg-wood/40 p-3 backdrop-blur-[1px] max-sm:bg-wood max-sm:p-1 max-sm:backdrop-blur-none" onClick={closePanel}>
       <div
-        className="paper ui-frame fx-pop-in flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded border-2 border-line shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
+        className="paper ui-frame fx-pop-in flex max-h-full w-full max-w-3xl flex-col max-sm:h-full overflow-hidden rounded border-2 border-line shadow-[4px_4px_0_rgba(59,36,22,0.6)]"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="ui-title flex items-center justify-between border-b-2 border-line bg-bar px-3 py-1.5">
-          <h2 className="font-western text-lg tracking-wider text-gold">{t(panel === 'wall' || panel === 'league' || panel === 'line' ? `${panel}.title` : `menu.${panel}`)}</h2>
-          <button type="button" onClick={closePanel} title={t('panel.close')} className="px-1 text-paper hover:text-gold">
+          <h2 className="font-western text-lg tracking-wider text-gold max-sm:text-base max-sm:tracking-normal">{t(panel === 'wall' || panel === 'league' || panel === 'line' ? `${panel}.title` : `menu.${panel}`)}</h2>
+          <button type="button" onClick={closePanel} title={t('panel.close')} className="px-1 text-paper hover:text-gold max-sm:-my-1 max-sm:px-3 max-sm:py-1 max-sm:text-2xl">
             ✕
           </button>
         </header>
-        <div className="overflow-y-auto p-3">
+        <div className="overflow-y-auto p-3 max-sm:p-1.5">
           {panel === 'stats' && <StatsPanel />}
           {panel === 'options' && <OptionsPanel />}
           {panel === 'achievements' && <AchievementsPanel />}
@@ -141,7 +131,7 @@ export function PanelOverlay() {
 }
 
 function StatsPanel() {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const run = game.run.stats
   const perm = game.permanent.stats
   const buildingCount = BUILDINGS.reduce((sum, def) => sum + (game.run.buildings[def.id] ?? 0), 0)
@@ -188,7 +178,7 @@ function StatsPanel() {
         <Stat label={t('stats.rescues')} value={formatNumber(perm.rescues)} />
         <Stat label={t('stats.rescueDefeats')} value={formatNumber(perm.rescueDefeats)} />
         <Stat label={t('stats.townsFounded')} value={formatNumber(game.layer1.townsFounded)} />
-        <Stat label={t('stats.ingotsEarned')} value={formatNumber(game.layer1.ingotsEarned)} />
+        <Stat label={t('stats.ingotsEarned')} value={formatNumber(game.layer1.ingots.add(game.layer1.ingotsSpent))} />
         <Stat label={t('stats.ingotsSpent')} value={formatNumber(game.layer1.ingotsSpent)} />
         <Stat label={t('stats.playTime')} value={formatDuration(perm.playTimeMs)} />
         <Stat label={t('stats.offlineTime')} value={formatDuration(perm.offlineMs)} />
@@ -200,7 +190,7 @@ function StatsPanel() {
 
 /** Taux réel de critique (les critiques divisés par les tirs). */
 function critRate(crits: number, clicks: number): string {
-  return clicks === 0 ? '—' : `${((crits / clicks) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`
+  return clicks === 0 ? '—' : `${formatDecimal((crits / clicks) * 100, 1)} %`
 }
 
 function StatBlock({ title, children }: { title: string; children: ReactNode }) {

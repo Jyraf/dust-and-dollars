@@ -43,5 +43,5 @@ it('envoie la tenue portée, et sait la redessiner', () => {
   expect(lookOf(score)).toMatchObject({ skin: 'ronin', levels: { hat: 3, revolver: 5, vest: 0 } })
   // Joueur pas à jour, ou skin d'une version plus récente
   expect(lookOf({})).toMatchObject({ skin: '', levels: { hat: 0 } })
-  expect(lookOf({ skin: 'toString', gear: '9' })).toMatchObject({ skin: '', levels: { pants: 5 } })
+  expect(lookOf({ skin: 'toString', gear: '9' })).toMatchObject({ skin: '', levels: { pants: 6 } })
 })

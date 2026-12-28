@@ -26,6 +26,8 @@ const BLACK: Ramp = ['#8f96ae', '#5f6379', '#454759', '#323240', '#24232e', '#1a
 const WHITE: Ramp = ['#ffffff', '#f5eee2', '#e0d5c7', '#c1b3a8', '#998a88', '#74666c']
 const SOOT: Ramp = ['#6a5a56', '#4c3f3e', '#3a2f30', '#2d2426', '#221b1e', '#1a1518']
 const MEALY: Ramp = ['#fff6e4', '#ece0cc', '#d3c4ae', '#b3a28e', '#8e7e70', '#6b5d56']
+/** Étalon mythique : robe de nuit, crins de lumière. */
+const NIGHT: Ramp = ['#5f78cc', '#3f529c', '#2c3a7c', '#212b62', '#181f49', '#121736']
 const HOOF: Ramp = ['#8a7a70', '#6d5e56', '#564842', '#433732', '#322826', '#241c1c']
 
 const HORSES: readonly HorseArt[] = [
@@ -34,6 +36,7 @@ const HORSES: readonly HorseArt[] = [
   { coat: CHESTNUT, mane: WHITE, hoof: HOOF, size: 0.96, socks: true, pinto: true, blaze: true, saddle: { blanket: 'blue', stripe: 'cream', leather: 'leather', metal: 'steel', roll: 'olive' } },
   { coat: BLACK, mane: BLACK, hoof: HOOF, size: 1, socks: true, blaze: true, saddle: { blanket: 'red', stripe: 'gold', leather: 'leather', metal: 'steel', roll: 'tan' } },
   { coat: WHITE, mane: rampOf('gold'), hoof: rampOf('gold'), size: 1, saddle: { blanket: 'purple', stripe: 'gold', leather: 'dark', metal: 'gold', roll: 'red' } },
+  { coat: NIGHT, mane: rampOf('star'), hoof: rampOf('star'), size: 1, blaze: true, saddle: { blanket: 'purple', stripe: 'star', leather: 'dark', metal: 'star', roll: 'night' } },
 ]
 
 const TORSO: readonly Point[] = [[16, 37], [19, 32], [26, 30], [34, 32], [44, 34], [52, 32.5], [58, 30], [64, 32], [69, 39], [70, 46], [66, 52.5], [57, 56], [46, 55.5], [36, 53], [29, 50], [22, 50], [16.5, 45]]

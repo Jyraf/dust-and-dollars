@@ -1,4 +1,5 @@
 import { clamp, hash, mix, rgb, scale, type Canvas } from './canvas'
+import { road } from '../street/road'
 import { Relief } from './relief'
 
 /**
@@ -32,6 +33,27 @@ const COW = [
 const STAR = ['....y....', '....y....', '...yYy...', 'yyyYYYyyy', '.yYYYYYy.', '..yYYYy..', '..yYyYy..', '.yYy.yYy.', '.yy...yy.']
 
 const BUILDING_ART: Record<string, BuildingArt> = {
+  dynamite: {
+    roof: '#5a4a52',
+    draw(r, roof, tier) {
+      // Hangar de brique à trois pignons, cheminées, et le stock un peu trop près de la lanterne
+      for (const x of tier >= 3 ? [14, 82] : [14]) r.area(x, 2, 7, 24, 2, r.boards('#c8684a', 4, 3)).area(x - 1, 1, 9, 3, 4, r.beam('#5a2a22'))
+      r.area(8, 24, 84, 33, 0, r.boards('#a8503a', 4, 3))
+      for (const x of [22, 50, 78]) r.shingles(x, 10, 12, 30, 15, 5, roof)
+      r.sign(50, 26, 'BOUM', 8, '#7d1c1e', '#ffd24a', '#7d1c1e', '#4a1012')
+      r.pane(14, 42, 14, 8, 0).door(44, 41, 13, 16, 0, '#6d4026').pane(72, 42, 14, 8, 0)
+      r.stamp(102, 18, 9, ['..y.y..', '.y.o.y.', '..owo..', '.y.o.y.', '...k...', '...kk..', '....k..', '...k...', '.rrrrr.', 'rRrrrrd', 'rRrrrrd', 'cCcccce', 'cCcccce', 'cCcccce', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', 'rRrrrrd', '.ddddd.'], { y: '#ffd34a', o: '#ff8a2a', w: '#fffbe0', k: '#e8dcc0', r: '#d8402c', R: '#f07a5a', d: '#8c1f1c', c: '#f7e8c4', C: '#fffaf0', e: '#bfa67c' }, 0.4)
+      if (tier >= 2) r.lantern(37, 40, 4)
+      if (tier >= 3) r.barrel(114, 46)
+    },
+  },
+  // La rue elle-même, vue de face : la chaussée file vers l'horizon
+  roads: {
+    roof: '#8a7e78',
+    draw(r, _roof, tier) {
+      r.area(0, 14, 128, 44, 0, (x, y) => { const z = 190 / (y - 8), q: [number, number, number] = [((x - 64) * z) / 62, 0, z]; return road(q, z / 62, tier, false) ?? rgb(hash(x, y, 3) > 0.9 ? '#e8b870' : '#d8a058') })
+    },
+  },
   telegraph: {
     roof: '#7a3a34',
     draw(r, roof, tier) {

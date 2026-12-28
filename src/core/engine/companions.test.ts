@@ -173,7 +173,7 @@ describe('talents', () => {
     for (const boss of BOSSES) state.permanent.bosses[boss.id] = 1
     ALLIES.forEach((ally, i) => { if (i > 0) state.permanent.allies[ally.id].level = 1 })
     expect(checkCompanions(state, 5).joined).not.toContain('hen')
-    state.permanent.allies[ALLIES[0].id].level = 1
+    state.permanent.allies = { ...state.permanent.allies, [ALLIES[0].id]: { ...state.permanent.allies[ALLIES[0].id], level: 1 } }
     expect(checkCompanions(state, 5).joined).toContain('hen')
   })
 

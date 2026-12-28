@@ -1,14 +1,16 @@
 import type { CSSProperties } from 'react'
-import { getGaze, Sprite } from '../../assets/sprites'
+import { getGaze } from '../../assets/sprites'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
 import type { SkinId } from '../../content/skins'
+import { FoeSprite } from './FoeSprite'
 import { useGame } from '../../store/gameStore'
+import { useBillyLevels } from './useBillyLevels'
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
 
 /** Yeux de Billy, dans sa tenue du moment. */
 export function BillyEyes({ squint = false }: { squint?: boolean }) {
-  const levels = useGame((s) => s.game.run.equipment)
+  const levels = useBillyLevels()
   const skin = useGame((s) => s.game.permanent.settings.skin) as SkinId | ''
   return <PixelSprite canvas={getGaze(levels, skin, squint)} className="w-full" />
 }
@@ -23,8 +25,8 @@ export function DuelLooks({ foe, from, second, squint, answer, until }: { foe: s
         <div className="fx-legend-squint absolute inset-0" style={delay(answer)}><BillyEyes squint /></div>
       </div>
       <div className={`${strip} [--from:100%]`} style={delay(second)}>
-        <Sprite id={`${foe}.eyes`} className="w-full" />
-        <div className="fx-legend-squint absolute inset-0" style={delay(squint)}><Sprite id={`${foe}.squint`} className="w-full" /></div>
+        <FoeSprite id={`${foe}.eyes`} className="w-full" />
+        <div className="fx-legend-squint absolute inset-0" style={delay(squint)}><FoeSprite id={`${foe}.squint`} className="w-full" /></div>
       </div>
     </div>
   )

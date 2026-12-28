@@ -1,11 +1,12 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { DUEL } from '../../content/events'
-import { LEGEND } from '../../content/line'
+import { LEGEND, LEGENDS } from '../../content/line'
 import { t } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { reducedMotion } from '../effects/motion'
 import { BillyEyes, DuelLooks } from './DuelLooks'
+import { FoeSprite } from './FoeSprite'
 import { Snow } from './Snow'
 
 const delay = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` })
@@ -37,7 +38,7 @@ function Shot({ from, until, className = '', children }: { from: number; until: 
 }
 /** Fond recadré pour remplir l'écran, avec un lent travelling avant. */
 const Backdrop = ({ id, from, ms }: { id: string; from: number; ms: number }) => (
-  <div className="fx-legend-push absolute inset-0" style={{ ...delay(from), animationDuration: `${ms}ms` }}><Sprite id={id} className="h-full! w-full object-cover!" /></div>
+  <div className="fx-legend-push absolute inset-0" style={{ ...delay(from), animationDuration: `${ms}ms` }}><FoeSprite id={id} className="h-full! w-full object-cover!" /></div>
 )
 
 /** Les bottes qui tombent, l'une après l'autre : place, taille et retard. La Fratrie en a trois. */
@@ -58,8 +59,8 @@ function LegendShots({ foe, station }: { foe: string; station: string }) {
         <Backdrop id={`cinema.sun.${station}`} from={sunMs} ms={bootMs - sunMs} />
         <div className="absolute inset-x-0 bottom-[17%] flex justify-center">
           {/* Le Trappeur blanc n'avance pas : il disparaît, et réapparaît plus près. */}
-          <div className={`${cold ? 'fx-legend-haunt' : 'fx-legend-stride'} ${trio ? 'w-[66%] max-w-[34rem]' : 'w-[38%] max-w-72'}`} style={{ ...delay(sunMs), animationDuration: `${bootMs - sunMs}ms` }}>
-            <div className={`brightness-0 ${cold ? 'opacity-80' : 'fx-legend-sway'}`}><Sprite id={foe} className="w-full" /></div>
+          <div className={`${cold ? 'fx-legend-haunt' : 'fx-legend-stride'} ${trio || LEGENDS[station]?.images ? 'w-[66%] max-w-[34rem]' : 'w-[38%] max-w-72'}`} style={{ ...delay(sunMs), animationDuration: `${bootMs - sunMs}ms` }}>
+            <div className={`brightness-0 ${cold ? 'opacity-80' : 'fx-legend-sway'} flex`}>{Array.from({ length: LEGENDS[station]?.images?.count ?? 1 }, (_, i) => <FoeSprite key={i} id={foe} className="min-w-0 flex-1" />)}</div>
           </div>
         </div>
       </Shot>
@@ -69,8 +70,8 @@ function LegendShots({ foe, station }: { foe: string; station: string }) {
         {(BOOTS[station] ?? ONE_BOOT).map(({ left, width, ms }) => (
           <div key={left} className="fx-legend-thud absolute inset-0" style={delay(bootMs + ms + 180)}>
             <div className="fx-legend-stomp absolute bottom-[20%] max-w-[30rem]" style={{ ...delay(bootMs + ms), left, width }}>
-              <Sprite id={`${foe}.boot`} className="w-full" />
-              <div className="fx-legend-spur absolute left-[-9%] top-[69%] w-[21%]" style={delay(bootMs + ms + 180)}><Sprite id={`${foe}.spur`} className="w-full" /></div>
+              <FoeSprite id={`${foe}.boot`} className="w-full" />
+              <div className="fx-legend-spur absolute left-[-9%] top-[69%] w-[21%]" style={delay(bootMs + ms + 180)}><FoeSprite id={`${foe}.spur`} className="w-full" /></div>
             </div>
           </div>
         ))}
@@ -88,7 +89,7 @@ function LegendShots({ foe, station }: { foe: string; station: string }) {
       <DuelLooks foe={foe} from={lookMs} until={cutsMs[0]} second={lookMs + 350} squint={squintMs} answer={answerMs} />
       {cutsMs.map((ms, i) => (
         <Shot key={ms} from={ms} until={cutsMs[i + 1] ?? blackMs} className="grid! place-items-center">
-          <div className="col-start-1 w-[210%] justify-self-center" style={{ marginInline: '-55%', scale: String(1 + i * 0.18) }}>{i % 2 ? <Sprite id={`${foe}.squint`} className="w-full" /> : <BillyEyes squint />}</div>
+          <div className="col-start-1 w-[210%] justify-self-center" style={{ marginInline: '-55%', scale: String(1 + i * 0.18) }}>{i % 2 ? <FoeSprite id={`${foe}.squint`} className="w-full" /> : <BillyEyes squint />}</div>
         </Shot>
       ))}
       {/* 6. Noir. Puis son nom. */}

@@ -4,6 +4,7 @@ import { BUILDINGS } from '../../content/buildings'
 import { building } from './buildings'
 import { tiedFigure } from './figures'
 import { mineCanvas } from './mountain'
+import { road } from './road'
 import { drawStreet, H, siteBox, W } from './scene'
 
 const tiers = (tier: number) => Object.fromEntries(BUILDINGS.map((b) => [b.id, tier]))
@@ -30,11 +31,17 @@ describe('rue', () => {
 
   it('à 300, 400 et 500 exemplaires, chaque bâtiment change encore', () => {
     for (const { id } of BUILDINGS) {
-      if (id === 'railroad' || id === 'goldMine') continue
+      if (id === 'railroad' || id === 'goldMine' || id === 'roads') continue
       // On compare les volumes et leurs couleurs : redessiner la rue à chaque palier prendrait trop longtemps.
       const looks = [5, 6, 7, 8].map((tier) => JSON.stringify(building(id, tier)!.prims.map(({ lo, hi, c }) => [lo, hi, c])))
       expect(new Set(looks).size, id).toBe(4)
     }
+  })
+
+  it('la route change à chaque palier, et laisse le sol du pays sur les côtés', () => {
+    const strip = (tier: number) => { const out: unknown[] = []; for (let z = 7; z < 24; z += 0.4) for (let x = -3.4; x < 3.4; x += 0.2) out.push(road([x, 0, z], 0.03, tier, false)); return JSON.stringify(out) }
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(strip)).size).toBe(8)
+    for (let tier = 1; tier <= 8; tier++) expect([road([5, 0, 12], 0.03, tier, false), road([0, 0, 12], 0.03, tier, false) === null]).toEqual([null, false])
   })
 
   it('la rue est opaque partout, et identique d’un dessin à l’autre', () => {

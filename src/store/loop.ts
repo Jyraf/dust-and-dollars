@@ -1,11 +1,15 @@
 import { BALANCE } from '../content/balance'
+import { beat } from './beat'
 import { useGame } from './gameStore'
+import { watchSpeed } from './lite'
 
 /**
  * Boucle de jeu à tick fixe (GDD §15.4).
- * requestAnimationFrame mesure le temps écoulé ; on exécute autant de ticks de 100 ms que nécessaire.
+ * Une minuterie de 100 ms mesure le temps écoulé ; on exécute autant de ticks que nécessaire.
+ * Surtout pas `requestAnimationFrame` : il oblige la page à refaire toute son image 60 fois par seconde, alors que
+ * les animations tournent très bien sans elle.
  * La production étant linéaire entre deux actions, plusieurs ticks sont regroupés en un seul appel.
- * Onglet masqué : un intervalle de 1 s prend le relais (les navigateurs suspendent rAF).
+ * Onglet masqué : un intervalle de 1 s prend le relais.
  */
 /**
  * Au-delà, ce n'est plus un ralentissement normal (un onglet masqué tourne au moins une fois par minute) :
@@ -14,12 +18,12 @@ import { useGame } from './gameStore'
 const GAP_MS = 120_000
 /** Écart entre les deux horloges à partir duquel on considère que l'ordinateur a dormi. */
 const CLOCK_DRIFT_MS = 5_000
+const EARLY_MS = 8
 
 export function startGameLoop(): () => void {
   let last = performance.now()
   let lastDate = Date.now()
   let accumulator = 0
-  let rafId = 0
   let intervalId: number | undefined
 
   const step = () => {
@@ -37,28 +41,26 @@ export function startGameLoop(): () => void {
       return
     }
     accumulator += elapsed * useGame.getState().speed
-    const ticks = Math.floor(accumulator / BALANCE.tickMs)
+    // Une minuterie arrive souvent un cheveu trop tôt : ne pas sauter un pas pour autant.
+    const ticks = Math.floor((accumulator + EARLY_MS) / BALANCE.tickMs)
     if (ticks > 0) {
       accumulator -= ticks * BALANCE.tickMs
       useGame.getState().advance(ticks * BALANCE.tickMs, !document.hidden)
     }
+    if (!document.hidden) beat(now)
   }
 
-  const frame = () => {
-    step()
-    rafId = requestAnimationFrame(frame)
-  }
+  const stopWatching = watchSpeed()
 
   const onVisibility = () => {
     if (document.hidden) {
-      cancelAnimationFrame(rafId)
+      window.clearInterval(intervalId)
       intervalId = window.setInterval(step, 1000)
       useGame.getState().save()
     } else {
-      if (intervalId !== undefined) window.clearInterval(intervalId)
-      intervalId = undefined
+      window.clearInterval(intervalId)
       step()
-      rafId = requestAnimationFrame(frame)
+      intervalId = window.setInterval(step, BALANCE.tickMs)
     }
   }
 
@@ -70,11 +72,11 @@ export function startGameLoop(): () => void {
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('beforeunload', onUnload)
   window.addEventListener('storage', onStorage)
-  rafId = requestAnimationFrame(frame)
+  intervalId = window.setInterval(step, document.hidden ? 1000 : BALANCE.tickMs)
 
   return () => {
-    cancelAnimationFrame(rafId)
-    if (intervalId !== undefined) window.clearInterval(intervalId)
+    stopWatching()
+    window.clearInterval(intervalId)
     window.clearInterval(autosave)
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('beforeunload', onUnload)

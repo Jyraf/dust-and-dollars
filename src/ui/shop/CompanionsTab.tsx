@@ -3,11 +3,12 @@ import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
 import { companionSlots, companionSpeed, workingCompanions } from '../../core/formulas/modifiers'
-import { formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
 
-const seconds = (ms: number): string => (ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+const seconds = (ms: number): string => formatDecimal(ms / 1000, 2)
 
 /** Onglet Compagnons (GDD §6.7) : l'expérience, commune à tous, puis chaque animal. */
 export function CompanionsTab() {
@@ -28,7 +29,7 @@ export function CompanionsTab() {
 }
 
 function Experience({ def }: { def: CompanionDef }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const level = companionLevel(game)
   const xp = companionXp(game)
   const pace = (at: number) => t('companions.pace', { seconds: seconds(companionInterval(def, at, false, companionSpeed(game))) })
@@ -70,7 +71,7 @@ function talentText({ id, talent }: CompanionDef): string {
 }
 
 function Row({ def }: { def: CompanionDef }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const select = useGame((s) => s.selectCompanion)
   const known = hasCompanion(game, def.id)
   const team = workingCompanions(game)

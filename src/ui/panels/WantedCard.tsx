@@ -4,7 +4,7 @@ import { BUILDINGS } from '../../content/buildings'
 import { cleanOutlawName, OUTLAW_NAME_MAX, wantedCard } from '../../core/engine/wantedCard'
 import { wornSkin } from '../../core/engine/skins'
 import { visualTier } from '../../core/formulas/buildings'
-import { equipmentLevel } from '../../core/formulas/modifiers'
+import { gearLook } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
@@ -28,9 +28,9 @@ export function WantedCard({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     let alive = true
     const tiers = Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(game.run.buildings[def.id] ?? 0)]))
-    const levels = Object.fromEntries(BILLY_LAYERS.map((l) => [l, equipmentLevel(game, l)])) as Record<BillyLayer, number>
+    const levels = Object.fromEntries(BILLY_LAYERS.map((l) => [l, gearLook(game, l)])) as Record<BillyLayer, number>
     void renderStreet({ tiers, mood: game.layer1.townsFounded }).then((pixels) => {
-      if (alive) setArt({ pixels, levels, skin: wornSkin(game, useUi.getState().allSkins), horse: equipmentLevel(game, 'horse'), railTier: tiers.railroad ?? 0 })
+      if (alive) setArt({ pixels, levels, skin: wornSkin(game, useUi.getState().allSkins), horse: gearLook(game, 'horse'), railTier: tiers.railroad ?? 0 })
     })
     return () => {
       alive = false

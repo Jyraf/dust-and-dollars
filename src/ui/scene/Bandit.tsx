@@ -3,8 +3,9 @@ import { BANDIT_POSES, getBandit } from '../../assets/sprites'
 import type { Canvas } from '../../assets/sprites/canvas'
 import { PixelCanvas } from '../../assets/sprites/PixelSprite'
 import { hash } from '../../assets/sprites/canvas'
-import { Poses, useBeats, useReady, type Beat } from './Poses'
+import { Pose, useBeats, useReady, type Beat } from './Poses'
 import { u } from './stage'
+import { useLite } from '../../store/lite'
 
 export interface BanditLook { type: string; first: number; nick: number; golden: boolean }
 
@@ -22,14 +23,16 @@ const ENTRANCES = ['fx-in-run', 'fx-in-hop', 'fx-in-pop'] as const
 /** Le bandit debout. Il est en place dès la première image : on peut l'abattre tout de suite. `turn` : numéro d'arrivée. */
 export function Bandit({ look, turn }: { look: BanditLook; turn: number }) {
   const { type, first, nick, golden } = look
-  const ready = useReady(BANDIT_POSES.length, `${type}${first}${nick}${golden}`, 260)
-  // Sa version tête nue est prête avant qu'on lui tire dessus
-  useEffect(() => { if (ready === 1) getBandit(type, first, nick, golden, 'hat') }, [ready])
-  const pose = useBeats(() => HABITS[Math.floor(Math.random() * HABITS.length)]!, '', ready >= BANDIT_POSES.length)
+  const lite = useLite()
+  // Il attend un instant avant de bouger. S'il survit jusque-là, sa version tête nue se prépare pour sa chute.
+  const ready = useReady(1, `${type}${first}${nick}${golden}`, 320) > 0
+  useEffect(() => { if (ready && !lite) getBandit(type, first, nick, golden, 'hat') }, [ready, lite])
+  const pose = useBeats(() => HABITS[Math.floor(Math.random() * HABITS.length)]!, '', !lite && ready)
+  const rest = getBandit(type, first, nick, golden)
   return (
     <div className={`relative ${turn ? ENTRANCES[Math.floor(hash(turn, 5) * 3)] : ''}`}>
       {golden && <span aria-hidden className="fx-gleam absolute -inset-[30%] rounded-full" />}
-      <Poses frames={[getBandit(type, first, nick, golden), ...BANDIT_POSES.slice(0, ready).map((p) => getBandit(type, first, nick, golden, p))]} shown={pose} />
+      <Pose base={rest} canvas={pose ? getBandit(type, first, nick, golden, BANDIT_POSES[pose - 1]) : rest} />
       {golden && [[8, 12], [84, 30], [20, 58], [70, 76], [50, 2]].map(([x, y], i) => <span key={i} aria-hidden className="fx-twinkle absolute" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * -0.31}s` }} />)}
     </div>
   )

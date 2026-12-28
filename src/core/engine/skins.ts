@@ -1,6 +1,7 @@
 import { DAY_MS } from '../../content/daylight'
 import { QUICK_DRAW_MS, SKINS, SKINS_BY_ID, type SkinCondition, type SkinDef, type SkinId } from '../../content/skins'
 import { TRINKET_MAX_LEVEL } from '../../content/trinkets'
+import { isBuilt } from '../formulas/modifiers'
 import type { GameState } from '../state/types'
 
 /** Compteurs qui ne redescendent jamais : un skin débloqué le reste. */
@@ -16,6 +17,7 @@ const COUNTERS: Record<SkinCondition, (state: GameState) => number> = {
   towns: (s) => s.layer1.townsFounded,
   kills: (s) => s.permanent.stats.kills,
   companions: (s) => Object.keys(s.permanent.companion.unlocked).length,
+  pacific: (s) => (isBuilt(s, 'pacific') ? 1 : 0),
   medals: (s) => s.permanent.raids.medals,
   trinketsMaxed: (s) => Object.values(s.permanent.trinkets.levels).filter((level) => level >= TRINKET_MAX_LEVEL).length,
 }

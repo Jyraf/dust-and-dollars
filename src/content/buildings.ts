@@ -8,9 +8,11 @@ export type SpecialtyType =
   | 'equipmentCost'
   | 'eventFreq'
   | 'offlineCap'
+  | 'heistGain'
   | 'duelGain'
   | 'buildingCost'
   | 'production'
+  | 'ingotGain'
 
 export interface Specialty {
   type: SpecialtyType
@@ -50,6 +52,9 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: 'railroad', baseCost: 70e9, baseProduction: 1.5e6, i18nKey: 'buildings.railroad', sprite: 'building.railroad', specialty: { type: 'buildingCost', value: 0.015, every: 20 } },
   // Pas d'otage pour celui-ci : sa production tient déjà compte de ce qu'un allié apporterait.
   { id: 'telegraph', baseCost: 1.1e12, baseProduction: 1e8, i18nKey: 'buildings.telegraph', sprite: 'building.telegraph', specialty: { type: 'production', value: 0.01, every: 20 }, station: 'rockies' },
+  { id: 'dynamite', baseCost: 3e13, baseProduction: 4e8, i18nKey: 'buildings.dynamite', sprite: 'building.dynamite', specialty: { type: 'heistGain', value: 0.1, every: 20 }, station: 'sierra' },
+  // Pas de bâtiment : c'est le sol de la rue qui change (assets/street/road.ts).
+  { id: 'roads', baseCost: 8e14, baseProduction: 1.6e9, i18nKey: 'buildings.roads', sprite: 'building.roads', specialty: { type: 'ingotGain', value: 0.02, every: 20 }, station: 'pacific' },
 ]
 
 export const BUILDINGS_BY_ID: Record<string, BuildingDef> = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]))

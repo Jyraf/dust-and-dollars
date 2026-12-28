@@ -3,7 +3,11 @@ import { startSoundtrack } from '../audio/soundtrack'
 import { DebugPanel } from '../debug/DebugPanel'
 import { isDebugEnabled, useGame } from '../store/gameStore'
 import { startGameLoop } from '../store/loop'
-import { startRaids } from '../store/raidStore'
+import { t } from '../i18n'
+import { useDuel } from '../store/duelStore'
+import { useHeist } from '../store/heistStore'
+import { startRaids, useRaid } from '../store/raidStore'
+import { useUi } from '../store/uiStore'
 import { startLeague } from '../store/leagueStore'
 import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
@@ -18,8 +22,10 @@ import { SyncDialog } from './SyncDialog'
 import { TakenOverDialog } from './TakenOverDialog'
 import { OfflineDialog } from './OfflineDialog'
 import { MenuBar, PanelOverlay } from './panels/Panels'
+import { PhoneMenu, PhoneNav } from './phone/PhoneNav'
 import { Shop } from './shop/Shop'
 import { Tutorial } from './tutorial/Tutorial'
+import { usePhone } from './usePhone'
 import { useReducedMotion } from './useReducedMotion'
 import { useTheme } from './useTheme'
 import { useKeyboard } from './useKeyboard'
@@ -36,14 +42,21 @@ export function App() {
   useEffect(() => startSync(), [])
   useEffect(() => startLeague(), [])
   useEffect(() => startRaids(), [])
+  const phone = usePhone()
+  const drawer = useUi((s) => s.drawer)
+  const panel = useUi((s) => s.panel)
+  const closeDrawer = useUi((s) => s.closeDrawer)
+  // Un combat prend tout l'écran du téléphone ; le tiroir revient après.
+  const dueling = useDuel((s) => s.duel !== null), robbing = useHeist((s) => s.heist !== null), sieging = useRaid((s) => s.fighting)
+  const fighting = dueling || robbing || sieging
   useReducedMotion()
   useTheme()
   useKeyboard(() => shootRef.current(), debug)
 
   return (
-    <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(270px,29%)] gap-1 bg-wood p-1 max-sm:grid-cols-1 max-sm:grid-rows-[56fr_44fr]">
+    <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(270px,29%)] gap-1 bg-wood p-1 max-sm:flex max-sm:flex-col max-sm:gap-0 max-sm:p-0">
       {/* La rue : la ville, le combat et les duels ; les panneaux s'ouvrent par-dessus */}
-      <section className="relative min-h-0 overflow-hidden rounded">
+      <section className="relative min-h-0 overflow-hidden rounded max-sm:flex-1 max-sm:rounded-none">
         <Scene registerShoot={registerShoot} />
         <Tutorial />
         <BackupReminder />
@@ -55,11 +68,25 @@ export function App() {
         <RaidOverlay />
       </section>
 
-      {/* Colonne droite : boutique, puis menus */}
-      <section className="paper ui-side flex min-h-0 flex-col overflow-hidden rounded">
-        <Shop />
-        <MenuBar />
-      </section>
+      {/* Colonne droite : boutique, puis menus. Sur téléphone, un tiroir et une barre de boutons. */}
+      {phone ? (
+        !fighting && (
+          <>
+            {drawer && !panel && (
+              <section className="paper ui-side fx-drawer relative flex h-[52%] shrink-0 flex-col overflow-hidden border-t-2 border-line">
+                <button type="button" aria-label={t('panel.close')} onClick={closeDrawer} className="flex h-5 shrink-0 items-center justify-center"><span className="h-1 w-14 rounded-full bg-ink/50" /></button>
+                {drawer === 'shop' ? <Shop /> : <PhoneMenu />}
+              </section>
+            )}
+            <PhoneNav />
+          </>
+        )
+      ) : (
+        <section className="paper ui-side flex min-h-0 flex-col overflow-hidden rounded">
+          <Shop />
+          <MenuBar />
+        </section>
+      )}
 
       <Toasts />
       <OfflineDialog />

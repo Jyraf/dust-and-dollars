@@ -77,7 +77,7 @@ describe('bonus de production', () => {
     const state = fresh()
     expect(productionMultiplier(state)).toBe(1)
     state.permanent.achievements = Object.fromEntries(ACHIEVEMENTS.slice(0, 100).map((a) => [a.id, 0]))
-    expect(productionMultiplier(state)).toBeCloseTo(2)
+    expect(productionMultiplier({ ...state })).toBeCloseTo(2)
   })
 })
 

@@ -12,13 +12,14 @@ import {
   productionMultiplier,
   rescueReactionBonus,
 } from '../core/formulas/modifiers'
-import { formatNumber } from '../core/numbers/format'
+import { formatDecimal, formatNumber } from '../core/numbers/format'
 import { parseNumber } from '../core/numbers/parse'
 import { t } from '../i18n'
 import { DAY_MS } from '../content/daylight'
 import { useRaid } from '../store/raidStore'
 import { useDuel } from '../store/duelStore'
 import { useUi } from '../store/uiStore'
+import { useCalmGame } from '../store/calm'
 import { useGame } from '../store/gameStore'
 
 const SPEEDS = [1, 10, 100]
@@ -87,13 +88,13 @@ function AddAmount() {
 
 /** Modificateurs effectifs, toutes sources comprises. */
 function Modifiers() {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const offline = offlineSettings(game)
-  const mult = (value: number) => `×${value < 1000 ? value.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : formatNumber(value)}`
+  const mult = (value: number) => `×${value < 1000 ? formatDecimal(value, 2) : formatNumber(value)}`
   const rows: [string, string][] = [
     ['banditLevel', String(game.run.bandit.level)],
     ['shot', `${formatNumber(bountyFor(game).add(shotProduction(game)))} $`],
-    ['crit', `${(critChance(game) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`],
+    ['crit', `${formatDecimal(critChance(game) * 100, 1)} %`],
     ['bounty', mult(bountyMultiplier(game).toNumber())],
     ['production', mult(productionMultiplier(game))],
     ['achievements', mult(achievementMultiplier(game))],
@@ -131,7 +132,7 @@ export function DebugPanel() {
           setOpen(true)
           actions.markDebugOpened()
         }}
-        className="fixed bottom-2 left-2 z-50 ui-chip ui-fab rounded border border-line bg-surface px-2 py-1 text-xs font-bold text-ink shadow"
+        className="fixed bottom-2 left-2 z-50 max-sm:bottom-20 ui-chip ui-fab rounded border border-line bg-surface px-2 py-1 text-xs font-bold text-ink shadow"
       >
         🐞 {speed > 1 ? t('debug.speed', { speed }) : 'Debug'}
       </button>
@@ -175,6 +176,9 @@ export function DebugPanel() {
       <Row>
         <Button onClick={actions.debugRevealAll}>{t('debug.revealAll')}</Button>
         <Button onClick={actions.debugMaxEquipment}>{t('debug.maxEquipment')}</Button>
+      </Row>
+      <Row>
+        {(['pay', 'all', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugForge(action)}>{t(`debug.forge.${action}`)}</Button>)}
       </Row>
       <Row>
         <Button onClick={actions.debugCompanions}>{t('debug.companions')}</Button>

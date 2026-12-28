@@ -6,7 +6,7 @@ import { formatNumber } from '../../core/numbers/format'
 import { createRng } from '../../core/rng'
 import { parseExport, type ImportResult } from '../../core/save/codec'
 import { t } from '../../i18n'
-import { PANEL_STYLES } from '../../core/state/types'
+import { PANEL_STYLES, QUALITIES } from '../../core/state/types'
 import { StyleSample } from '../looks/StyleSample'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
@@ -105,6 +105,16 @@ function Display() {
             {formatNumber(SAMPLE, style)}
           </label>
         ))}
+      </fieldset>
+      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <legend className="float-left mr-4">{t('options.quality')}</legend>
+        {QUALITIES.map((quality) => (
+          <label key={quality} className="flex items-center gap-1.5">
+            <input type="radio" name="quality" checked={settings.quality === quality} onChange={() => update({ quality })} />
+            {t(`options.qualities.${quality}`)}
+          </label>
+        ))}
+        <span className="w-full text-xs text-ink/70">{t('options.qualityHint')}</span>
       </fieldset>
       <Toggle label={t('options.floatingProduction')} checked={settings.floatingProduction} onChange={(floatingProduction) => update({ floatingProduction })} />
       <Toggle label={t('options.dayNight')} checked={settings.dayNight} onChange={(dayNight) => update({ dayNight })} />

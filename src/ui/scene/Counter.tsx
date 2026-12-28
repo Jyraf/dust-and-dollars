@@ -1,11 +1,12 @@
 import { totalProduction } from '../../core/formulas/buildings'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
 
 export function Counter() {
   const dollars = useGame((s) => s.game.run.dollars)
-  const perSecond = totalProduction(useGame((s) => s.game))
+  const perSecond = totalProduction(useCalmGame())
 
   return (
     <div className="text-center">

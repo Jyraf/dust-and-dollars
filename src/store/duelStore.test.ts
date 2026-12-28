@@ -110,3 +110,24 @@ describe('duel de sauvetage en manches', () => {
     expect(duel()).toMatchObject({ phase: 'over', outcome: { type: 'falseStart' } })
   })
 })
+
+describe('geste transmis en retard (téléphone lent)', () => {
+  it('compte l’instant où le doigt se pose, pas celui où le jeu l’apprend', () => {
+    start(0, { revolver: 1, vest: 0 })
+    while (duel()?.phase === 'waiting') vi.advanceTimersByTime(1)
+    const { opponentMs } = duel()!, touchedAt = performance.now() + opponentMs - 20
+    vi.advanceTimersByTime(opponentMs + 30)
+    expect(duel()?.phase).toBe('draw')
+    useDuel.getState().draw(touchedAt)
+    expect(duel()).toMatchObject({ phase: 'over', outcome: { type: 'win' } })
+  })
+
+  it('un geste d’avant le signal reste un faux départ', () => {
+    start(0, { revolver: 1, vest: 0 })
+    vi.advanceTimersByTime(600)
+    const early = performance.now()
+    toSignal()
+    useDuel.getState().draw(early)
+    expect(duel()).toMatchObject({ phase: 'over', outcome: { type: 'falseStart' } })
+  })
+})

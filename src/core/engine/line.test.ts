@@ -12,6 +12,8 @@ import type { GameState } from '../state/types'
 import { advanceContracts, contractProgress, contractsOf, dayNumber } from './contracts'
 import { canFaceLegend, currentStation, deposit, depositAmount, isBuilt, legendReactionMs, missing, resolveLegend } from './line'
 import { foundTown } from './prestige'
+import { unlockedSkins } from './skins'
+import { wearTrinket } from './trinkets'
 import { buyBuilding } from './actions'
 import { isForSale } from '../formulas/buildings'
 import { workingCompanions } from '../formulas/modifiers'
@@ -52,6 +54,8 @@ describe('Ligne du Pacifique (GDD §10.8)', () => {
   it('rien à verser : rien ne change', () => {
     const poor = game()
     expect(deposit(poor, 'canyon', 'dollars', 1)).toBe(poor)
+    // Même très riche, les trois boutons restent trois choix
+    for (const currency of ['dollars', 'ingots'] as const) expect([0.1, 0.5, 1].map((share) => depositAmount(rich(), 'canyon', currency, share).div(COST[currency]).toNumber())).toEqual([0.1, 0.5, 1])
   })
 
   it('les versements survivent à une nouvelle ville et à la sauvegarde', () => {
@@ -109,11 +113,43 @@ describe('Ligne du Pacifique (GDD §10.8)', () => {
     expect(buyBuilding(before, 'telegraph', 1).run.buildings.telegraph ?? 0).toBe(0)
     const after = open(before, 'rockies')
     after.run.dollars = new Decimal('1e30')
-    expect(currentStation(after)).toBeUndefined()
+    expect(currentStation(after)?.id).toBe('saltLake')
     expect(isForSale(after, BUILDINGS_BY_ID.telegraph)).toBe(true)
     expect(buyBuilding(after, 'telegraph', 1).run.buildings.telegraph).toBe(1)
     after.run.stats.earned = new Decimal('1e30')
     expect(isForSale(foundTown(after, 9, createRng(2)), BUILDINGS_BY_ID.telegraph)).toBe(true)
+  })
+
+  it('le Lac salé donne une 4ᵉ place d’accessoire, gardée par la sauvegarde ; sans lui, elle n’existe pas', () => {
+    const before = open(open(built(), 'plains'), 'rockies'), levels = { canteen: 1, dice: 1, star: 1, ace: 1 }
+    before.permanent.trinkets = { ...before.permanent.trinkets, levels: { ...before.permanent.trinkets.levels, ...levels }, slots: ['canteen', 'dice', 'star'] }
+    expect(wearTrinket(before, 3, 'ace')).toBe(before)
+    const after = open(before, 'saltLake')
+    expect(after.permanent.trinkets.slots).toEqual(['canteen', 'dice', 'star', ''])
+    const full = wearTrinket(after, 3, 'ace')
+    const read = (s: GameState) => deserializeSave(JSON.parse(JSON.stringify(serializeState(s, 1))), 2, createRng(1)).state.permanent.trinkets.slots
+    expect(read(full)).toEqual(['canteen', 'dice', 'star', 'ace'])
+    expect(read(before)).toHaveLength(3)
+    // Une sauvegarde d'avant, gare ouverte mais trois places : la quatrième apparaît
+    expect(read({ ...full, permanent: { ...full.permanent, trinkets: { ...full.permanent.trinkets, slots: ['canteen', 'dice', 'star'] } } })).toEqual(['canteen', 'dice', 'star', ''])
+  })
+
+  it('la Sierra ouvre la Fabrique de dynamite, le Pacifique termine la ligne et donne son skin', () => {
+    const lake = open(open(open(built(), 'plains'), 'rockies'), 'saltLake')
+    expect(isForSale(lake, BUILDINGS_BY_ID.dynamite)).toBe(false)
+    const sierra = open(lake, 'sierra')
+    expect(isForSale(sierra, BUILDINGS_BY_ID.dynamite)).toBe(true)
+    expect(unlockedSkins(sierra)).not.toContain('ember')
+    const end = open(sierra, 'pacific')
+    expect(currentStation(end)).toBeUndefined()
+    expect(unlockedSkins(end)).toContain('ember')
+    // Les Routes n'arrivent qu'au bout
+    expect([isForSale(sierra, BUILDINGS_BY_ID.roads), isForSale(end, BUILDINGS_BY_ID.roads)]).toEqual([false, true])
+  })
+
+  it('ton double finit à la vitesse de ton record, sans devenir imbattable', () => {
+    const last = (best: number) => legendReactionMs(game((s) => { s.permanent.stats.bestReactionMs = best }), 'pacific', 2)
+    expect([last(0), last(100), last(300), last(900)]).toEqual([480, LEGEND.record.minMs, 430, LEGEND.record.maxMs])
   })
 
   it('chaque frère a son temps de réaction, et ne s’échauffe pas ; le Trappeur blanc, si', () => {

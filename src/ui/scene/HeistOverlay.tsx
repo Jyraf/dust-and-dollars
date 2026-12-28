@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { HEIST } from '../../content/events'
 import { heistGain } from '../../core/engine/events'
-import { formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useHeist, type Heist } from '../../store/heistStore'
@@ -39,7 +38,7 @@ export function HeistOverlay() {
   )
 }
 
-function Timer({ heist: { phase, endsAt } }: { heist: Heist }) {
+function Timer({ heist: { phase, endsAt, grabMs } }: { heist: Heist }) {
   const left = () => Math.max(0, endsAt - performance.now())
   const [ms, setMs] = useState(left)
   useEffect(() => {
@@ -51,9 +50,9 @@ function Timer({ heist: { phase, endsAt } }: { heist: Heist }) {
   return (
     <div className="mx-auto mt-1 flex max-w-sm items-center gap-2" role="timer">
       <span className="h-3 flex-1 overflow-hidden rounded-full border border-gold/70 bg-black/40">
-        <span className={`block h-full ${hurry ? 'bg-wanted' : 'bg-gold'}`} style={{ width: `${grabbing ? (100 * ms) / HEIST.grabMs : 100}%` }} />
+        <span className={`block h-full ${hurry ? 'bg-wanted' : 'bg-gold'}`} style={{ width: `${grabbing ? (100 * ms) / grabMs : 100}%` }} />
       </span>
-      <span className={`w-12 text-right font-western font-bold tabular-nums ${hurry ? 'text-[#ff9c88]' : ''}`}>{((grabbing ? ms : HEIST.grabMs) / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s</span>
+      <span className={`w-12 text-right font-western font-bold tabular-nums ${hurry ? 'text-[#ff9c88]' : ''}`}>{formatDecimal((grabbing ? ms : grabMs) / 1000, 1)} s</span>
     </div>
   )
 }

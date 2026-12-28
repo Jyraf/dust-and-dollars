@@ -40,7 +40,7 @@ function Buff({ def, left }: { def: BuffDef; left: number }) {
       </div>
       <div className="h-1.5 bg-black/40" aria-hidden>
         <div
-          className={`h-full transition-[width] duration-100 ease-linear ${ending ? 'bg-wanted' : 'bg-gold'}`}
+          className={`h-full ${ending ? 'bg-wanted' : 'bg-gold'}`}
           style={{ width: `${Math.min(100, (left / full.current) * 100)}%` }}
         />
       </div>

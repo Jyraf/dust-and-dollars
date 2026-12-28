@@ -28,6 +28,8 @@ const SPRITES: Partial<Record<AchievementDef['category'], string>> = {
 const SINGLE: Record<string, () => AchievementLogo> = {
   'equipment-one': () => ({ sprite: 'icon.hat.5', label: `1${THIN_SPACE}max` }),
   'equipment-all': () => ({ sprite: 'icon.vest.5', label: `${EQUIPMENT.length}${THIN_SPACE}max` }),
+  'mythic-one': () => ({ sprite: 'icon.hat.6', label: '1' }),
+  'mythic-all': () => ({ sprite: 'icon.vest.6', label: `${EQUIPMENT.length}` }),
   'duels-falseStart': () => ({ sprite: 'badge.tooSoon', label: t('achievements.badge.tooSoon') }),
   'rescues-flawless': () => ({ sprite: 'ally.luckyLou', label: t('achievements.badge.flawless') }),
   'secret-tickle': () => ({ sprite: 'badge.feather', label: '' }),

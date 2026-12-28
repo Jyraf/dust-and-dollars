@@ -19,7 +19,7 @@ function row(buildings: readonly (readonly [id: string, half: number, before: nu
   }))
 }
 /** Emplacement : pied de façade, orientation. Deux rangées face à face, le saloon ferme la rue. */
-export const PLACES: Record<string, Place> = { ...row(LEFT, -1), ...row(RIGHT, 1), saloon: [0, 38, 0], prospector: [-3.75, 25, ROW.angle], telegraph: [5.6, 26.3, -ROW.angle] }
+export const PLACES: Record<string, Place> = { ...row(LEFT, -1), ...row(RIGHT, 1), saloon: [0, 38, 0], prospector: [-3.75, 25, ROW.angle], telegraph: [5.6, 26.3, -ROW.angle], dynamite: [-9.7, 47, 0] }
 /** Enseignes suspendues au-dessus du trottoir, face au joueur : de biais, celles des façades ne se lisent pas. */
 const HANGING: Record<string, readonly [text: string, x: number, y: number, width: number, height: number, back: string, ink: string]> = {
   bank: ['BANQUE', -2.95, 3.6, 2.1, 0.85, '#efe5cc', '#5a3a22'], undertaker: ['RIP', -1.6, 3.5, 1.3, 0.95, '#2e2834', '#f1dfae'],
@@ -30,7 +30,7 @@ const HANGING: Record<string, readonly [text: string, x: number, y: number, widt
 const HANGING_FROM: Record<string, number> = { bank: -1.35, ranch: -0.85, telegraph: -0.55 }
 /** Demi-largeur et hauteur, pour l'échafaudage. */
 export const SIZES: Record<string, readonly [half: number, height: number]> = {
-  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2.6, 3.2], telegraph: [1.3, 4.4],
+  generalStore: [3, 6.8], bank: [2.8, 7], undertaker: [2.6, 7.4], sheriff: [3, 6.4], stagecoach: [2.7, 6.8], ranch: [2.6, 7.1], saloon: [6.2, 9], prospector: [2.6, 3.2], telegraph: [1.3, 4.4], dynamite: [3.4, 14],
 }
 /** Poteaux du télégraphe le long du trottoir de droite : place dans le repère de la cabane, du plus proche au plus lointain. */
 const POLES = [16, 8.3, 1.75, -8.4] as const
@@ -191,6 +191,20 @@ const DRAW: Record<string, (b: Builder, look: Look) => void> = {
     if (tier >= 3) b.lantern(0.65, 2.3, -0.3).crate(-1.6, -0.2, 0.5, 0)
     if (tier >= 4) b.cone(-1.7, 0.9, 0, 0.55, 0.42, 0.42, 'barrel', '#a5683a').cone(-1.7, 0.9, 0.55, 0.62, 0.3, 0.3, 'plain', '#2a1c18')
   },
+  dynamite(b, { tier, roof, trim, wall }) {
+    // Derrière le saloon, au cas où : un hangar de brique, son enseigne et ses cheminées qui dépassent des toits
+    const brick = wall('#a8503a', '#5a2a50')
+    b.box(-3.2, 3.2, 0, 8.4, 0, 5, 'boardsH', brick).box(-3.4, 3.4, 8.3, 8.7, -0.15, 5, 'wood', trim(PALE))
+    for (const x of [-2.1, 0, 2.1]) b.gable(x - 1.05, x + 1.05, 8.7, 10, 0, 5, 'z', 'boardsV', brick).roof(x - 1.15, x + 1.15, 8.6, 10.2, -0.3, 5, roof('#5a4a52'), trim(PALE))
+    for (const x of [-1, 2.6]) b.box(x - 0.1, x + 0.1, 8.7, 13, 0.1, 0.3, 'wood', '#7a4a2c')
+    b.box(-1.4, 3, 12.6, 14.2, -0.1, 0.1, 'sign', '#ffd24a', '#7d1c1e', 'BOUM')
+    for (const x of tier >= 3 ? [-3, 3] : [-3]) {
+      b.cone(x, 1.6, 8.6, 16.4, 0.62, 0.46, 'column', wall('#c8684a', '#f0bc40'), 10).cone(x, 1.6, 16.4, 16.9, 0.66, 0.66, 'plain', trim('#5a2a22'), 10)
+    }
+    if (tier >= 2) b.flag(0, 10.2)
+    // Un bâton géant sur le toit, mèche en l'air
+    if (tier >= 4) b.cone(0, 1.4, 10.1, 17.4, 0.7, 0.7, 'plain', '#d8402c', 12).cone(0, 1.4, 15.2, 16, 0.74, 0.74, 'plain', '#f7e8c4', 12).cone(0, 1.4, 17.4, 18.2, 0.1, 0.1, 'plain', '#f7e8c4').cone(0, 1.4, 18.2, 18.8, 0.22, 0.05, 'lamp', '#ffd34a')
+  },
   prospector(b, { tier, roof, trim, wall }) {
     // Chariot bâché garé le long du trottoir, l'arrière ouvert vers le joueur
     const cloth = wall(roof('#f2e8d0'), '#d8483a'), wood = '#a8683a'
@@ -264,6 +278,11 @@ const EXTRAS: Record<string, (b: Builder, look: Look) => void> = {
     if (tier >= 7) b.turret(0.45, 1.2, 3.5, 0.9, 1.5, wall('#457890', '#e6d8b4'), roof('#7a3a34'))
     if (tier >= 8) b.statue(2.1, -0.7, 0.8).orb(POLES[2], 0.4, 7.6, 0.2)
   },
+  dynamite(b, { tier, roof, wall }) {
+    b.garland(-3.2, 3.2, 8.2, -0.4, 0.4, 0.3)
+    if (tier >= 7) b.turret(3.2, 1, 8.4, 1.6, 2.2, wall('#a8503a', '#5a2a50'), roof('#5a4a52'))
+    if (tier >= 8) b.orb(-3, 1.6, 17.3, 0.5).orb(3, 1.6, 17.3, 0.5)
+  },
   prospector(b, { tier }) {
     b.garland(-2, 2, 2.1, -0.12, 0.3, 0.17)
     if (tier >= 7) b.cone(-3.1, -1, 0, 0.45, 0.7, 0.35, 'plain', '#f0b93a').cone(-3.1, -1, 0.45, 0.75, 0.35, 0.05, 'plain', '#ffe28a').orb(-2, 0.87, 3.1, 0.16).orb(2, 0.87, 3.1, 0.16)
@@ -278,7 +297,7 @@ export function flagsOf(id: string, tier: number): readonly V[] {
   return b.flags
 }
 /** Haut des cheminées, à partir du palier 3. */
-export const CHIMNEYS: Record<string, V> = { stagecoach: [1.9, 8.4, 1.9], ranch: [1.55, 8.2, 1.9] }
+export const CHIMNEYS: Record<string, V> = { stagecoach: [1.9, 8.4, 1.9], ranch: [1.55, 8.2, 1.9], dynamite: [-3, 16.9, 1.6] }
 
 /** Un bâtiment seul, tourné de `yaw` : pour les vignettes. */
 export const miniature = (id: string, tier: number, yaw: number): Group => building(id, tier, [0, 0, yaw])!

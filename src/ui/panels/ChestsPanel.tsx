@@ -8,7 +8,7 @@ import { useGame } from '../../store/gameStore'
 import { ChestOpening } from './ChestOpening'
 import { RARITY_LOOK, trinketText } from './trinketText'
 
-/** Malles et accessoires (GDD §5.9) : on ouvre, on choisit ses trois accessoires, on regarde sa collection. */
+/** Malles et accessoires (GDD §5.9) : on ouvre, on choisit ses accessoires, on regarde sa collection. */
 export function ChestsPanel() {
   const { chests, slots, levels, dry } = useGame((s) => s.game.permanent.trinkets)
   const wear = useGame((s) => s.wearTrinket)
@@ -31,7 +31,7 @@ export function ChestsPanel() {
 
       <section>
         <Title left={t('chests.worn')} right={t('chests.wornHint')} />
-        <ul className="grid grid-cols-3 gap-2">
+        <ul className={`grid ${slots.length > 3 ? 'grid-cols-4 max-sm:grid-cols-2' : 'grid-cols-3'} gap-2`}>
           {slots.map((id, i) => (
             <Slot key={i} def={TRINKETS_BY_ID[id]} level={levels[id] ?? 0} active={target === i} onPick={() => setPicked(i)} onRemove={() => { wear(i, ''); setPicked(i) }} />
           ))}

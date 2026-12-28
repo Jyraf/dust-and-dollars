@@ -1,3 +1,4 @@
+import { formatDecimal } from '../../core/numbers/format'
 import type { Rarity, TrinketDef } from '../../content/trinkets'
 import { trinketEffect } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
@@ -5,8 +6,8 @@ import { t } from '../../i18n'
 /** Effet d'un accessoire à un niveau donné. Les heures et les secondes s'affichent telles quelles, le reste en %. L'unité reste collée au nombre. */
 export function trinketText(def: TrinketDef, level: number): string {
   const raw = trinketEffect(def, level)
-  const plain = def.effect === 'offlineCap' || def.effect === 'glory' || def.effect === 'dynamite'
-  return t(`trinketEffects.${def.effect}`, { value: (plain ? raw : raw * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) }).replace(/ (%|h|s)(?= |$)/g, '\u00a0$1')
+  const plain = def.effect === 'offlineCap' || def.effect === 'glory' || def.effect === 'dynamite' || def.effect === 'heistTime' || def.effect === 'duelSlow'
+  return t(`trinketEffects.${def.effect}`, { value: formatDecimal(plain ? raw : raw * 100, 2) }).replace(/ (%|h|s|ms)(?= |$)/g, '\u00a0$1')
 }
 
 /** Couleurs de chaque rareté : cadre et étiquette. */

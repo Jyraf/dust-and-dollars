@@ -224,8 +224,20 @@ body {
   100% { transform: translate(calc(var(--dx) * 1.4 * var(--px)), calc(56 * var(--px))) rotate(720deg); opacity: 0; }
 }
 .fx-casing { width: calc(3 * var(--px)); height: calc(2 * var(--px)); background: #ffd34a; border-bottom: calc(1 * var(--px)) solid #a8741c; animation: casing 560ms linear both; }
-@keyframes strip { to { transform: translateX(-100%); } }
-.fx-strip { animation: strip 1s infinite; }
+
+/* Cavalier de braise : ses tirs crachent une vraie flamme, et des braises au lieu de la fumée */
+.fx-ember-shot .fx-muzzle { scale: 1.8; background: radial-gradient(circle, #fff2a8 20%, #ffc23a 21% 42%, #ff7a22 43% 66%, #d23a1a 67%); animation-duration: 190ms; }
+.fx-ember-shot .fx-gunsmoke { background: #ff7a22; box-shadow: calc(4 * var(--px)) calc(-3 * var(--px)) 0 calc(-0.5 * var(--px)) #ffc23a; }
+
+/* La Forge et l'équipement mythique : nuit étoilée, quel que soit le style des panneaux */
+.fx-forge { border-color: #7ff0e2; color: #eafffb; background: radial-gradient(circle at 1.5% 40%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 70% 12%, #7ff0e2 0 1px, transparent 1.6px), radial-gradient(circle at 98.5% 74%, #fff 0 1px, transparent 1.6px), linear-gradient(#1a2150, #2c3a7c); }
+.fx-forge-fill { background: linear-gradient(#e6fffa, #7ff0e2 45%, #2fa7b0); }
+.fx-forge-pay { border-color: #7ff0e2; background: #2c3a7c; color: #eafffb; }
+.fx-forge-pay:hover:not(:disabled) { background: #4d63b4; }
+.fx-mythic { border-color: #2fa7b0; background-color: color-mix(in srgb, #7ff0e2 16%, var(--color-surface)); }
+.fx-forge-pick { animation: forge-pick 1.4s ease-in-out infinite; }
+@keyframes forge-pick { 50% { border-color: #7ff0e2; box-shadow: 0 0 10px 2px #7ff0e2; } }
+.text-mythic { color: color-mix(in srgb, #14808a 70%, var(--color-ink)); }
 
 /* Halo du bandit en or */
 @keyframes gleam {
@@ -267,12 +279,6 @@ body {
 }
 
 /* Vie de la rue (TownLife) : fumée des cheminées, notes du saloon, oiseaux, bulles des passants */
-@keyframes puff {
-  0% { transform: none; opacity: 0; }
-  12% { opacity: 0.85; }
-  100% { transform: translate(calc(16 * var(--px)), calc(-30 * var(--px))) scale(3); opacity: 0; }
-}
-.fx-puff { width: calc(3 * var(--px)); height: calc(3 * var(--px)); background: #ded2c6; animation: puff 4.8s steps(28) infinite both; }
 @keyframes note {
   0%, 100% { transform: none; opacity: 0; }
   10% { opacity: 1; }
@@ -731,19 +737,29 @@ body {
   animation: target 1s ease-in-out infinite;
 }
 
-/* Gains discrets au-dessus des bâtiments : visibles 1,5 s toutes les 5 s, décalés d'un bâtiment à l'autre */
-@keyframes earn {
-  0% { transform: translateY(4px); opacity: 0; }
-  5% { opacity: 1; }
-  30%, 100% { transform: translateY(-14px); opacity: 0; }
-}
-.fx-earn {
-  animation: earn 5s ease-out infinite both;
-}
+
+/* Gains discrets au-dessus des bâtiments : ils ne se montrent que le temps de leur animation (voir Labels) */
+.fx-earn { opacity: 0; }
+
+/* La rue : centrée, puis décalée par la caméra (voir stage.ts) */
+.stage { translate: calc(-50% + var(--pan, 0px)) 0; transition: translate 350ms ease-out; }
+[data-drag] > .stage { transition: none; }
+
+/* Tiroir du téléphone */
+@keyframes drawer { from { transform: translateY(40%); } }
+.fx-drawer { animation: drawer 160ms ease-out; }
 
 @keyframes fade {
   0%, 60% { transform: translate(-50%, -12px); opacity: 1; }
   100% { transform: translate(-50%, -12px); opacity: 0; }
+}
+
+/* Affichage allégé (GDD §15.7) : ce qui bouge sans arrêt pour le décor s'arrête, le jeu garde ses effets */
+.lite {
+  .fx-dusk :is(img, .pixel-canvas):not([class*='drop-shadow']) { filter: none; }
+  .fx-smoke, .fx-gunsmoke, .fx-casing, .fx-scuff { display: none; }
+  .fx-glory, .fx-gleam, .fx-glow, .fx-breathe, .fx-snow { animation: none; }
+  .fx-glory { mix-blend-mode: normal; opacity: 0.18; }
 }
 
 /* Animations réduites : option du jeu ou réglage du système (voir useReducedMotion) */
@@ -752,17 +768,17 @@ body {
   .fx-raid-ball, .fx-raid-boom { display: none; }
   .fx-legend-hat, .fx-legend-out { display: none; }
   .fx-snow { animation: none; }
-  .fx-point, .fx-target, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }
+  .fx-point, .fx-target, .fx-forge-pick, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }
   .fx-glow { animation: none; box-shadow: 0 0 6px 2px var(--color-gold); }
   .fx-cross { animation: none; left: 40%; }
   .fx-heist-in, .fx-heist-out, .fx-heist-shake, .fx-tap { animation: none; }
-  .fx-loot, .fx-travel, [class*='fx-ko'], .fx-scuff, .fx-gunsmoke, .fx-casing, .fx-twinkle, .fx-puff, .fx-note { display: none; }
-  [class*='fx-in-'], .fx-strip, .fx-emote { animation: none; }
+  .fx-loot, .fx-travel, [class*='fx-ko'], .fx-scuff, .fx-gunsmoke, .fx-casing, .fx-twinkle, .fx-note { display: none; }
+  [class*='fx-in-'], .fx-emote { animation: none; }
   .fx-fly { display: none; }
   .fx-tumble, .fx-wiggle, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }
-  .fx-bill, .fx-dust, .fx-earn, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
+  .fx-bill, .fx-dust, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }
   .fx-crit, .fx-pop-in, .fx-walk-in, .fx-fall { animation-duration: 1ms; }
   * { transition-duration: 0s !important; }
 }

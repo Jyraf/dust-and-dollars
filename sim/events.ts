@@ -8,7 +8,8 @@ import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
 import { resolveRaid } from '../src/core/engine/raids'
 import { STAGES } from '../src/content/raid'
-import { eventDurationMultiplier, eventFrequencyMultiplier } from '../src/core/formulas/modifiers'
+import { MYTHIC } from '../src/content/mythic'
+import { eventDurationMultiplier, eventFrequencyMultiplier, mythicValue } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
 import type { GameState } from '../src/core/state/types'
 
@@ -58,17 +59,19 @@ export class SimEvents {
       next = resolveRaid(next, [{ stage: this.raids % STAGES, damage: this.raidDamage, doneAt: ++this.raids }], Math.ceil(this.raids / 3))?.state ?? next
     }
     if (this.eventMs <= 0) {
+      let again = false
       const def = pickEvent(this.rng)
       const caught = this.rng() < Math.min(1, this.catchRate * eventDurationMultiplier(state))
       const reactionMs = between(this.rng, REACTION_MS)
       if (caught) {
+        again = mythicValue(state, 'eventAgain') > 0 && this.rng() < mythicValue(state, 'eventAgain')
         next = catchEvent(next, def.id).state
         if (EVENTS_BY_ID[def.id].effect.type === 'heist') next = resolveHeist(next, Math.round(between(this.rng, HEIST_BAGS))).state
         if (EVENTS_BY_ID[def.id].effect.type === 'duel') {
           next = resolveBossDuel(next, reactionMs < bossReactionMs(next) ? { type: 'win', reactionMs } : { type: 'lose' }, pickBoss(this.rng(), next.permanent.bosses).id).state
         }
       }
-      this.eventMs = between(this.rng, EVENT_TIMING.delayMs)
+      this.eventMs = again ? MYTHIC.againMs : between(this.rng, EVENT_TIMING.delayMs)
     }
     if (this.tumbleweedMs <= 0) {
       if (this.rng() < this.catchRate) next = catchTumbleweed(next).state

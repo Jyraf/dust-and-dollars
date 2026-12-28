@@ -13,8 +13,17 @@ export interface WallSeries {
   complete: boolean
 }
 
+let known: { bosses: unknown; allies: unknown; series: WallSeries[] } | null = null
 export function wallSeries(state: GameState): WallSeries[] {
   const { bosses, allies } = state.permanent
+  // Le mur ne change qu'à un duel gagné, mais la production le consulte à chaque instant.
+  if (known?.bosses === bosses && known.allies === allies) return known.series
+  const fresh = hang(bosses, allies)
+  known = { bosses, allies, series: fresh }
+  return fresh
+}
+
+function hang(bosses: GameState['permanent']['bosses'], allies: GameState['permanent']['allies']): WallSeries[] {
   const series = (id: string, posters: WallSeries['posters']): WallSeries => ({ id, posters, complete: posters.every((p) => p.beaten > 0) })
   return [
     ...BOSS_LOOKS.map((look) => series(look, BOSSES.filter((b) => b.look === look).map((b) => ({ id: b.id, beaten: bosses[b.id] ?? 0 })))),

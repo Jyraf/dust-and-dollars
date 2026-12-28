@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { HEIST } from '../content/events'
+import { trinketValue } from '../core/formulas/modifiers'
 import type { Decimal } from '../core/numbers/decimal'
 import { useGame } from './gameStore'
 import { useUi } from './uiStore'
@@ -14,6 +15,8 @@ export interface Heist {
   bags: number
   /** Fin de la phase en cours (performance.now()). */
   endsAt: number
+  /** Temps pour ramasser, Sifflet compris (ms). */
+  grabMs: number
   gain?: Decimal
   /** Meilleur score battu. */
   record?: boolean
@@ -52,8 +55,9 @@ export const useHeist = create<HeistStore>((set, get) => {
       window.clearTimeout(timer)
       useGame.getState().setEventsPaused(true)
       useUi.getState().closePanel()
-      const heist: Heist = { phase: 'ready', bags: 0, endsAt: 0 }
-      next(heist, () => next({ ...heist, phase: 'grab' }, finish, HEIST.grabMs), HEIST.readyMs)
+      const grabMs = HEIST.grabMs + trinketValue(useGame.getState().game, 'heistTime') * 1_000
+      const heist: Heist = { phase: 'ready', bags: 0, endsAt: 0, grabMs }
+      next(heist, () => next({ ...heist, phase: 'grab' }, finish, grabMs), HEIST.readyMs)
     },
 
     grab: () => {

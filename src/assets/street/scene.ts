@@ -1,6 +1,7 @@
 /** La rue : ciel, montagnes et sol, puis les bâtiments possédés, puis contours, arêtes et halos (GDD §14.2). */
 import { Canvas, hash, toHex, type Rgb } from '../sprites/canvas'
 import { FONT } from '../sprites/relief'
+import { road } from './road'
 import { building, fence, PLACES, SIZES } from './buildings'
 import { HIDEOUT_LIGHTS, hideoutCanvas } from './hideout'
 import { MINE_SIZE, mineCanvas, TUNNEL, tunnelCanvas } from './mountain'
@@ -36,6 +37,9 @@ export const SCENERIES: Record<string, Mood> = {
   canyon: { sky: ['#2f7fb8', '#4794c4', '#66abcd', '#8dc3d2', '#b8d8cf', '#e2dfbd', '#f8d9a0'], cloud: ['#fffaf0', '#fdeed2', '#f6d2ae', '#dba890'], sand: '#d08a58', far: ['#d9a49a', '#b07f8c'], hill: ['#cf6238', '#8c3226'], light: [1.03, 0.98, 0.95], seed: 4, land: 'canyon' },
   plains: { sky: ['#2f86c8', '#4a9cd4', '#6cb2dc', '#92c6e0', '#b8dae2', '#dce8d6', '#f6ecc0'], cloud: ['#ffffff', '#f8f6ec', '#e6e8e0', '#b4c6cc'], sand: '#d8b264', far: ['#a9bd72', '#86a05a'], hill: ['#b99a58', '#7a6638'], light: [1.02, 1.02, 0.95], seed: 47, land: 'plains' },
   rockies: { sky: ['#5f86ae', '#7698bc', '#90adca', '#abc2d8', '#c4d6e4', '#dbe6ee', '#eef3f6'], cloud: ['#ffffff', '#f2f6fa', '#dde6ee', '#a8bacb'], sand: '#e4ebf2', far: ['#b8c8d8', '#8fa4ba'], hill: ['#8e9cae', '#54627a'], light: [0.95, 0.99, 1.06], seed: 61, land: 'rockies' },
+  saltLake: { sky: ['#5c9cc4', '#7cb0cc', '#9cc2d2', '#bcd2d4', '#dadcd2', '#f0dccc', '#fbd8c4'], cloud: ['#ffffff', '#fff4ec', '#f8dcd0', '#c8b0c0'], sand: '#f0e2da', far: ['#c4aac4', '#ab8fb4'], hill: ['#b48a94', '#7c5c74'], light: [1.02, 0.99, 1.01], seed: 83, land: 'saltLake' },
+  sierra: { sky: ['#4a8cc0', '#649ecb', '#82b2d4', '#a2c6da', '#c2d8da', '#e0e4cc', '#f8e6b4'], cloud: ['#fffdf4', '#fbf0da', '#ecdcc0', '#b8b8b4'], sand: '#b98a5a', far: ['#c6b8b2', '#a89a9c'], hill: ['#b8aca4', '#776c74'], light: [1.03, 1, 0.93], seed: 95, land: 'sierra' },
+  pacific: { sky: ['#4c78b4', '#6c8cc0', '#949cc8', '#bca8c4', '#e0b4b4', '#f8c4a0', '#ffd890'], cloud: ['#fff6e4', '#ffe0c4', '#f8bca4', '#b888a8'], sand: '#e4c48c', far: ['#c89a70', '#a87a5c'], hill: ['#c08c64', '#84584a'], light: [1.05, 0.98, 0.92], seed: 108, land: 'pacific' },
   hideout: { sky: ['#5c3a5e', '#844660', '#b0565a', '#d56e4e', '#ec8c4c', '#f8ac58', '#ffcc7c'], cloud: ['#ffe0b0', '#fbbc88', '#e88a68', '#a85a5e'], sand: '#b87548', far: ['#c4785a', '#a85e50'], hill: ['#a84a30', '#7c3026'], light: [1.05, 0.94, 0.86], seed: 77, land: 'hideout' },
 }
 /** Le repaire des bandits, où se passe le siège en coop (GDD §9.12). */
@@ -89,7 +93,11 @@ function nightFar(x: number, y: number, day: Rgb, kind: Far): Rgb {
   return [star(x - 1, y), star(x + 1, y), star(x, y - 1), star(x, y + 1)].some((v) => v > 0.9994) ? hex('#8f9ad0') : c
 }
 
+/** Palier visuel des Routes ; 0 : la piste de terre. */
+let paved = 0
 function ground(q: V, foot: number): Rgb {
+  const way = paved ? road(q, foot, paved, land === 'rockies') : null
+  if (way) return way
   const k = blob(q[0] / 1.6, q[2] / 2.4, 31)
   let base = hex(mood.sand)
   // La prairie déborde sur la rue : touffes d'herbe hors des ornières
@@ -98,7 +106,20 @@ function ground(q: V, foot: number): Rgb {
     if (lawn > 0.82) base = hex(hash(Math.floor(q[0] * 9), Math.floor(q[2] * 3), 5) > 0.7 ? '#cdbb58' : lawn > 1 ? '#96a04a' : '#b0ac54')
   }
   if (land === 'rockies' && k > 0.58) base = hex('#cddbe8')
-  if ([-1.5, 1.5].some((r) => Math.abs(q[0] - r - Math.sin(q[2] / 5) * 0.25) < 0.2 + smooth(q[2] * 2, 6) * 0.08)) return mul(base, 0.84)
+  if (land === 'saltLake' && q[2] < 34) {
+    // Croûte de sel : des plaques fendues, l'écart entre les deux centres les plus proches
+    const [px, pz] = [q[0] / 1.5, q[2] / 1.9]
+    let [first, second] = [9, 9]
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      const [i, j] = [Math.floor(px) + a, Math.floor(pz) + b], d = Math.hypot(i + hash(i, j, 61) - px, j + hash(i, j, 62) - pz)
+      if (d < first) [first, second] = [d, first]; else if (d < second) second = d
+    }
+    if (second - first < 0.035 + foot * 0.4) base = hex('#c8a8ac')
+    else if (second - first < 0.13) base = hex('#ffffff')
+  }
+  if (land === 'sierra' && Math.abs(q[0]) / 7 + blob(q[0] / 1.2, q[2] / 1.6, 57) * 0.8 > 0.86) base = hex(hash(Math.floor(q[0] * 8), Math.floor(q[2] * 3), 6) > 0.68 ? '#c08a48' : '#8f9450')
+  if (land === 'pacific' && k > 0.6) base = hex('#efd6a4')
+  if (!paved && [-1.5, 1.5].some((r) => Math.abs(q[0] - r - Math.sin(q[2] / 5) * 0.25) < 0.2 + smooth(q[2] * 2, 6) * 0.08)) return mul(base, 0.84)
   const size = 2 ** Math.ceil(Math.log2(foot * 1.8)), deep = 2 ** Math.ceil(Math.log2(foot * q[2] * 0.5))
   const g = q[2] > 40 ? 0.5 : hash(Math.floor(q[0] / size), Math.floor(q[2] / deep), 3)
   return mul(base, g > 0.96 ? 1.14 : g < 0.05 ? 0.82 : k > 0.64 ? 1.06 : k < 0.33 ? 0.93 : 1)
@@ -108,6 +129,9 @@ function ground(q: V, foot: number): Rgb {
 const FAR_GROUND: Partial<Record<Land, readonly string[]>> = {
   plains: ['#d2b450', '#c4b450', '#b4b04e', '#a4a84a', '#9aa448'],
   rockies: ['#c4d4e0', '#d2e0ea', '#dfeaf1', '#d8e6ee', '#dcebf2'],
+  saltLake: ['#f2e2dc', '#fff4ee', '#f8eae2', '#f0e0d8', '#f4e6de'],
+  sierra: ['#6e8450', '#7c8c50', '#8c9450', '#9c9450', '#a88c54'],
+  pacific: ['#cfae84', '#d8b888', '#e2c490', '#e8cc98', '#e4c48c'],
 }
 function farGround(x: number, y: number): Rgb {
   const down = (y - HORIZON) / 12, sand = mul(hex(mood.sand), 0.95), tints = land && FAR_GROUND[land]
@@ -132,6 +156,8 @@ const MINE = { x: W / 2 + 62, y: 38 } as const
 export function siteBox(id: string): readonly [number, number, number, number] {
   if (id === 'goldMine') return [MINE.x, MINE.y, MINE_SIZE.width - 6, MINE_SIZE.height]
   if (id === 'railroad') return [W / 2 - 34, RAILS.y - 26, 88, 30]
+  // Le chantier des Routes : une barrière en travers de la rue
+  if (id === 'roads') return [W / 2 - 46, 172, 92, 30]
   const [half, height] = SIZES[id]!
   const corners = [near(id, -half, -0.8), near(id, half, -0.8), near(id, -half, -0.8, height), near(id, half, -0.8, height)]
   const [xs, ys] = [corners.map((c) => c[0]), corners.map((c) => c[1])]
@@ -166,6 +192,7 @@ interface End { x: number; y: number; h: number }
 
 export function drawStreet(spec: StreetSpec): StreetPixels {
   mood = moodOf(spec)
+  paved = spec.tiers.roads ?? 0
   land = mood.land
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)

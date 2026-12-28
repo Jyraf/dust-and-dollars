@@ -4,14 +4,14 @@ import { CHESTS, RARITIES, TRINKET_MAX_LEVEL, TRINKETS, TRINKETS_BY_ID, type Tri
 import { DAY_MS, isNightAt, untilNightChange } from '../../content/daylight'
 import { totalProduction } from '../formulas/buildings'
 import { critChance, goldenChance, shotShare } from '../formulas/combat'
-import { buffDurationMultiplier, companionSpeed, offlineSettings, trinketEffect } from '../formulas/modifiers'
+import { buffDurationMultiplier, companionSpeed, costModifier, eventFrequencyMultiplier, offlineSettings, streakMax, trinketEffect } from '../formulas/modifiers'
 import { createRng } from '../rng'
 import { migrate } from '../save/migrations'
 import { deserializeSave, serializeState } from '../save/serialize'
 import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { clickBandit } from './actions'
-import { resolveBossDuel } from './duels'
+import { bossReactionMs, resolveBossDuel } from './duels'
 import { applyOffline } from './offline'
 import { foundTown } from './prestige'
 import { tick } from './tick'
@@ -110,6 +110,27 @@ describe('accessoires portés', () => {
     expect(buffDurationMultiplier(game({ pocketWatch: 5 }))).toBeCloseTo(1 + range('buffDuration')[1])
     expect(offlineSettings(game({ pillow: 5 })).capHours - offlineSettings(game()).capHours).toBe(3)
     expect(goldenChance(game({ goldTooth: 5 })) / BALANCE.goldenChance).toBeCloseTo(1 + range('goldenChance')[1])
+  })
+
+  it('les accessoires de la deuxième fournée agissent aussi', () => {
+    const full = (worn = {}) => { const s = game(worn); s.run.streak = BALANCE.streakShots; return s }
+    expect(production(full({ spurs: 5 })) / production(full())).toBeCloseTo((1 + streakMax(game()) + range('streak')[1]) / (1 + streakMax(game())))
+    expect(eventFrequencyMultiplier(game({ cowbell: 5 }))).toBeCloseTo(1 + range('eventFreq')[1])
+    expect(costModifier(game({ quill: 5 }))).toBeCloseTo(1 - range('buildingCost')[1])
+    expect(bossReactionMs(game({ mirror: 5 })) - bossReactionMs(game())).toBe(60)
+    expect(production(game({ sundial: 5 })) / production(game())).toBeCloseTo(1 + range('dayProduction')[1])
+    const dark = game({ sundial: 5 })
+    dark.permanent.stats.playTimeMs = DAY_MS * 0.7
+    expect(production(dark)).toBeCloseTo(production(game()))
+  })
+
+  it('la Balle en argent multiplie un critique par dix, la Boussole trouve plus de malles', () => {
+    const [plain, lucky] = [clickBandit(game(), () => 0), clickBandit(game({ silverBullet: 1 }), () => 0)]
+    expect([plain.silver, lucky.silver]).toEqual([false, true])
+    expect(lucky.bounty.div(plain.bounty).toNumber()).toBeCloseTo(10)
+    const golden = (worn = {}) => { const s = game(worn); s.run.bandit.golden = true; return s }
+    const roll = () => CHESTS.goldenChance + 0.02
+    expect([clickBandit(golden(), roll).chest, clickBandit(golden({ compass: 5 }), roll).chest]).toEqual([false, true])
   })
 
   it('la Lanterne n’éclaire que la nuit, et pas hors-ligne', () => {

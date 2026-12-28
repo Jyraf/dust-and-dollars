@@ -67,7 +67,7 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
         if (e.repeat) return
         // En duel, Espace dégaine et ne tire pas sur le bandit.
         if (useDuel.getState().duel) {
-          useDuel.getState().draw()
+          useDuel.getState().draw(e.timeStamp)
           return
         }
         // Un appui, un sac : maintenir la touche ne sert à rien, même en debug.
@@ -132,7 +132,7 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
       const key = e.key.toLowerCase()
       const tab = TAB_KEYS[key]
       if (tab) {
-        useUi.getState().setTab(tab)
+        useUi.getState().openTab(tab)
         return
       }
       const panel = PANEL_KEYS[key]

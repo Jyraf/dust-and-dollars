@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
 import { H, HIDEOUT, moodOf, near, W } from '../../assets/street/scene'
 import { PLACES } from '../../assets/street/buildings'
 import { figure, hostagePost, tiedFigure } from '../../assets/street/figures'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
-import { LEGEND, LEGENDS } from '../../content/line'
+import { isAlone, LEGEND, LEGENDS } from '../../content/line'
 import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { isForSale, visualTier } from '../../core/formulas/buildings'
@@ -14,17 +14,19 @@ import { goldenGain } from '../../core/engine/actions'
 import { tutorialStep } from '../../core/engine/tutorial'
 import { companionLevel } from '../../core/engine/companions'
 import { Decimal } from '../../core/numbers/decimal'
-import { formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { useHeist } from '../../store/heistStore'
 import { useRaid } from '../../store/raidStore'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
 import { useNight } from '../../store/daylight'
 import { useEffectsLayer } from '../effects/useEffectsLayer'
 import { HITCH } from '../../assets/sprites/horse'
 import { Bandit, Fallen, fallOf, HAT_READY_MS, type BanditLook, type Fall } from './Bandit'
 import { Billy } from './Billy'
+import { FoeSprite } from './FoeSprite'
 import { HitchedHorse } from './HitchedHorse'
 import { BuffBar } from './BuffBar'
 import { Companion } from './Companion'
@@ -35,7 +37,9 @@ import { Dizzy, RaidBoss, RaidMates } from './RaidCast'
 import { Labels } from './Labels'
 import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
-import { at, COACH_LANE, standing, u } from './stage'
+import { PhoneHud } from '../phone/PhoneHud'
+import { usePhone } from '../usePhone'
+import { at, COACH_LANE, measureStage, onScreen, panStage, stageBox, standing, u, type View } from './stage'
 import { duskTint, StreetView } from './StreetView'
 import { TownAir, TownLife } from './TownLife'
 import { Townsfolk } from './Townsfolk'
@@ -43,19 +47,58 @@ import { useTutorialTarget } from '../tutorial/Tutorial'
 import { useHideout, useStreet } from './useStreet'
 import { Built, WorkSite } from './WorkSite'
 
-/**
- * Taille d'un pixel : la scène remplit la largeur, et la hauteur tant que --visible colonnes restent à l'écran.
- * Au-delà, le ciel se prolonge vers le haut, sous le compteur.
- */
-const PIXEL = `max(100cqw / ${W}, min(100cqh / ${H}, 100cqw / var(--visible)))`
 /** Hauteur du ciel ajouté : jusqu'au haut de la rue, même quand elle occupe moins de la moitié de l'écran. */
-const SKY = `max(50%, 100% - ${H} * ${PIXEL} + 2px)`
+const SKY = `max(50%, 100% - ${H} * var(--px) + 2px)`
 
 /** Rue vide : toujours le même objet, pour ne rien redessiner à chaque tir. */
 const NOTHING: Record<string, number> = {}
 
 /** Poste d'attache du cheval, sur le bord gauche de la rue : coin gauche et pieds. */
 const HITCH_PLACE = { x: 35, y: H - 50 }
+
+/** Où se tient le bandit : milieu et pieds. */
+const [BANDIT_X, BANDIT_FEET] = [309, H - 52]
+
+/** Sur grand écran, presque toute la rue. Sur téléphone, un plan serré sur l'action : on fait glisser la rue pour voir le reste. */
+const WIDE_VIEW: View = { visible: 440, focus: W / 2 }
+const PHONE_VIEWS = { street: { visible: 240, focus: 256 }, duel: { visible: 236, focus: 274 }, legend: { visible: 270, focus: 314 }, heist: { visible: 300, focus: 294 }, siege: { visible: 300, focus: 328 } } satisfies Record<string, View>
+/** Sans y toucher pendant ce temps, la rue revient sur Billy. */
+const PAN_BACK_MS = 2_500
+
+/** Le doigt qui glisse déplace la rue de côté. */
+function useStreetDrag(box: RefObject<HTMLDivElement | null>, enabled: boolean, camera: View) {
+  const hold = useRef<{ id: number; x: number; pan: number; moving: boolean } | null>(null)
+  const timer = useRef(0)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  if (!enabled) return {}
+  const end = (e: PointerEvent) => {
+    if (hold.current?.id !== e.pointerId) return
+    const el = box.current!, { moving } = hold.current
+    hold.current = null
+    if (!moving) return
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      if (hold.current?.moving) return
+      delete el.dataset.drag
+      panStage(el, (W / 2 - camera.focus) * stageBox.px)
+    }, PAN_BACK_MS)
+  }
+  return {
+    onPointerDownCapture: (e: PointerEvent) => { if (e.isPrimary) hold.current = { id: e.pointerId, x: e.clientX, pan: stageBox.pan, moving: false } },
+    onPointerMove: (e: PointerEvent) => {
+      const held = hold.current
+      if (held?.id !== e.pointerId) return
+      const by = e.clientX - held.x
+      // Un doigt qui tire bouge toujours un peu : il faut un vrai glissement.
+      if (!held.moving && Math.abs(by) < 14) return
+      held.moving = true
+      box.current!.dataset.drag = ''
+      panStage(box.current!, held.pan + by)
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  }
+}
 
 /** L'écran de jeu : la rue qui se construit, Billy de dos et son adversaire en face (GDD §14.3). */
 export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => void }) {
@@ -83,6 +126,20 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const glory = useGame((s) => s.game.run.buffs.glory > 0)
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const box = useRef<HTMLDivElement>(null)
+  const phone = usePhone()
+  const view: keyof typeof PHONE_VIEWS = raid ? 'siege' : heist ? 'heist' : duel?.target.kind === 'legend' ? 'legend' : duel ? 'duel' : 'street'
+  const camera = phone ? PHONE_VIEWS[view] : WIDE_VIEW
+  useLayoutEffect(() => {
+    const el = box.current!, measure = () => measureStage(el, camera), observer = new ResizeObserver(measure)
+    measure()
+    observer.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [camera])
+  const drag = useStreetDrag(box, phone && view === 'street', camera)
   const target = useRef<HTMLButtonElement>(null)
   const shoot = useGame((s) => s.shoot)
   const type = useGame((s) => banditTypeForLevel(s.game.run.bandit.level).id)
@@ -90,6 +147,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const nick = useGame((s) => s.game.run.bandit.nicknameIndex)
   const golden = useGame((s) => s.game.run.bandit.golden)
   const bandit = getBandit(type, first, nick, golden)
+  const tall = bandit.height
   const look = useMemo<BanditLook>(() => ({ type, first, nick, golden }), [type, first, nick, golden])
   const [hitKey, setHitKey] = useState(0)
   const [steps, setSteps] = useState(0)
@@ -103,27 +161,30 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const fire = useCallback(
     (clientX?: number, clientY?: number) => {
       const result = shoot()
-      const area = box.current?.getBoundingClientRect()
-      const aimed = target.current?.getBoundingClientRect()
-      const middle = aimed ? aimed.left + aimed.width / 2 : 0
       // Au clavier ou en cliquant à côté, les effets partent de la tête du bandit.
-      const x = (clientX ?? middle) - (area?.left ?? 0)
-      const y = (clientY ?? (aimed ? aimed.top + aimed.height * 0.25 : 0)) - (area?.top ?? 0)
+      const head = onScreen(BANDIT_X, BANDIT_FEET - tall * 0.75), middle = head.x
+      const x = clientX === undefined ? middle : clientX - stageBox.left
+      const y = clientY === undefined ? head.y : clientY - stageBox.top
       setHitKey((k) => k + 1)
       // Les critiques peuvent s'enchaîner : un seul cri à la fois.
       if (result.crit && !result.golden && !result.blast && performance.now() - lastCry.current > 900) {
         lastCry.current = performance.now()
         const lines = tList('bandit.crit')
-        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, lines[Math.floor(Math.random() * lines.length)], 'crit')
+        floatText(Math.min(middle, stageBox.width - 130), y - 40, lines[Math.floor(Math.random() * lines.length)], 'crit')
       }
       if (result.golden) {
         play('coins')
-        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, t('bandit.goldenHit'), 'jackpot')
+        floatText(Math.min(middle, stageBox.width - 130), y - 40, t('bandit.goldenHit'), 'jackpot')
       }
-      if (result.chest) floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 70, t('bandit.chest'), 'jackpot')
+      if (result.chest) floatText(Math.min(middle, stageBox.width - 130), y - 70, t('bandit.chest'), 'jackpot')
+      if (result.silver) floatText(Math.min(middle, stageBox.width - 130), y - 70, t('bandit.silver'), 'jackpot')
+      if (result.volley > 1) {
+        for (const ms of [70, 140]) window.setTimeout(() => play('shot'), ms)
+        floatText(Math.min(middle, stageBox.width - 130), y - 95, t('forge.volley', { count: result.volley }), 'jackpot')
+      }
       if (result.blast) {
         play('built')
-        floatText(Math.min(middle - (area?.left ?? 0), (area?.width ?? 600) - 130), y - 40, t('bandit.blast'), 'crit')
+        floatText(Math.min(middle, stageBox.width - 130), y - 40, t('bandit.blast'), 'crit')
         puff(x, y + 30)
         puff(x - 24, y + 10)
         puff(x + 24, y + 10)
@@ -137,9 +198,11 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       // Le premier coup de feu après un moment de calme fait sursauter la rue
       if (now - lastFall.current > 8_000) setStartled((n) => n + 1)
       lastFall.current = now
-      setFallen((list) => [...list.slice(-2), fall])
+      // Une rafale en couche plusieurs
+      const more = Array.from({ length: result.volley > 1 ? 2 : 0 }, () => fallOf(falls.current++, look, false))
+      setFallen((list) => [...list, ...more, fall].slice(-3))
     },
-    [shoot, floatText, dropBills, puff, look],
+    [shoot, floatText, dropBills, puff, look, tall],
   )
   // Le compagnon a touché : le bandit tombe (et ses voisins avec, sous les sabots du buffle).
   const shot = useGame((s) => s.companionShot)
@@ -147,16 +210,11 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const haul = useRef({ gain: new Decimal(0), crit: false, at: 0 })
   const facing = useRef(look)
   const seen = useRef({ shot: shot?.key, find: find?.key })
-  /** Milieu du bandit, ou coin du compagnon, dans la scène. */
-  const spot = (el: Element | null, down: number) => {
-    const [area, rect] = [box.current?.getBoundingClientRect(), el?.getBoundingClientRect()]
-    return area && rect ? { x: rect.left + rect.width / 2 - area.left, y: rect.top + rect.height * down - area.top } : null
-  }
   useEffect(() => {
     if (!shot || seen.current.shot === shot.key) return
     seen.current.shot = shot.key
-    const place = spot(target.current, 0.1)
-    if (!place) return
+    if (!target.current) return
+    const place = onScreen(BANDIT_X, BANDIT_FEET - 60)
     const crowd = shot.crowd ? 3 : 1
     // Le bandit en or reste debout : il est pour Billy.
     if (useGame.getState().game.run.bandit.golden) return
@@ -175,9 +233,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   useEffect(() => {
     if (!find || seen.current.find === find.key) return
     seen.current.find = find.key
-    const place = spot(box.current, 0.72)
-    if (!place) return
-    const x = place.x - (box.current?.clientWidth ?? 0) * 0.16
+    const place = { x: stageBox.width / 2, y: stageBox.height * 0.72 }
+    const x = place.x - stageBox.width * 0.16
     floatText(x, place.y - 24, find.kind === 'level' ? t('companions.levelUp', { level: companionLevel(useGame.getState().game) }) : t(`companions.${find.kind}`), 'crit')
     puff(x, place.y + 20)
     if (!find.gain) return
@@ -225,13 +282,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const lost = duel?.phase === 'over' && !won
 
   return (
-    <div ref={box} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden [--visible:440] [container-type:size] max-sm:[--visible:450] ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
+    <div ref={box} {...drag} onPointerDown={onPress} onMouseDown={(e) => e.preventDefault()} className={`absolute inset-0 touch-none select-none overflow-hidden ${duel ? '' : 'cursor-crosshair'}`} style={{ background: `linear-gradient(${mood.sky[0]} 20%, ${mood.sky[6]} 50%, ${mood.sand} 51%)` }}>
       {pixels && <div className="absolute inset-x-0 top-0" style={{ height: SKY, background: mood.sky[0] }} />}
       {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0" style={{ height: SKY, opacity: night }} />}
-      {pixels && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
+      {pixels && duskTint(night) > 0 && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
       <div
-        className={`fx-dusk absolute bottom-0 left-1/2 -translate-x-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : duel?.target.kind === 'legend' && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
-        style={{ '--px': PIXEL, '--night': night, width: u(W), height: u(H) } as CSSProperties}
+        className={`${night > 0 ? 'fx-dusk' : ''} stage absolute bottom-0 left-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : duel?.target.kind === 'legend' && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
+        style={{ '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
         {pixels && <StreetView pixels={pixels} railTier={raid ? 0 : visible.railroad ?? 0} night={night} />}
         {!raid && <Labels tiers={visible} />}
@@ -242,7 +299,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         <div id={COACH_LANE} />
         {!raid && works.map((id) => <WorkSite key={id} id={id} />)}
         {!raid && built.map((id) => <Built key={id} id={id} />)}
-        {!raid && next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
+        {!raid && !duel && next && PLACES[next] && shown && !works.length && <ForSale id={next} />}
         {!raid && <div className="absolute" style={at(446, H - 60, 18)}><Sprite id="deco.cactus" className="w-full" /></div>}
         {heist && <HeistTrain heist={heist} />}
         <Companion layer="back" />
@@ -255,7 +312,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         ) : raid ? (
           <RaidBoss />
         ) : (
-          <div className="absolute" style={at(309 - bandit.width / 2, H - 52 - bandit.height, bandit.width)}>
+          <div className="absolute" style={at(BANDIT_X - bandit.width / 2, BANDIT_FEET - bandit.height, bandit.width)}>
             <Shadow />
             {aimed && <span aria-hidden className="fx-point pointer-events-none absolute -top-10 left-1/2 z-10 -translate-x-1/2 text-4xl leading-none text-gold [text-shadow:2px_2px_0_#2a1614]">▼</span>}
             <button
@@ -285,15 +342,15 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       <div key={raid ? 'siege' : 'town'} aria-hidden className={gone ? 'fx-travel pointer-events-none absolute inset-0 z-[5] bg-[#1c0f10]' : 'hidden'} />
 
       {/* Compteur à gauche, fiche du bandit à droite */}
-      {!duel && !heist && !raid && (
-        <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2 max-sm:inset-x-1 max-sm:top-1 max-sm:gap-1">
+      {!duel && !heist && !raid && (phone ? <PhoneHud /> :
+        <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-2">
           <Hud />
           <BanditCard />
         </div>
       )}
       {!raid && !coached && !Object.values(tiers).some(Boolean) && <p className="pointer-events-none absolute inset-x-6 top-[34%] text-center text-lg italic text-paper [text-shadow:1px_1px_0_#2a1614]">{t('town.empty')}</p>}
-      {!raid && <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>}
-      {!raid && <MuteButton />}
+      {!raid && !phone && <p className="pointer-events-none absolute bottom-2 right-3 z-10 text-right text-xs text-paper [text-shadow:1px_1px_0_#2a1614]">{t('bandit.hint')}</p>}
+      {!raid && !phone && <MuteButton />}
       {glory && <div aria-hidden className="fx-glory pointer-events-none absolute inset-0 mix-blend-overlay" />}
       {layer}
     </div>
@@ -301,7 +358,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
 }
 
 /** Coupe et remet le son (touche M). */
-function MuteButton() {
+const MuteButton = memo(function MuteButton() {
   const muted = useGame((s) => s.game.permanent.settings.muted)
   const update = useGame((s) => s.updateSettings)
   const label = t(muted ? 'options.unmute' : 'options.mute')
@@ -310,7 +367,7 @@ function MuteButton() {
       <Sprite id={muted ? 'ui.muted' : 'ui.sound'} className="w-6" />
     </button>
   )
-}
+})
 
 const Shadow = () => <span className="absolute bottom-[-2%] left-[4%] h-[8%] w-[92%] rounded-[50%] bg-[#3a1820]/45" />
 
@@ -330,6 +387,9 @@ function Hostage({ id, free, struggling }: { id: string; free: boolean; struggli
   )
 }
 
+/** Les trois images du Mirage : à droite de Billy, et toutes visibles sur un téléphone. */
+const IMAGE_PLACES = [{ x: 232, y: H - 142 }, { x: 302, y: H - 142 }, { x: 372, y: H - 142 }] as const
+
 /** Où se tiennent les tireurs d'une légende : celui de la manche, puis ceux qui attendent leur tour. */
 const LEGEND_PLACES = [{ x: 274, y: H - 142 }, { x: 330, y: H - 150 }, { x: 372, y: H - 153 }] as const
 
@@ -340,17 +400,40 @@ const LEGEND_PLACES = [{ x: 274, y: H - 142 }, { x: 330, y: H - 150 }, { x: 372,
  */
 function LegendCast({ duel, stationId }: { duel: Duel; stationId: string }) {
   const { phase, outcome, round, hits } = duel
-  const { shooters, gestures, blink } = LEGENDS[stationId]
+  const { gestures, blink, images, fuse } = LEGENDS[stationId]
+  // Ton double change de règle à chaque manche, pas de corps.
+  const shooters = isAlone(stationId) ? LEGENDS[stationId].shooters.slice(0, 1) : LEGENDS[stationId].shooters
   const poses = ['', ...gestures.map((g) => `.${g}`), '.draw', '.bare']
   const won = outcome?.type === 'win', last = shooters.length - 1
   const current = Math.min(hits, last)
   const drawn = phase === 'draw' || (phase === 'round' && round === 'shot') || outcome?.type === 'lose'
+  if (images) return (
+    <>
+      {IMAGE_PLACES.slice(0, images.count).map((place, i) => {
+        const real = i === (duel.real ?? 1), over = won && !real
+        const pose = real && won ? '.bare' : (real && drawn) || i === duel.decoy ? '.draw' : ''
+        return (
+          <div key={i} className={`absolute ${over || (duel.hidden && !won) ? 'invisible' : ''}`} style={at(place.x, place.y, 72)}>
+            {/* L'ombre du vrai doit se voir de jour comme de nuit ; les autres n'ont qu'un reflet pâle. */}
+            <span className={`absolute rounded-[50%] ${real ? 'bottom-[-7%] left-[-6%] h-[15%] w-[112%] bg-[#0c0410]/90' : 'bottom-[-3%] left-[8%] h-[6%] w-[84%] bg-white/40'}`} />
+            <div className={`relative ${real && won ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1] fx-legend-fall' : phase === 'intro' && duel.intro === 'full' ? 'fx-legend-in' : ''}`}>
+              <div key={hits} className={`relative ${real && phase === 'round' && round === 'hit' ? 'fx-crit' : ''}`} style={{ '--night': 0 } as CSSProperties}>
+                {poses.map((p) => <div key={p} data-pose={p} className={`${p ? 'absolute inset-0' : ''} ${p === pose ? '' : 'opacity-0'}`}><Sprite id={`legend.${stationId}${p}`} className="w-full" /></div>)}
+              </div>
+            </div>
+            {real && won && <div className="fx-legend-hat pointer-events-none absolute inset-x-0 top-0"><Sprite id={`legend.${stationId}.hatOnly`} className="w-full" /></div>}
+          </div>
+        )
+      })}
+      <div className={`pointer-events-none absolute z-10 grid grid-cols-3 ${duel.hidden && !won ? '' : 'invisible'}`} style={at(IMAGE_PLACES[0].x - 14, H - 152, 240)}>{IMAGE_PLACES.map(({ x }) => <Sprite key={x} id="fx.gust" className="w-full" />)}</div>
+    </>
+  )
   // Ceux qui attendent sont dessinés d'abord : derrière.
   return (
     <>
       {[...shooters.entries()].reverse().map(([i, { sprite }]) => {
-        const place = LEGEND_PLACES[Math.max(0, i - current)], turn = i === current
-        const pose = turn && won ? '.bare' : turn && duel.gesture ? `.${duel.gesture}` : turn && drawn ? '.draw' : ''
+        const turn = last ? i === current : true, place = LEGEND_PLACES[Math.max(0, i - current)]
+        const pose = turn && won ? '.bare' : fuse && (phase === 'waiting' || phase === 'draw') ? '.lit' : turn && duel.gesture ? `.${duel.gesture}` : turn && drawn ? '.draw' : ''
         // Un frère touché s'envole ; le dernier a droit à la chute au ralenti.
         const out = i < current
         return (
@@ -359,10 +442,10 @@ function LegendCast({ duel, stationId }: { duel: Duel; stationId: string }) {
             <div className={`relative ${out ? 'fx-legend-out' : turn && won ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1] fx-legend-fall' : phase === 'intro' && duel.intro === 'full' ? 'fx-legend-in' : ''}`}>
               {/* Touché mais encore debout : il accuse le coup. */}
               <div key={last ? 0 : hits} className={`relative ${!last && phase === 'round' && round === 'hit' ? 'fx-crit' : ''}`} style={{ '--night': 0, visibility: duel.hidden ? 'hidden' : undefined } as CSSProperties}>
-                {poses.map((p) => <div key={p} data-pose={p} className={`${p ? 'absolute inset-0' : ''} ${p === pose ? '' : 'opacity-0'}`}><Sprite id={sprite + p} className="w-full" /></div>)}
+                {poses.map((p) => <div key={p} data-pose={p} className={`${p ? 'absolute inset-0' : ''} ${p === pose ? '' : 'opacity-0'}`}><FoeSprite id={sprite + p} className="w-full" /></div>)}
               </div>
             </div>
-            {turn && won && <div className="fx-legend-hat pointer-events-none absolute inset-x-0 top-0"><Sprite id={`${sprite}.hatOnly`} className="w-full" /></div>}
+            {turn && won && <div className="fx-legend-hat pointer-events-none absolute inset-x-0 top-0"><FoeSprite id={`${sprite}.hatOnly`} className="w-full" /></div>}
           </div>
         )
       })}
@@ -398,7 +481,7 @@ function DuelCast({ duel }: { duel: Duel }) {
 }
 
 /** Pancarte sur le terrain du prochain bâtiment. */
-function ForSale({ id }: { id: string }) {
+const ForSale = memo(function ForSale({ id }: { id: string }) {
   // Les deux terrains du premier plan sont au bord du cadre : pancarte du côté de la rue.
   const x0 = PLACES[id][0]
   const [x, y] = near(id, Math.abs(x0) > 8 ? -Math.sign(x0) * 1.9 : 0, -1)
@@ -408,14 +491,14 @@ function ForSale({ id }: { id: string }) {
       <span className="border-x-2 border-[#2a1614] bg-[#b07c4a]" style={{ width: u(3), height: u(11) }} />
     </div>
   )
-}
+})
 
-function Hud() {
+const Hud = memo(function Hud() {
   const townName = useGame((s) => s.game.layer1.townName)
   return (
-    <div className="paper ui-tip ui-hud min-w-52 rounded border-2 border-line shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:min-w-0 max-sm:flex-1">
+    <div className="paper ui-tip ui-hud min-w-52 rounded border-2 border-line shadow-[3px_3px_0_rgba(59,36,22,0.5)]">
       <h1 className="ui-plate bg-bar px-3 py-0.5 text-center font-western tracking-widest text-gold">{townName}</h1>
-      <div className="px-3 pb-1.5 pt-1 max-sm:px-1">
+      <div className="px-3 pb-1.5 pt-1">
         <Counter />
         <StreakBar />
         <GloryButton />
@@ -423,17 +506,19 @@ function Hud() {
       </div>
     </div>
   )
-}
+})
 
-function BanditCard() {
-  const game = useGame((s) => s.game)
-  const { bandit } = game.run
+const BanditCard = memo(function BanditCard() {
+  // Un nouveau bandit s'affiche tout de suite ; sa prime suit la production, deux fois par seconde.
+  const bandit = useGame((s) => s.game.run.bandit)
+  useCalmGame()
+  const { game } = useGame.getState()
   const type = banditTypeForLevel(bandit.level)
   const stars = banditStars(bandit.level)
   const share = shotProduction(game)
   const name = `${BANDIT_FIRST_NAMES[bandit.firstNameIndex] ?? 'Pete'} ${BANDIT_NICKNAMES[bandit.nicknameIndex] ?? ''}`.trim()
   return (
-    <div className="paper ui-tip ui-hud w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)] max-sm:w-auto max-sm:flex-1 max-sm:px-2">
+    <div className="paper ui-tip ui-hud w-64 min-w-0 rounded border-2 border-line px-3 py-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)]">
       <div className="flex items-baseline justify-between gap-2">
         <span className="truncate font-western font-bold">{name}</span>
         <span className="shrink-0 text-xs font-bold text-alert">
@@ -443,7 +528,7 @@ function BanditCard() {
       </div>
       <div className={`truncate text-xs italic ${bandit.golden ? 'font-bold text-coin' : 'text-accent'}`}>{t(bandit.golden ? 'bandit.golden' : `${type.i18nKey}.name`)}</div>
       <div className="mt-0.5 truncate font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) })}</div>
-      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{bandit.golden ? t('bandit.lot', { value: formatNumber(goldenGain(game)) }) : t('bandit.share', { value: formatNumber(share), percent: (shotShare(game) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) })}</div>}
+      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{bandit.golden ? t('bandit.lot', { value: formatNumber(goldenGain(game)) }) : t('bandit.share', { value: formatNumber(share), percent: formatDecimal(shotShare(game) * 100, 1) })}</div>}
     </div>
   )
-}
+})

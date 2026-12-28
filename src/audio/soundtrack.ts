@@ -1,5 +1,5 @@
 import { DUEL } from '../content/events'
-import { LEGEND, LEGENDS } from '../content/line'
+import { isAlone, isSilent, LEGEND, LEGENDS } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
@@ -37,6 +37,8 @@ export function startSoundtrack(): () => void {
     dark = night
     if (t.buildingsBought > s.buildingsBought) play('buy')
     if (a.run.equipment !== b.run.equipment && sum(b.run.equipment) > sum(a.run.equipment)) play('equip')
+    if (b.permanent.mythics !== a.permanent.mythics && sum(b.permanent.mythics) > sum(a.permanent.mythics)) play('built')
+    if (b.permanent.forge.gt(a.permanent.forge)) play('coins')
     if (b.layer1.nodes !== a.layer1.nodes && sum(b.layer1.nodes) > sum(a.layer1.nodes)) play('equip')
     if (t.eventsCaught > s.eventsCaught && !['gangBoss', 'trainHeist'].includes(before.events.active?.id ?? '')) play('coins')
     if (b.layer1.townsFounded > a.layer1.townsFounded) play('town')
@@ -52,7 +54,7 @@ export function startSoundtrack(): () => void {
     cues = []
     if (now?.phase === 'intro') {
       const { stepMs, sunMs, bootMs, handMs, squintMs, lookMs, cutsMs, nameMs, holesMs } = LEGEND.intro
-      const steps = now.target.kind === 'legend' && LEGENDS[now.target.stationId].shooters.length > 1 ? [0, stepMs, stepMs * 2] : [0]
+      const steps = now.target.kind === 'legend' && !isAlone(now.target.stationId) ? [0, stepMs, stepMs * 2] : [0]
       const name = (at: number) => [[at, 'legend'], ...holesMs.map((ms) => [at + ms, 'crit'])] as [number, SoundId][]
       const plan: [number, SoundId][] = now.intro === 'looks'
         ? [[0, 'spurs'], [DUEL.intro.squintMs, 'toll']]
@@ -62,8 +64,8 @@ export function startSoundtrack(): () => void {
     }
     // Sans signal (Le Sourd, le Trappeur blanc), silence jusqu'à la première balle : rien ne doit trahir le bon moment.
     const legend = now?.target.kind === 'legend' ? now.target.stationId : ''
-    const silent = !!legend && !LEGENDS[legend].signal
-    if (now?.phase === 'waiting' && legend === 'rockies') play('wind')
+    const silent = !!legend && isSilent(legend, now?.hits ?? 0)
+    if (now?.phase === 'waiting' && (legend === 'rockies' || legend && LEGENDS[legend].images)) play('wind')
     if (now?.phase === 'waiting' && !silent) {
       play('heartbeat')
       heart = window.setInterval(() => play('heartbeat'), 850)

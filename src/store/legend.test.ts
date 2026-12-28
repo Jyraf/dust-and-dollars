@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { LEGEND, LEGENDS, LINE } from '../content/line'
+import { isSilent, LEGEND, LEGENDS, LINE } from '../content/line'
 import { isBuilt, withStation } from '../core/engine/line'
 import { STATIONS, STATIONS_BY_ID } from '../content/line'
 import { useDuel } from './duelStore'
@@ -138,6 +138,87 @@ it('le Trappeur blanc ne dégaine qu’en réapparaissant, et montre parfois aut
   }
   expect(hides).toBeGreaterThan(20)
   expect(shown).toBeGreaterThan(0)
+})
+
+/** Attend le signal, puis tire `ms` après. */
+const hitAfter = (ms: number) => {
+  while (duel()?.phase === 'waiting') vi.advanceTimersByTime(10)
+  vi.advanceTimersByTime(ms)
+  draw()
+}
+
+it('le Mirage : une fausse image dégaine, la brume passe, et le vrai a changé de place ; il reste calme avant de tirer', () => {
+  pay('saltLake')
+  let decoys = 0, moves = 0
+  const places = new Set<number>()
+  for (let n = 0; n < 25; n++) {
+    fight('saltLake')
+    let last = duel()!.real!, calm = 0
+    while (duel()?.phase === 'waiting') {
+      const { real, decoy, hidden } = duel()!
+      places.add(real!)
+      if (decoy !== undefined) { decoys++; expect(decoy).not.toBe(real) }
+      if (real !== last) { moves++; expect(hidden).toBe(false); last = real! }
+      calm = decoy !== undefined || hidden ? 0 : calm + 10
+      vi.advanceTimersByTime(10)
+    }
+    expect(calm).toBeGreaterThanOrEqual(LEGENDS.saltLake.images!.settleMs - 20)
+    expect(duel()).toMatchObject({ phase: 'draw', hidden: false, real: last })
+    expect(duel()?.decoy).toBeUndefined()
+    reset()
+  }
+  expect(decoys).toBeGreaterThan(20)
+  expect(moves).toBeGreaterThan(5)
+  expect([...places].sort()).toEqual([0, 1, 2])
+})
+
+it('la Dynamiteuse : l’étincelle entre dans la zone rouge pile au signal, sans jamais reculer, et ne compte pas comme record', () => {
+  pay('sierra')
+  const record = useGame.getState().game.permanent.stats.bestReactionMs
+  for (let n = 0; n < 20; n++) {
+    fight('sierra')
+    const { fuse, opponentMs } = duel()!
+    for (let i = 1; i < fuse!.length; i++) for (const k of [0, 1]) expect(fuse![i][k]).toBeGreaterThan(fuse![i - 1][k])
+    const from = performance.now()
+    while (duel()?.phase === 'waiting') vi.advanceTimersByTime(1)
+    const [ready, end] = fuse!.slice(-2)
+    expect(ready[1]).toBe(LEGEND.fuse.zone)
+    expect(Math.abs(performance.now() - from - ready[0])).toBeLessThan(3)
+    expect(end).toEqual([ready[0] + opponentMs, 1])
+    reset()
+  }
+  fight('sierra')
+  vi.advanceTimersByTime(700)
+  draw()
+  expect(duel()?.outcome?.type).toBe('falseStart')
+  reset()
+  fight('sierra')
+  for (let hit = 0; hit < 3; hit++) { hitAfter(150); if (hit < 2) vi.advanceTimersByTime(1_150) }
+  expect(duel()?.outcome).toEqual({ type: 'win', reactionMs: 0 })
+  expect(useGame.getState().game.permanent.stats.bestReactionMs).toBe(record)
+})
+
+it('ton double : faux signaux, puis silence et gestes, puis la vitesse de ton record', () => {
+  pay('pacific')
+  const seen = [new Set<string>(), new Set<string>(), new Set<string>()]
+  for (let n = 0; n < 15; n++) {
+    fight('pacific')
+    for (let hit = 0; hit < 3; hit++) {
+      while (duel()?.phase === 'waiting') {
+        if (duel()?.feint !== undefined) seen[hit].add('cri')
+        if (duel()?.gesture) seen[hit].add(duel()!.gesture!)
+        vi.advanceTimersByTime(10)
+      }
+      if (hit === 2 && n < 14) break
+      vi.advanceTimersByTime(200)
+      draw()
+      vi.advanceTimersByTime(1_150)
+    }
+    if (n < 14) reset()
+  }
+  expect(seen.map((s) => [...s].sort())).toEqual([['cri'], ['spin', 'tip'], []])
+  expect([0, 1, 2].map((hits) => isSilent('pacific', hits))).toEqual([false, true, false])
+  expect(isBuilt(useGame.getState().game, 'pacific')).toBe(true)
 })
 
 it('tirer dans la neige, quand on ne le voit plus, est une faute', () => {

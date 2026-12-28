@@ -6,12 +6,12 @@ import { allyLevel } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
-import { useGame } from '../../store/gameStore'
+import { useCalmGame } from '../../store/calm'
 import { allyConditionText, allyEffectText, allyName, kidnapperText } from './allyText'
 
 /** Onglet Alliés (GDD §6.6) : avis d'enlèvement en haut, puis les 14 alliés. */
 export function AlliesTab() {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   // Ceux qu'on peut sauver tout de suite d'abord.
   const notices = ALLIES.filter((a) => noticeVisible(game, a.id)).sort((a, b) => Number(rescueReady(game, b.id)) - Number(rescueReady(game, a.id)))
   const nobodyYet = notices.length === 0 && ALLIES.every((a) => allyLevel(game, a.id) === 0)
@@ -34,7 +34,7 @@ export function AlliesTab() {
 }
 
 function Notice({ def }: { def: AllyDef }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const targetLevel = game.permanent.allies[def.id].notice
   const retry = rescueRetryMs(game, def.id)
   const { story } = kidnapperText(def, targetLevel)
@@ -69,7 +69,7 @@ function Notice({ def }: { def: AllyDef }) {
 }
 
 function AllyRow({ def }: { def: AllyDef }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const level = allyLevel(game, def.id)
   const known = level > 0
   const progress = kidnappingProgress(game, def)
@@ -104,7 +104,7 @@ function AllyRow({ def }: { def: AllyDef }) {
 }
 
 function Status({ def, progress }: { def: AllyDef; progress: { value: number; threshold: number } }) {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   if (safeInThisTown(game, def.id)) {
     return (
       <p className="text-good">

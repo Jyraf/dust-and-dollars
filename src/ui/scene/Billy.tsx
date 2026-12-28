@@ -1,22 +1,19 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { memo, useEffect, useRef, type CSSProperties } from 'react'
 import { BILLY_POSES, BILLY_SPINS, getBilly, getBillyPose, Sprite } from '../../assets/sprites'
-import { BILLY_HEIGHT, BILLY_LAYERS, BILLY_WIDTH, type BillyLayer } from '../../assets/sprites/billy'
+import { BILLY_HEIGHT, BILLY_WIDTH, MYTHIC_LOOK } from '../../assets/sprites/billy'
 import { wornSkin } from '../../core/engine/skins'
-import { equipmentLevel } from '../../core/formulas/modifiers'
+import { gearLook } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
+import { Aura } from './Aura'
+import { Embers } from './Embers'
 import { recoil } from '../effects/motion'
+import { useBillyLevels } from './useBillyLevels'
 import { Poses, useBeats, useReady, type Beat } from './Poses'
 
 /** Place de la flamme, au bout du canon de chaque arme : pistolet rouillé, colts, canon scié, Winchester. */
-const MUZZLES = ['left-[88%] top-[8%]', 'left-[90%] top-[4%]', 'left-[90%] top-[4%]', 'left-[111%] top-[22%]', 'left-[132%] top-[4%]', 'left-[132%] top-[4%]']
-
-/** Niveau de chaque pièce visible sur Billy. */
-export function useBillyLevels(): Record<BillyLayer, number> {
-  const game = useGame((s) => s.game)
-  return Object.fromEntries(BILLY_LAYERS.map((layer) => [layer, equipmentLevel(game, layer)])) as Record<BillyLayer, number>
-}
+const MUZZLES = ['left-[88%] top-[8%]', 'left-[90%] top-[4%]', 'left-[90%] top-[4%]', 'left-[111%] top-[22%]', 'left-[132%] top-[4%]', 'left-[132%] top-[4%]', 'left-[132%] top-[4%]']
 
 /** Rang de chaque pose dans la pile : le repos, puis `BILLY_POSES`, puis les tours de revolver. */
 const [REST, DIP, BLINK, LOOK, KICK, SETTLE, SPIN] = [0, 1, 2, 3, 4, 5, 6] as const
@@ -27,7 +24,7 @@ const TWIRL: readonly Beat[] = [...Array.from({ length: 9 }, (_, i): Beat => [i 
 const SHOT: readonly Beat[] = [[KICK, 65], [SETTLE, 75]]
 
 /** Dusty Billy de trois quarts dos, dessiné selon son équipement ou son skin. */
-export function Billy({ shots = 0, calm = false }: { /** Compteur de tirs : chaque changement joue le recul. */ shots?: number; /** Pas de fantaisies : en duel, il se concentre. */ calm?: boolean }) {
+export const Billy = memo(function Billy({ shots = 0, calm = false }: { /** Compteur de tirs : chaque changement joue le recul. */ shots?: number; /** Pas de fantaisies : en duel, il se concentre. */ calm?: boolean }) {
   const body = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (shots > 0) recoil(body.current)
@@ -35,6 +32,7 @@ export function Billy({ shots = 0, calm = false }: { /** Compteur de tirs : chaq
   const levels = useBillyLevels()
   const all = useUi((s) => s.allSkins)
   const skin = useGame((s) => wornSkin(s.game, all))
+  const mythic = !skin && Object.values(levels).includes(MYTHIC_LOOK)
   const canvas = getBilly(levels, skin)
   const clickBilly = useGame((s) => s.clickBilly)
   const outfit = skin + Object.values(levels).join('')
@@ -52,12 +50,12 @@ export function Billy({ shots = 0, calm = false }: { /** Compteur de tirs : chaq
   return (
     <div className="relative">
       {/* Cliquer sur Billy tire, comme partout, et le chatouille en plus (succès secret). */}
-      <div ref={body} className="pointer-events-auto relative flow-root origin-bottom active:scale-y-95" role="img" aria-label={t('billy.name')} onMouseDown={clickBilly}>
+      <div ref={body} className="pointer-events-auto relative flow-root origin-bottom active:scale-y-95" role="img" aria-label={t('billy.name')} onPointerDown={clickBilly}>
         {/* Le canon des fusils dépasse à droite, sans décaler Billy. */}
         {/* Un haut-de-forme dépasse au-dessus, sans décaler ni Billy ni la flamme du canon. */}
-        <div key={outfit} className="fx-pop-in relative" style={{ width: `${(100 * canvas.width) / BILLY_WIDTH}%`, marginTop: `${(-100 * (canvas.height - BILLY_HEIGHT)) / BILLY_WIDTH}%` }}><Poses frames={[canvas, ...poses.slice(0, ready).map((p) => getBillyPose(levels, skin, p))]} shown={pose} /></div>
+        <div key={outfit} className="fx-pop-in relative" style={{ width: `${(100 * canvas.width) / BILLY_WIDTH}%`, marginTop: `${(-100 * (canvas.height - BILLY_HEIGHT)) / BILLY_WIDTH}%` }}><Poses frames={[canvas, ...poses.slice(0, ready).map((p) => getBillyPose(levels, skin, p))]} shown={pose} />{skin === 'ember' && <Embers width={canvas.width} height={canvas.height} />}{mythic && <Aura art={canvas} />}</div>
         {shots > 0 && (
-          <div key={shots} aria-hidden>
+          <div key={shots} aria-hidden className={skin === 'ember' ? 'fx-ember-shot' : undefined}>
             <span className={`fx-muzzle absolute w-[30%] -rotate-45 ${MUZZLES[levels.revolver]}`} />
             {/* Fumée au bout du canon, douille éjectée derrière l'épaule */}
             {[0, 1, 2].map((i) => <span key={i} className={`fx-gunsmoke absolute ${MUZZLES[levels.revolver]}`} style={{ animationDelay: `${60 + i * 50}ms`, '--dx': i - 1 } as CSSProperties} />)}
@@ -67,10 +65,10 @@ export function Billy({ shots = 0, calm = false }: { /** Compteur de tirs : chaq
       </div>
     </div>
   )
-}
+})
 
 /** La monture de Billy, s'il en a une. */
 export function Horse() {
-  const level = useGame((s) => equipmentLevel(s.game, 'horse'))
+  const level = useGame((s) => gearLook(s.game, 'horse'))
   return level > 0 ? <Sprite key={level} id={`billy.horse.${level}`} className="fx-pop-in w-full" /> : null
 }

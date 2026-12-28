@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { PRESTIGE_NODES, type NodeBranch, type NodeEffect, type PrestigeNodeDef } from '../../content/prestigeNodes'
-import { affordableNodes, dollarsForIngots, ingotGain, quoteNode, reachableNodes, totalIngots } from '../../core/formulas/prestige'
+import { affordableNodes, dollarsForIngots, ingotBonus, ingotGain, quoteNode, reachableNodes, totalIngots } from '../../core/formulas/prestige'
 import { Decimal } from '../../core/numbers/decimal'
-import { formatDuration, formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatDuration, formatNumber } from '../../core/numbers/format'
 import type { GameState, TownRecord } from '../../core/state/types'
 import { t } from '../../i18n'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
 import { WithTooltip } from '../common/WithTooltip'
 
@@ -16,7 +17,7 @@ const ROOT = PRESTIGE_NODES.find((n) => n.branch === 'root')!
 
 /** Panneau Prestige (GDD §10) : fondation, arbre d'améliorations, historique des villes. */
 export function PrestigePanel() {
-  const game = useGame((s) => s.game)
+  const game = useCalmGame()
   const { layer1 } = game
   return (
     <div className="space-y-4 text-sm">
@@ -33,7 +34,8 @@ function Foundation({ game }: { game: GameState }) {
   const [confirming, setConfirming] = useState(false)
   const foundTown = useGame((s) => s.foundTown)
   const { layer1 } = game
-  const gain = ingotGain(game)
+  const bonus = ingotBonus(game)
+  const gain = ingotGain(game).add(bonus)
   const ready = gain.gte(1)
   const earned = game.permanent.stats.totalEarned
 
@@ -52,6 +54,7 @@ function Foundation({ game }: { game: GameState }) {
       <p>
         {t('prestige.gain')}
         <span className="block font-western text-2xl font-bold text-coin">+{ingots(gain)}</span>
+        {bonus.gte(1) && <span className="block text-xs text-ink/70">{t('prestige.roads', { n: formatNumber(bonus) })}</span>}
       </p>
       <div>
         <div className="h-2.5 overflow-hidden rounded border border-line bg-surface" role="progressbar" aria-valuenow={Math.floor(progress * 100)}>
@@ -147,7 +150,7 @@ function effectText({ type, value }: NodeEffect, level: number): string {
   else if (type === 'streakGraceAdd') shown = (value * level) / 1000
   else shown = value * level
   return t(`nodeEffects.${type}`, {
-    value: shown < 1000 ? shown.toLocaleString('fr-FR', { maximumFractionDigits: type.endsWith('Mult') ? 2 : type === 'goldenSecondsAdd' || type === 'shotShareAdd' ? 1 : 0 }) : formatNumber(shown),
+    value: shown < 1000 ? formatDecimal(shown, type.endsWith('Mult') ? 2 : type === 'goldenSecondsAdd' || type === 'shotShareAdd' ? 1 : 0) : formatNumber(shown),
   })
 }
 

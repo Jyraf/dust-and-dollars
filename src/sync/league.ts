@@ -1,7 +1,7 @@
-import { BILLY_LAYERS, type BillyLayer } from '../assets/sprites/billy'
+import { BILLY_LAYERS, MYTHIC_LOOK, type BillyLayer } from '../assets/sprites/billy'
 import { SKINS_BY_ID, type SkinId } from '../content/skins'
 import { wornSkin } from '../core/engine/skins'
-import { equipmentLevel } from '../core/formulas/modifiers'
+import { gearLook } from '../core/formulas/modifiers'
 import type { GameState } from '../core/state/types'
 import { wantedCard } from '../core/engine/wantedCard'
 import { Decimal } from '../core/numbers/decimal'
@@ -43,14 +43,14 @@ export function toScore(state: GameState): Score {
     kills: Math.floor(card.kills),
     achievements: card.achievements.done,
     skin: wornSkin(state),
-    gear: BILLY_LAYERS.map((layer) => equipmentLevel(state, layer)).join(''),
+    gear: BILLY_LAYERS.map((layer) => gearLook(state, layer)).join(''),
     debug: state.permanent.stats.debugOpened > 0,
   }
 }
 
 /** Tenue à dessiner pour un joueur ; un skin inconnu (version plus récente) montre l'équipement. */
 export function lookOf({ skin = '', gear = '' }: Pick<Score, 'skin' | 'gear'>): { skin: SkinId | ''; levels: Record<BillyLayer, number> } {
-  const levels = BILLY_LAYERS.map((layer, i) => [layer, Math.min(5, Number(gear[i]) || 0)])
+  const levels = BILLY_LAYERS.map((layer, i) => [layer, Math.min(MYTHIC_LOOK, Number(gear[i]) || 0)])
   return { skin: Object.hasOwn(SKINS_BY_ID, skin) ? (skin as SkinId) : '', levels: Object.fromEntries(levels) as Record<BillyLayer, number> }
 }
 

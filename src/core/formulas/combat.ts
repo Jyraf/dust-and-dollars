@@ -4,7 +4,7 @@ import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { BanditState, GameState } from '../state/types'
 import { totalProduction } from './buildings'
-import { alwaysCrit, bountyModifier, goldenChanceMultiplier, shotShareBonus, critBonus, critCap, fameMultiplier, shotMultiplier } from './modifiers'
+import { alwaysCrit, bountyModifier, goldenChanceMultiplier, shotShareBonus, critBonus, critCap, critMultiplier, fameMultiplier, shotMultiplier } from './modifiers'
 
 /** Un tir abat toujours le bandit (GDD §3) : tout se joue sur la prime. */
 
@@ -45,7 +45,7 @@ export function shotProduction(state: GameState): Decimal {
 
 /** Revenu moyen d'un tir : (prime + part de production) × [1 + c × (critique − 1)]. */
 export function expectedIncomePerClick(state: GameState): Decimal {
-  return bountyFor(state).add(shotProduction(state)).mul(1 + critChance(state) * (BALANCE.critMultiplier - 1))
+  return bountyFor(state).add(shotProduction(state)).mul(1 + critChance(state) * (critMultiplier(state) - 1))
 }
 
 export function spawnBandit(level: number, rng: Rng): BanditState {

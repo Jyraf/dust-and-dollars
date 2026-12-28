@@ -21,7 +21,7 @@ export function tick(state: GameState, dtMs: number): GameState {
       if (buff.unit === 'time' && remaining > 0) segment = Math.min(segment, remaining)
     }
     if (current.run.gloryWaitMs > 0) segment = Math.min(segment, current.run.gloryWaitMs)
-    if (trinketValue(current, 'nightProduction') > 0) segment = Math.min(segment, untilNightChange(current.permanent.stats.playTimeMs))
+    if (trinketValue(current, 'nightProduction') + trinketValue(current, 'dayProduction') > 0) segment = Math.min(segment, untilNightChange(current.permanent.stats.playTimeMs))
     // La série tient un moment sans tir, puis perd ses crans un à un.
     const { streak, stats } = current.run
     const calm = streakGrace(current) - stats.msSinceLastClick

@@ -1,6 +1,7 @@
 import { ALLIES } from '../../content/allies'
 import { BUILDINGS } from '../../content/buildings'
 import { EQUIPMENT } from '../../content/equipment'
+import { MYTHICS } from '../../content/mythic'
 import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES } from '../../content/prestigeNodes'
 import { FIRST_TOWN_NAME } from '../../content/towns'
@@ -83,6 +84,8 @@ export function createPermanentState(now: number): PermanentState {
     allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0 }])),
     companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0, second: { id: '', chargeMs: 0, treasureMs: 0, shots: 0 } },
     trinkets: { chests: 0, opened: 0, dry: 0, levels: Object.fromEntries(TRINKETS.map((d) => [d.id, 0])), slots: Array.from({ length: TRINKET_SLOTS }, () => '') },
+    mythics: Object.fromEntries(MYTHICS.map((m) => [m.id, 0])),
+    forge: new Decimal(0),
     line: Object.fromEntries(STATIONS.map((s) => [s.id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 }])),
     contracts: { day: 0, base: {}, done: {}, total: 0 },
     raids: { last: 0, chestDay: 0, medals: 0, won: 0, damage: 0, skins: {} },
@@ -92,7 +95,7 @@ export function createPermanentState(now: number): PermanentState {
     nextBackupAt: BACKUP.firstMs,
     league: { group: '', player: '' },
     revealedBuildings: [],
-    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, theme: 'light', style: 'planches', floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '', skin: '', scenery: '' },
+    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, quality: 'auto', theme: 'light', style: 'planches', floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '', skin: '', scenery: '' },
     createdAt: now,
   }
 }

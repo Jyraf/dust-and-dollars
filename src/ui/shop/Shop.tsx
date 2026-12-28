@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ALLIES } from '../../content/allies'
 import { BUILDINGS, type BuildingDef } from '../../content/buildings'
 import {
@@ -14,6 +15,7 @@ import { rescueReady } from '../../core/engine/allies'
 import { tutorialStep } from '../../core/engine/tutorial'
 import type { BuyMode } from '../../core/state/types'
 import { t } from '../../i18n'
+import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
 import { WithTooltip } from '../common/WithTooltip'
 import { useUi, type ShopTab } from '../../store/uiStore'
@@ -22,6 +24,7 @@ import { AlliesTab } from './AlliesTab'
 import { BuildingModel } from './BuildingModel'
 import { CompanionsTab } from './CompanionsTab'
 import { EquipmentTab } from './EquipmentTab'
+import { usePhone } from '../usePhone'
 import { specialtyText } from './specialty'
 
 const MODES: BuyMode[] = [1, 10, 100, 'max']
@@ -35,18 +38,18 @@ const TABS: readonly { id: ShopTab; key: string }[] = [
 
 export function Shop() {
   const tab = useUi((s) => s.tab)
-  const setTab = useUi((s) => s.setTab)
+  const openTab = useUi((s) => s.openTab)
   const tip = useGame((s) => tutorialStep(s.game)?.target)
   const pointed: ShopTab | null = tip === 'building' ? 'buildings' : tip === 'equipment' || tip === 'allies' ? tip : null
   const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <nav className="ui-tabs flex border-b-2 border-line">
+      <nav className="ui-tabs flex border-b-2 border-line max-sm:hidden">
         {TABS.map(({ id, key }) => (
           <button
             key={id}
             type="button"
-            onClick={() => setTab(id)}
+            onClick={() => openTab(id)}
             title={key}
             className={`ui-tab flex-auto px-1 py-2 font-western text-[clamp(11px,1.15vw,16px)] max-sm:text-sm ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
@@ -98,9 +101,10 @@ function BuyModeBar() {
   )
 }
 
-function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
-  const game = useGame((s) => s.game)
+const BuildingRow = memo(function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
+  const game = useCalmGame()
   const buy = useGame((s) => s.buy)
+  const phone = usePhone()
   const pointed = useTutorialTarget('building') && index === 0
   const visibility = buildingVisibility(game, def, index)
   if (visibility === 'hidden') return null
@@ -121,14 +125,51 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
     )
   }
 
+  // Sur téléphone, le prix et le gain tiennent sur une ligne : on voit plus de bâtiments d'un coup.
+  const brief = phone ? 'short' : undefined
+  const gain = buildingOutput(game, def, count + quote.amount).sub(buildingOutput(game, def, count))
+
+  return (
+    <WithTooltip tip={<BuildingTip def={def} />} touch="button">
+      <button
+        type="button"
+        onClick={() => buy(def.id)}
+        disabled={!quote.affordable}
+        className={`ui-card mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left max-sm:mb-1.5 max-sm:gap-2 shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
+          quote.affordable
+            ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
+            : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
+        } ${pointed ? 'fx-target' : ''}`}
+      >
+        <BuildingModel id={def.id} tier={Math.max(1, Math.min(5, visualTier(count)))} className="-my-1 w-20 max-sm:-my-2 max-sm:w-16" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-western text-lg font-bold leading-tight">{t(`${def.i18nKey}.name`)}</span>
+            <span className="font-western text-2xl font-bold text-ink/70">{count}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-x-2 text-sm touch:flex-wrap">
+            <span className={`font-bold touch:whitespace-nowrap ${quote.affordable ? 'text-good' : 'text-alert'}`}>
+              {quote.amount > 1 && <span className="mr-1 text-ink/70">×{quote.amount}</span>}
+              {formatNumber(quote.cost, brief)} $
+            </span>
+            <span className="hidden whitespace-nowrap pr-9 text-xs font-bold touch:inline">{t('shop.gain', { value: formatNumber(gain, brief) })}</span>
+          </div>
+        </div>
+      </button>
+    </WithTooltip>
+  )
+})
+
+/** Détail d'un bâtiment. À part : il n'est calculé que lorsqu'on l'ouvre. */
+function BuildingTip({ def }: { def: BuildingDef }) {
+  const game = useCalmGame()
+  const count = game.run.buildings[def.id] ?? 0
   const perUnit = buildingOutput(game, def, 1)
   const total = buildingOutput(game, def, count)
   const all = totalProduction(game)
   const share = all.gt(0) ? total.div(all).mul(100).toNumber() : 0
-
-  const gain = buildingOutput(game, def, count + quote.amount).sub(total)
   const level = specialtyLevel(def, count)
-  const tip = (
+  return (
     <>
       <div className="font-western font-bold">{t(`${def.i18nKey}.name`)}</div>
       <div className="mb-1 text-xs italic text-accent">{t(`${def.i18nKey}.description`)}</div>
@@ -141,35 +182,5 @@ function BuildingRow({ def, index }: { def: BuildingDef; index: number }) {
         <div className="text-xs text-ink/70">{t('shop.specialtyNext', { count: (level + 1) * def.specialty.every, value: specialtyText(def, level + 1) })}</div>
       </div>
     </>
-  )
-
-  return (
-    <WithTooltip tip={tip} touch="button">
-      <button
-        type="button"
-        onClick={() => buy(def.id)}
-        disabled={!quote.affordable}
-        className={`ui-card mb-2 flex w-full items-center gap-3 rounded border-2 p-2 text-left shadow-[2px_2px_0_rgba(59,36,22,0.4)] transition ${
-          quote.affordable
-            ? 'border-line bg-surface hover:-translate-y-px hover:bg-highlight/60 active:translate-y-px'
-            : 'cursor-not-allowed border-line/40 bg-surface/60 text-ink/60'
-        } ${pointed ? 'fx-target' : ''}`}
-      >
-        <BuildingModel id={def.id} tier={Math.max(1, Math.min(5, visualTier(count)))} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-western text-lg font-bold leading-tight">{t(`${def.i18nKey}.name`)}</span>
-            <span className="font-western text-2xl font-bold text-ink/70">{count}</span>
-          </div>
-          <div className="flex items-baseline justify-between gap-x-2 text-sm touch:flex-wrap">
-            <span className={`font-bold touch:whitespace-nowrap ${quote.affordable ? 'text-good' : 'text-alert'}`}>
-              {quote.amount > 1 && <span className="mr-1 text-ink/70">×{quote.amount}</span>}
-              {formatNumber(quote.cost)} $
-            </span>
-            <span className="hidden whitespace-nowrap pr-9 text-xs font-bold touch:inline">{t('shop.gain', { value: formatNumber(gain) })}</span>
-          </div>
-        </div>
-      </button>
-    </WithTooltip>
   )
 }

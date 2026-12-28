@@ -138,8 +138,12 @@ Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! »
 | 9 | Bureau du shérif | 4,5 milliards | 240 000 | « Encaisse les amendes, et parfois les bandits. » |
 | 10 | Chemin de fer | 70 milliards | 1,5 million | « Relie la ville à d'autres villes qui vous doivent de l'argent. » |
 | 11 | Télégraphe | 1 100 milliards | 100 millions | « Les mauvaises nouvelles arrivent enfin plus vite que les bandits. STOP. » |
+| 12 | Fabrique de dynamite | 30 000 milliards | 400 millions | « Zéro accident depuis ce matin. Il est 8 h 05. » |
+| 13 | Routes | 800 000 milliards | 1,6 milliard | « Fini la boue. Les bottes de Billy ne savent plus quoi dire. » |
 
-Le **Télégraphe** n'est en vente (et visible) qu'une fois la gare des Rocheuses ouverte (10.8), puis dans toutes les villes. Il n'a **pas d'allié**, donc pas d'enlèvement : le mur des primes et la poule en or, déjà complets chez certains joueurs, ne bougent pas.
+Le **Télégraphe** n'est en vente (et visible) qu'une fois la gare des Rocheuses ouverte (10.8), puis dans toutes les villes. Il n'a **pas d'allié**, donc pas d'enlèvement : le mur des primes et la poule en or, déjà complets chez certains joueurs, ne bougent pas. De même pour la **Fabrique de dynamite**, en vente après la gare de la Sierra, et pour les **Routes**, après celle du Pacifique.
+
+Les **Routes** n'ont pas de bâtiment : c'est le sol de la rue qui change (`street/road.ts`). Du premier au 500ᵉ exemplaire : terre damée, gravier à bordures de bois, galets, pavés à caniveaux, pavés clairs à ligne dorée, losanges rouges, losanges dorés, avenue d'or à tapis rouge. Le sol du pays (neige, sel, herbe) reste sur les côtés. Leurs lingots en plus ne comptent pas dans `ingotsEarned`, sinon ils seraient repris à la ville suivante. Simulé : ≈ 70 % de la production 20 h après la dernière gare, comme la dynamite avant elles (≈ 55 à 60 %), et la ville suivante arrive environ deux fois plus vite.
 
 ### 4.2 Coût
 
@@ -186,6 +190,8 @@ Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité 
 | Bureau du shérif | gains des duels de chefs +10 % | 20 |
 | Chemin de fer | bâtiments 1,5 % moins chers | 20 |
 | Télégraphe | toute la ville produit 1 % de plus | 20 |
+| Fabrique de dynamite | butin de l'attaque du train (9.10) +10 % | 20 |
+| Routes | lingots à chaque ville fondée +2 % | 20 |
 
 - Les niveaux s'ajoutent entre eux ; les deux remises se composent (`(1 − r)^niveau`). Pas de niveau maximum.
 - Tout repart de zéro dans une nouvelle ville, avec les bâtiments.
@@ -195,7 +201,7 @@ Chaque bâtiment aide toute la ville, en plus de sa production. Sa spécialité 
 
 ## 5. Équipement de Dusty Billy
 
-8 emplacements, 5 niveaux chacun, achetés en dollars dans l'ordre (niveau 3 après niveau 2). Les valeurs sont des **totaux au niveau atteint**, pas des incréments. Chaque niveau change l'apparence (dessin dédié).
+8 emplacements, 5 niveaux chacun (puis une pièce mythique, 5.10), achetés en dollars dans l'ordre (niveau 3 après niveau 2). Les valeurs sont des **totaux au niveau atteint**, pas des incréments. Chaque niveau change l'apparence (dessin dédié).
 
 - **Déblocage** (proposition, comme les bâtiments) : un emplacement apparaît en silhouette « ??? » à 33 % du coût de son niveau 1 (dollars gagnés dans la ville), et est révélé à 100 %. En début de partie, le Chapeau et le Foulard sont visibles presque tout de suite, le Pantalon vers 330 000 $ gagnés.
 - **Niveau 0** : chaque emplacement a un nom comique sans effet (Tête nue, Cou nu, Chemise sale, Rien qui tienne, Pistolet rouillé, Pantalon troué, Pieds nus, À pied).
@@ -300,9 +306,9 @@ Idée des testeurs : un butin à ouvrir, permanent, sans aucun achat possible.
 
 Mise à jour v1.22 : les joueurs existants reçoivent une malle par ville déjà fondée, dix au plus.
 
-**Contenu** : un accessoire. Commun 60 %, rare 28 %, épique 10 %, légendaire 2 % (affichés dans le jeu). Un légendaire est garanti au plus tard à la 50ᵉ malle sans en avoir eu. Le premier exemplaire est au niveau 1, chaque doublon donne un niveau, jusqu'à 5. Un accessoire au maximum ne sort plus ; si toute sa rareté est au maximum, on passe à la suivante. Collection complète (60 malles) : la malle donne max(5 min de production, 500 primes).
+**Contenu** : un accessoire. Commun 60 %, rare 28 %, épique 10 %, légendaire 2 % (affichés dans le jeu). Un légendaire est garanti au plus tard à la 50ᵉ malle sans en avoir eu. Le premier exemplaire est au niveau 1, chaque doublon donne un niveau, jusqu'à 5. Un accessoire au maximum ne sort plus ; si toute sa rareté est au maximum, on passe à la suivante. Collection complète (100 malles) : la malle donne max(5 min de production, 500 primes).
 
-**Porter** : trois accessoires à la fois, changés librement (sauf en duel), gardés d'une ville à l'autre.
+**Porter** : trois accessoires à la fois, quatre après la gare du Lac salé (10.8), changés librement (sauf en duel), gardés d'une ville à l'autre.
 
 | Rareté | Accessoire | Effet, niveau 1 → 5 |
 |---|---|---|
@@ -310,19 +316,55 @@ Mise à jour v1.22 : les joueurs existants reçoivent une malle par ville déjà
 | Commun | Fer à cheval tordu | critique +1 → +3 % |
 | Commun | Gourde percée | production +1 → +4 % |
 | Commun | Harmonica désaccordé | compagnon 4 → 12 % plus rapide |
+| Commun | Éperons grinçants | série pleine : +2 → +6 % de production |
+| Commun | Cloche de vache | événements 3 → 10 % plus fréquents |
 | Rare | Montre à gousset (arrêtée) | bonus temporaires 5 → 15 % plus longs |
 | Rare | Lanterne de mineur | la nuit, jeu ouvert : production +5 → +12 % |
 | Rare | Oreiller de selle | plafond hors-ligne +1 → +3 h |
+| Rare | Plume de notaire | bâtiments 2 → 6 % moins chers |
+| Rare | Cadran solaire de poche | le jour, jeu ouvert : production +3 → +8 % |
 | Épique | Dent en or d'un inconnu | bandits en or 20 → 60 % plus fréquents |
 | Épique | Dés pipés | bandit en or abattu : 10 → 30 % de chance qu'un autre suive |
 | Épique | As dans la manche | duel perdu contre un chef : 30 → 70 % des gains |
+| Épique | Boussole du pilleur | bandit en or : +1 → +3 points de chance de malle |
+| Épique | Miroir de poche | en duel, l'adversaire tire 20 → 60 ms plus tard |
 | Légendaire | Étoile du shérif (volée) | heure de gloire : 15 → 30 s |
 | Légendaire | Bâton de dynamite | tous les 100 tirs : explosion à 2 → 4 s de production |
+| Légendaire | Balle en argent | 1 → 3 % des critiques valent dix fois plus |
+| Légendaire | Sifflet du chef de gare | attaque du train 2 → 5 s plus longue |
+
+Les huit derniers arrivés (v1.33) ne changent pas la condition de « Billy en or » : 12 accessoires au niveau 5 suffisent toujours.
 
 - **Heure de gloire** : série pleine, le joueur lance quand il veut (bouton sous la série, touche G) une production ×3. Elle multiplie les autres bonus temporaires. Repos de 5 min ensuite. Retirer l'Étoile l'arrête.
 - L'explosion se calcule hors bonus temporaires ; les tirs au-delà de 10 par seconde ne la déclenchent pas.
 - **Écran** : bouton « Malles » dans la barre du bas (touche L), avec le nombre de malles à ouvrir, visible dès la première malle : ouverture, trois places, collection avec les accessoires inconnus en ombre.
 - **Ouverture** (plein écran) : la malle tombe, puis tremble une fois par cran de rareté (1 pour un commun, 4 pour un légendaire). À chaque secousse la lumière monte d'un cran : beige, bleu, violet, or. Elle se tasse, éclate en pièces, et l'accessoire sort en silhouette avant de prendre ses couleurs. L'écran tremble pour un épique ou un légendaire, et il pleut des pièces pour un légendaire. 1,5 s pour un commun, 3,2 s pour un légendaire. Un clic, Espace ou Entrée passe l'animation, puis ouvre la suivante ; Échap ferme. L'accessoire est acquis dès le début. En mouvement réduit, on voit directement le résultat.
+
+### 5.10 Équipement mythique : la Forge du bout du ciel
+
+L'équipement se remplit en 1 h dans la 3ᵉ ville, mais en 1 à 2 minutes à partir de la 8ᵉ. La Forge donne une suite, **permanente** : fonder une ville n'y touche pas.
+
+1. **Ouverture** : à la **7ᵉ ville**. Une ville avant, l'onglet Équipement l'annonce.
+2. **Payer au fil des villes**, comme une gare (10.8) : 10 %, 50 % ou tout **ce qu'on peut verser** (la bourse, ou ce qui manque si on a plus), rien n'est perdu. Une seule cagnotte pour toutes les pièces.
+3. **Choisir** : une fois pleine, le joueur choisit la pièce, dans l'ordre qu'il veut. L'emplacement doit être au niveau 5. Prix de la 1ʳᵉ pièce : 3 × 10^18 $, puis ×30 à chaque pièce.
+4. **Garder** : l'emplacement commence chaque ville au niveau 5, avec sa pièce mythique.
+5. **Étoiles** : les huit pièces réunies, la Forge se remplit encore et ajoute une étoile à la pièce choisie. Prix ×5 à chaque fois, sans limite.
+
+| Pièce | Effet | Par étoile |
+|---|---|---|
+| Chapeau tombé du ciel | tous les tirs +30 % | +3 % |
+| Foulard en Voie lactée | les critiques paient +30 % | +3 % |
+| Poncho aux mille étoiles | production +25 % | +3 % |
+| Ceinture d'Orion | 25 % de chance qu'un événement attrapé en rappelle un autre, 1,5 s après | comble 4 % de ce qui manque (jamais 100 %) |
+| « Étoile filante », la dernière Winchester | un tir sur 20 abat 5 bandits d'un coup | +1 bandit |
+| Chaps de minuit | production +50 % | +5 % |
+| Santiags de la Grande Ourse | en duel, l'adversaire tire 30 ms plus tard | gains des duels +10 % |
+| Comète, l'étalon qui court la nuit | absence comptée 12 h de plus | +1 h |
+
+- **Dessin** (`sprites/mythicArt.ts`) : un vieux pistolero, en cuir usé, argent et turquoise. Grand poncho de laine brune, crème et rouille, rejeté pour dégager l'arme, chapeau à bords roulés avec conchos et plume, ceinturon porté bas, chaps à franges, bottes surpiquées à gros éperons, longue Winchester gravée. Deux essais écartés à la demande du joueur : une armure (trop chevalier) et un long manteau à col (trop magicien). Un reflet s'allume de temps en temps sur l'argent et la turquoise (`scene/Aura.tsx`), sauf en mode allégé ou en mouvement réduit. Étoiles en orbite et poussière au sol essayées, puis retirées à la demande du joueur. Le double (9.11), les rivaux et la carte WANTED portent aussi ces pièces.
+- **Premières valeurs trop fortes** en simulation (chapeau, foulard et veste ×1,5, chaps ×2) : les gares 4 à 6 s'ouvraient à 1 ou 2 h d'écart.
+- **Rythme simulé** (une partie de joueur actif, prix définitifs) : 1ʳᵉ pièce dans la 9ᵉ ville (≈ 10 h), puis environ une toutes les deux villes ; la 7ᵉ après ≈ 32 h. La 8ᵉ et les étoiles arrivent après 44 h, au-delà de ce qui a été simulé.
+- **Code** : `content/mythic.ts`, `core/engine/forge.ts`, `core/formulas/mythic.ts`, `shop/ForgeCard.tsx` ; sauvegarde dans `permanent.mythics` et `permanent.forge`.
 
 ---
 
@@ -485,14 +527,14 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
 - « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
 
-### 8.2 Liste (136 succès)
+### 8.2 Liste (148 succès)
 
 | Catégorie | Seuils | Nombre | Notes |
 |---|---|---|---|
 | Bandits tués (total) | 1, 250, 5 000, 15 000, 50 000, 250 000, 2,5 millions | 7 | |
 | Coups critiques | 10, 100, 500, 10 000, 100 000 | 5 | |
 | Clics | 100, 1 000, 10 000, 100 000, 1 million | 5 | |
-| Possession par bâtiment | 1, 10, 40, 100, 200 × 11 bâtiments | 55 | |
+| Possession par bâtiment | 1, 10, 40, 100, 200 × 13 bâtiments | 65 | |
 | Bâtiments en même temps | 50, 100, 250, 500, 1 000, 2 000 | 6 | |
 | Dollars gagnés (une ville) | 1 000 puis chaque nom d'échelle : million → décillion, puis aa, ba, ca… | ≈ 20 | générés |
 | Niveau de bandit atteint | type 2, 3, 4, 5, puis ★5, ★10, ★25 | 7 | |
@@ -500,7 +542,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 | Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») | 6 | |
 | Villes fondées | 1, 5, 10, 25, 50, 100 | 6 | |
 | Événements | attraper 1, 50, 500 événements ; 1 et 100 tumbleweeds | 5 | |
-| Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») | 2 | |
+| Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») ; 1 pièce mythique ; les huit | 4 | |
 | Secrets | cliquer 50 fois sur Dusty Billy (« Arrête de me chatouiller ») ; ouvrir le mode debug (« Shérif corrompu ») ; jouer 1 h sans cliquer (« Le vrai idle ») | 3 | |
 
 Noms des succès : tous humoristiques, ex. « Premier sang (de poulet) », « Plus rapide que son ombre », « Tycoon du crottin », « Il était une fois dans l'Ouest… puis deux fois… puis dix ».
@@ -570,6 +612,7 @@ Les poids sont définis en données. Une petite fiche affiche chaque bonus actif
 8. **Défaite** : aucune pénalité, le bonus est perdu, petite phrase comique.
 9. **Treize chefs, cinq allures** (dessins 72 × 92), chaque chef ayant ses couleurs et son nom fixe : le Balafré, hors-la-loi borgne (Black Bart, Cole, Sancho) ; le Trappeur, colosse en manteau de bison (Vern, Gros Jim) ; la Veuve, en cache-poussière et colts dorés (Mad Maggie, Big Bertha, Dirty Dora, Calico Kate) ; le Colonel, déserteur de la cavalerie (Colonel Nick, Colonel Custard) ; le Prêcheur, bible et colt (Frère Joe, Pâle Sam). L'allure ne change pas la difficulté (`src/content/bosses.ts`).
 10. Précisions (étape 5) : `duelsGagnés` ne compte ici que les chefs de gang, pas les sauvetages. Les clics sont ignorés pendant la première demi-seconde, pour qu'un double-clic sur « Accepter » ne fasse pas perdre. Refuser ne compte pas comme un événement attrapé.
+11. **Au doigt** (v1.33) : le tir part **quand le doigt touche l'écran**, pas quand il se relève (le navigateur attendait la fin du geste, d'où 100 à 200 ms de perdues). Le temps est lu sur l'heure du geste, le chronomètre ne part qu'une fois « DÉGAINEZ ! » vraiment affiché, et un geste fait à temps mais reçu en retard (60 ms au plus) compte. Un écran tactile laisse 60 ms de plus, dans tous les duels.
 
 ### 9.5 Duel de sauvetage (alliés otages)
 
@@ -641,9 +684,11 @@ Purement cosmétiques : aucun bonus, pour que chacun porte ce qui lui plaît. Un
 | Banquier véreux | 1 000 lingots gagnés au total | costume rayé, melon, monocle, cigare, billets qui dépassent |
 | Fantôme de l'Ouest | 10 villes fondées | spectre bleuté, trou dans le chapeau, traîne de brume |
 | Billy en or | 12 accessoires au niveau 5 | l'équipement du moment, coulé dans l'or |
+| Cavalier de braise | la gare du Pacifique | long manteau noir fendu de lave, chapeau en feu, pas de visage : deux yeux qui brûlent |
 | Marshal | 15 médailles (9.12) | long manteau blanc, pèlerine, étoile d'argent dans le dos |
 | Billy à vapeur | 45 médailles (9.12) | automate en cuivre, foyer dans le dos, tuyau de poêle en guise de chapeau |
 
+- **Cavalier de braise** : son chapeau et son écharpe brûlent, des braises montent autour de lui, et ses tirs crachent une grande flamme (`Embers.tsx`). Immobile en mode allégé et en animations réduites.
 - Débloqués par des compteurs qui ne redescendent jamais, donc calculés sur la partie : rien à sauvegarder à part le choix, et les exploits passés comptent. Exception : les skins à médailles s'achètent, et se montrent avant l'achat.
 - **Garde-robe** : dans le menu déroulant (touche V). Skins verrouillés en silhouette, avec condition et avancée. Notification au déblocage.
 
@@ -705,6 +750,33 @@ Trois frères, **un par manche**. Signal « DÉGAINEZ ! » normal : la difficult
 - On le voit 1 s, une bourrasque le cache 0,7 à 1,3 s, de une à quatre fois. Il ne dégaine **qu'en réapparaissant** : tirer quand il est visible sans fusil, ou caché, est une faute.
 - 7 fois sur 10, il réapparaît avec autre chose en main (piège à loup, gourde). Il tire en 740 ms, 40 ms de moins par touche reçue.
 - Entrée en scène dans le blizzard : sa silhouette disparaît et réapparaît, chaque fois plus près.
+
+#### Le Mirage (gare 4)
+
+**Aucun signal, trois images.** Seul le vrai a une **ombre sombre** sous les pieds.
+
+- Attente de 4 à 9 s. Une fausse image dégaine (0,75 s), la brume les cache toutes (0,6 s), puis le vrai a changé de place. Toujours 1 s de calme pour retrouver l'ombre avant le vrai tir.
+- Il tire en 780 ms, le temps de vérifier qui dégaine. Le texte rappelle la règle pendant tout le duel.
+
+#### La Dynamiteuse (gare 5)
+
+**Une mèche à la place du signal** : tirer quand l'étincelle est dans la zone rouge (de 82 % au bout).
+
+- L'étincelle avance par à-coups et atteint la zone en 0,9 à 2,8 s, à allure régulière sur les dernières 0,25 s. Il reste 270 ms pour tirer, 40 ms de moins à chaque touche (donc 230, puis 190), 30 ms de plus par défaite. Durci deux fois avant la sortie : le joueur trouvait 460, puis 340 ms trop simples.
+- Comme on la voit venir, ce n'est pas un temps de réaction : il n'est ni affiché, ni compté comme record.
+- La mèche bouge même avec les animations réduites : c'est la règle, pas un décor.
+
+#### Ton double (gare 6)
+
+Billy dans **la tenue du moment du joueur**, en violet, **vu de face**, les yeux rouges : chaque skin a donc aussi un dessin de face (`OUTFITS` dans `legendDouble.ts`), et une nouvelle tenue en demande un. Les règles déjà apprises reviennent, une par manche.
+
+| Manche | Il tire en | Règle |
+|---|---|---|
+| Les faux signaux | 560 ms | crie de faux signaux, comme Secundo |
+| Le silence | 680 ms | aucun signal, deux feintes (fait tourner son arme, salue) : tirer quand il pointe son arme |
+| Ton propre record | record + 130 ms, entre 390 et 520 ms | signal normal |
+
+- **Code** des trois : `images`, `fuse`, `silent` et `record` dans `LEGENDS` ; dessins `legendMirage.ts`, `legendBlaster.ts`, `legendDouble.ts` ; `FoeSprite.tsx` habille le double.
 
 ### 9.12 Siège en coop
 
@@ -782,7 +854,7 @@ La constante `2,5 × 10^13` (« seuil des lingots ») est **le principal réglag
 |---|---|
 | Dollars | Lingots (non dépensés) et lingots gagnés au total |
 | Bâtiments | Arbre de prestige |
-| Équipement | Succès |
+| Équipement (sauf les pièces mythiques, 5.10) | Succès, pièces mythiques et dollars versés dans la Forge |
 | Buffs en cours | Niveaux des alliés et avis d'enlèvement en attente |
 | | Statistiques « depuis le début » |
 | Stats « cette ville » | Historique des villes, réglages |
@@ -894,7 +966,7 @@ L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au mot
 
 Une voie ferrée de six gares, **permanente** : fonder une ville n'y touche pas. Le chantier ouvre à la **10ᵉ ville fondée**.
 
-1. **Payer** : dollars et lingots, en autant de versements qu'on veut (10 %, 50 % ou tout). Un versement ne prend jamais plus que ce qui manque et n'est jamais perdu.
+1. **Payer** : dollars et lingots, en autant de versements qu'on veut (10 %, 50 % ou tout ce qu'on peut verser : la bourse, ou ce qui manque si on a plus). Un versement ne prend jamais plus que ce qui manque et n'est jamais perdu.
 2. **Se battre** : une fois le chantier payé, une légende bloque la voie, avec un duel à sa façon.
 3. **Ouvrir** : bonus de production permanent, décor, nouveauté et 3 malles.
 
@@ -903,13 +975,14 @@ Une voie ferrée de six gares, **permanente** : fonder une ville n'y touche pas.
 | 1. Grand Canyon | Le Sourd (9.11) | contrats du jour (10.9) | **jouable** : 5 × 10^19 $ et 1 000 lingots, production ×2 |
 | 2. Grandes Plaines | La Fratrie (9.11) | deux compagnons à la fois (6.7) | **jouable** : 5 × 10^20 $ et 2 500 lingots, production ×2 |
 | 3. Rocheuses | Le Trappeur blanc (9.11) | 11ᵉ bâtiment, le Télégraphe (4.1) | **jouable** : 2 × 10^22 $ et 10 000 lingots, production ×2 |
-| 4. Lac salé | Le Mirage | 4ᵉ emplacement d'accessoire | prévue |
-| 5. Sierra | La Dynamiteuse | 12ᵉ bâtiment, la Fabrique de dynamite | prévue |
-| 6. Pacifique | Ton double | la fin, et un skin exclusif | prévue |
+| 4. Lac salé | Le Mirage (9.11) | 4ᵉ emplacement d'accessoire (5.9) | **jouable** : 2 × 10^24 $ et 25 000 lingots, production ×2 |
+| 5. Sierra | La Dynamiteuse (9.11) | 12ᵉ bâtiment, la Fabrique de dynamite (4.1) | **jouable** : 1,5 × 10^26 $ et 60 000 lingots, production ×2 |
+| 6. Pacifique | Ton double (9.11) | la fin, un 13ᵉ bâtiment, les Routes (4.1), et le skin Cavalier de braise (9.9) | **jouable** : 5 × 10^27 $ et 150 000 lingots, production ×3 |
 
 - **Rythme simulé** (joueur type, 2 parties) : la gare 1 ouvre ≈ 3 h après la 10ᵉ ville. Les villes 11 à 13 durent ensuite ≈ 8 h, 5 h et 7 h, contre 9 h, 8 h et 13 h sans elle.
-- **Gares 2 et 3** (joueur type, 2 parties) : ouvertes ≈ 8 h 30 et ≈ 24 h 30 après la première ; joueur actif, ≈ 5 h et ≈ 14 h 30. Les lingots ne partent alors plus dans le chantier et les villes suivantes accélèrent : ≈ 1 h 30 à 2 h 30 pour les villes 14 à 16, puis ≈ 6 h la 17ᵉ. Sans le Télégraphe, la même partie donne ≈ 2 h 30 à 6 h 30, puis ≈ 14 h. La gare 4 devra reprendre la main à ce moment-là.
-- **Décors** : falaises rouges en gradins ; collines d'herbe et bisons ; sommets, sapins et neige sur les toits, avec des flocons. Posé à l'ouverture, on peut revenir à celui de sa ville. La rue et la mine ne changent pas.
+- **Gares 2 et 3** (joueur type, 2 parties) : ouvertes ≈ 8 h 30 et ≈ 24 h 30 après la première ; joueur actif, ≈ 5 h et ≈ 14 h 30. Les lingots ne partent alors plus dans le chantier et les villes suivantes accélèrent : ≈ 1 h 30 à 2 h 30 pour les villes 14 à 16, puis ≈ 6 h la 17ᵉ. Sans le Télégraphe, la même partie donne ≈ 2 h 30 à 6 h 30, puis ≈ 14 h.
+- **Gares 4 à 6** (joueur type, 3 parties) : ≈ 4 h, 7 h et 13 h après la gare précédente ; joueur actif (2 parties), ≈ 2 h, 4 h et 9 h ; joueur tranquille (1 partie), ≈ 13 h, 27 h et 40 h. Premiers prix trop hauts, baissés avant la sortie : la gare 4 coûtait ×100 la précédente et le joueur tranquille attendait plus de 100 h la gare 5. L'équipement mythique (5.10) accélérant la fin de partie, les prix en dollars ont été remontés (×4, ×10 et ×10). Mesuré avec ces prix sur une partie de joueur actif : ≈ 2 h, 4 h et 8 h après la gare précédente. Les autres durées ci-dessus datent d'avant l'équipement mythique.
+- **Décors** : falaises rouges en gradins ; collines d'herbe et bisons ; sommets, sapins et neige sur les toits, avec des flocons ; désert de sel et montagnes mauves ; pins et pics de granit ; océan au couchant. Posé à l'ouverture, on peut revenir à celui de sa ville. La rue et la mine ne changent pas.
 - **Panneau « La Ligne »** : dans le menu (touche N), visible seulement une fois le chantier ouvert. Il brille tant qu'on n'a rien versé, et quand la légende attend.
 - **Code** : `content/line.ts`, `core/engine/line.ts`, `LinePanel.tsx` ; sauvegarde dans `permanent.line`. Lointains : `street/skyline.ts`. Debug : « Payer la gare » (reste le duel), « Ouvrir la gare » (sans duel) et « Ligne à zéro ».
 
@@ -1190,7 +1263,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 
 - **La rue** : sur le ciel, le nom de la ville, le compteur, les $/s et les bonus actifs à gauche ; la fiche du bandit à droite. Les bâtiments forment une **grand-rue** : deux rangées de façades alignées, face à face, que le saloon ferme au fond. Les enseignes de la banque, des pompes funèbres, du relais et du ranch sont suspendues au-dessus du trottoir, face au joueur, pour rester lisibles. Leurs lettres sont posées en pixels entiers, jamais déformées par la perspective. Chaque bâtiment a un emplacement fixe : saloon au fond ; magasin, banque et pompes funèbres à gauche ; shérif, relais et ranch à droite ; chariot bâché de l'orpailleur garé le long du trottoir de gauche, avec sa table de lavage ; mine dans la montagne ; train sur le viaduc. Le nombre possédé est affiché dessus, et le terrain du prochain bâtiment porte une pancarte « À VENDRE » (sauf la mine et le train). Panneaux, événements et duels s'ouvrent par-dessus.
 - **Le cheval** (`HitchedHorse`, `hitchCanvas`) : une barre en bois avec un abreuvoir (cerclé d'or au niveau 5) occupe le bord gauche de la rue, à la place de la clôture ; elle est vide au départ, puis la monture y est attachée dès l'achat. Toutes les 2 à 5 s, elle boit (une fois sur trois), balance la queue ou tourne une oreille. Elle regarde vers l'extérieur, pour laisser le centre au duel. Immobile si les animations sont réduites.
-- **Téléphone** : presque toute la rue tient dans la largeur (450 pixels de scène sur 520) ; les deux cartes se posent dans le ciel, au-dessus de la ville.
+- **Téléphone** (moins de 640 px, refait en v1.33) : **la rue prend tout l'écran**. En haut, un bandeau : ville, $, $/s, bonus. En bas, cinq gros boutons : Ville, Tenue, Alliés, Animaux, Menu. La boutique et le menu s'ouvrent en **tiroir** au-dessus d'eux et se ferment du même bouton ; les panneaux prennent tout l'écran. Le tir reste possible dans la rue. Notifications en haut, sauf en duel (en bas). Code : `ui/phone/`, `panels/menu.ts`, `uiStore.drawer`.
 - **Paliers visuels** (1, 25, 50, 100, 200, 300, 400, 500) : drapeau et tonneaux (25) ; étage supplémentaire, lanternes ou annexe (50) ; toit sépia (100) ; toit et moulures dorés (200) ; guirlandes de lampions, allumées la nuit (300) ; agrandissement propre à chaque bâtiment (400 : tours du saloon, dôme de la banque, mirador du shérif, éolienne du ranch…) ; façade de luxe et statue dorée de Billy (500). La mine gagne un wagonnet (25), un chevalement (50), des filons (100), des dorures (200), des lampions (300), un tas d'or (400) et un cadre en or (500) ; le train gagne des wagons (5 au plus), des wagons dorés (400), puis une locomotive dorée (500), et le viaduc des lampions (300). Les vignettes de la boutique ne changent plus après 200.
 - **Habitants** : cinq petits passants au plus, un par bâtiment à partir de 25 exemplaires (saloon, ranch, banque, relais, magasin). Ils attendent devant chez eux : ils respirent, regardent ailleurs, saluent. Ils ne sont pas cliquables.
 - **Vie de la rue** (`TownLife`, purement décorative) : jusqu'à sept passants, d'autant plus nombreux qu'il y a de bâtiments, marchent d'une porte à l'autre (`walks.ts`) et grandissent en approchant. Neuf silhouettes : cow-boy, dame à l'ombrelle, cliente, gentleman, mineur, porteur, guitariste, deux enfants qui courent. Un trajet sur deux environ, ils s'arrêtent pour saluer ou penser à quelque chose (bulle). La nuit, un tiers seulement reste dehors, avec une lueur de lanterne. Un chien dès deux bâtiments, trois poules devant le ranch (le jour). Au premier coup de feu après 8 s de calme, tout le monde sursaute. La rue se vide face à une légende ; passants et animaux sont absents du siège.
@@ -1199,7 +1272,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Droite** : onglets boutique ; en bas, boutons Prestige et Malles, puis un menu déroulant (La Ligne une fois ouverte, Garde-robe, Succès, Primes, Rivaux, Stats, Options) ; ils ouvrent des panneaux en surimpression sur la rue.
 - Info-bulles riches sur chaque achat : effet, coût, production actuelle, part de la production totale.
 - **Au doigt**, il n'y a pas de survol (`ui/common/WithTooltip.tsx`). Écran tactile ou étroit : chaque carte de bâtiment ou d'équipement affiche ce que l'achat apporte (« +8,2 $/s », « Prime des bandits ×2,8 ») et un bouton « i » qui ouvre l'info-bulle ; toucher le reste de la carte achète toujours. Pour les nœuds du Prestige, le premier appui montre l'info-bulle, avec un bouton « Améliorer » : on ne dépense plus de lingots à l'aveugle. Pour les succès, un appui montre le détail. La bulle se ferme en touchant ailleurs ou en faisant défiler, et reste toujours entière à l'écran (`placeBubble.ts`).
-- Fenêtre étroite (moins de 640 px) : la rue en haut, la boutique en dessous. La scène est recadrée autour de Billy et du bandit.
+- La scène du téléphone est recadrée autour de Billy et du bandit (`stage.ts`).
 
 ### 14.4 Animations
 
@@ -1227,7 +1300,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 
 ### 14.5 Options
 
-- **Affichage** : style et lumière (14.1), format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations.
+- **Affichage** : style et lumière (14.1), format des nombres (« 33,2 milliards » ou « 33,2 Md »), gains au-dessus des bâtiments, jour et nuit, réduire les animations, **animations** (automatique, toutes, allégées ; 15.4).
 - **Son** : bruitages oui ou non, volume.
 - Les réglages d'affichage et de son survivent à une réinitialisation.
 - **Export** : fichier texte à télécharger (`dust-and-dollars-<ville>-<date>.txt`), ou copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
@@ -1309,9 +1382,11 @@ sim/
 
 ### 15.4 Boucle de jeu
 
-- **Tick fixe de 100 ms** (10 Hz) avec accumulateur : `requestAnimationFrame` mesure le temps écoulé et exécute autant de ticks que nécessaire (au plus 50 par image ; au-delà, un seul pas de rattrapage).
-- Rendu découplé : React lit le store via des sélecteurs fins ; le compteur de $ est interpolé à l'affichage entre deux ticks pour rester fluide.
-- Onglet masqué : `setInterval` à 1 s prend le relais. Un trou de plus de 2 min passe par le rattrapage de la section 11.
+- **Tick fixe de 100 ms** (10 Hz) avec accumulateur, sur `setInterval` : il mesure le temps écoulé et exécute autant de ticks que nécessaire (au plus 50 par passage ; au-delà, un seul pas de rattrapage). Pas de `requestAnimationFrame`, qui oblige la page à refaire son image 60 fois par seconde pour rien.
+- **Battement** (`store/beat.ts`) : juste après le tick, tout ce qui s'anime image par image avance d'un coup. La page se redessine une fois par battement, pas une fois par animation.
+- **Boutique et panneaux** (`store/calm.ts`) : redessinés deux fois par seconde quand seul le temps passe, tout de suite quand le joueur agit.
+- **Affichage allégé** (`store/lite.ts`) : même jeu, moins de mouvement dans la rue. En automatique, il s'active si l'appareil reste sous 25 images par seconde, et l'appareil s'en souvient.
+- Onglet masqué : l'intervalle passe à 1 s. Un trou de plus de 2 min passe par le rattrapage de la section 11.
 - Le clic est une **action** immédiate (pas attendue au tick).
 - Multiplicateur de vitesse (debug) : `dt × vitesse`.
 
@@ -1344,7 +1419,7 @@ Les raccourcis sont ignorés quand un champ de saisie a le focus ; maintenir une
 - Actif automatiquement en développement (`import.meta.env.DEV`).
 - En production : taper **« yeehaw »** au clavier (code caché), puis confirmer. Débloque le succès secret « Shérif corrompu ».
 - Tir continu en maintenant Espace (20 tirs/s).
-- Panneau : ajouter des $ (×10, ×1 000 ou montant saisi en notation de jeu), ajouter des lingots, vitesse ×1 / ×10 / ×100, avancer de 1 h / 8 h (simule le hors-ligne), tout débloquer, maxer l'équipement, déclencher chaque événement, lancer un duel contre un chef, provoquer l'enlèvement d'un allié au choix, afficher le niveau du bandit et les modificateurs détaillés, réinitialiser.
+- Panneau : ajouter des $ (×10, ×1 000 ou montant saisi en notation de jeu), ajouter des lingots, vitesse ×1 / ×10 / ×100, avancer de 1 h / 8 h (simule le hors-ligne), tout débloquer, maxer l'équipement, remplir la Forge, donner une pièce mythique partout, vider la Forge, déclencher chaque événement, lancer un duel contre un chef, provoquer l'enlèvement d'un allié au choix, afficher le niveau du bandit et les modificateurs détaillés, réinitialiser.
 
 ### 15.8 Tests
 
@@ -1482,3 +1557,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.30** : grande passe sur les animations. Billy et les bandits vivent, quatre chutes et trois arrivées (14.4) ; passants, chien, poules, drapeaux, fumée et musique dans la rue (14.3). |
 | 2026-12-24 | **v1.31** : infos accessibles au doigt sur téléphone, pour les bâtiments, l'équipement, le Prestige et les succès (14). |
 | 2026-12-24 | **v1.32** : deux skins, la Girafe et Poussière, avec leurs regards de duel (9.9). |
+| 2026-12-28 | **v1.33** : jeu allégé (15.4), duels au doigt réparés (9.4), version téléphone refaite (14.3), 8 accessoires de plus (5.9), gares 4 à 6 : la Ligne est finie (9.11, 10.8), avec la Fabrique de dynamite, les Routes et le skin Cavalier de braise. Équipement mythique et la Forge, à financer au fil des villes (5.10) ; prix des gares 4 à 6 remontés en conséquence. |

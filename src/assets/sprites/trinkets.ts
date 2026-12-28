@@ -125,4 +125,61 @@ export const TRINKET_ART: Record<string, () => Canvas> = {
     s.limb([[13, 8], [15, 5], [19, 5]], 0.6, 'rope', { shade: 0 })
     return s.stamp(18, 1, ['..o..o', 'o.yy..', '.ywwyo', '.ywwy.', 'o.yy..', '..o..o'], { o: '#f0a04a', y: '#ffd34a', w: '#fff6c4' })
   },
+  'trinket.spurs': () => {
+    const s = icon()
+    // Étrier de métal, tige, et la molette à dents
+    s.shape((x, y) => { const d = Math.hypot(x - 9, (y - 10) * 0.9); return d <= 8 && d >= 5.6 && x <= 13 }, 'steel', { shade: 1 }).limb([[14, 14], [18, 17]], 1.4, 'steel', { shade: 1 })
+    s.shape((x, y) => { const [dx, dy] = [x - 20.5, y - 19.5], r = Math.hypot(dx, dy); return r <= 3.6 + 3.2 * Math.max(0, Math.cos(Math.atan2(dy, dx) * 8)) }, 'gold', { shade: 2 }).rect(20, 19, 2, 2, INK)
+    s.limb([[4, 16], [3, 23]], 1, 'leather', { shade: 0 }).rect(2, 21, 3, 2, tone('gold'))
+    return s.stamp(17, 3, ['w...w', '.w.w.', '.....', 'w...w'], { w: tone('steel', 0) })
+  },
+  'trinket.cowbell': () => {
+    const s = icon().shape((x, y) => { const d = Math.hypot(x - 13, y - 6); return y <= 6 && d <= 5 && d >= 2.6 }, 'leather', { shade: 0 })
+    s.spans([[6, 9, 17], [8, 8, 18], [20, 4, 22], [22, 4, 22]], 'bronze', { shade: 4 }).spans([[22, 10, 16], [25, 11, 15]], 'gold', { shade: 1 })
+    for (const [x, y] of [[9, 9], [8, 13], [7, 17]] as const) s.rect(x, y, 1, 3, '#f4d8a0')
+    // Des taches de vache, elle y tenait
+    s.stamp(11, 11, ['.ww.', 'wwww', 'www.'], { w: tone('white', 1) }).stamp(15, 16, ['ww.', 'www'], { w: tone('white', 1) })
+    return s.px(1, 14, INK).px(0, 18, INK).px(1, 21, INK).px(25, 14, INK).px(26, 18, INK).px(25, 21, INK)
+  },
+  'trinket.quill': () => {
+    const s = icon()
+    s.spans([[18, 3, 13], [20, 2, 14], [26, 2, 14]], 'navy', { shade: 3 }).rect(5, 21, 7, 3, tone('paper', 0)).rect(6, 22, 4, 1, INK)
+    s.spans([[15, 5, 11], [17, 5, 11]], 'black', { shade: 1 })
+    s.shape((x, y) => { const t = (24 - x + (y - 2)) / 2, off = Math.abs(x - 24 + (y - 2)) ; return y >= 1 && y <= 13 && t >= 0 && off <= Math.min(4.5, 1 + t * 0.8) && !((x + y * 3) % 13 === 0 && off > 2) }, 'white', { shade: 2 })
+    s.limb([[24, 2], [8, 17]], 0.4, 'tan', { shade: 0 })
+    return s.px(18, 25, INK).px(20, 26, INK).px(21, 24, INK)
+  },
+  'trinket.sundial': () => {
+    const s = icon().shape((x, y) => ((x - 13) / 12) ** 2 + ((y - 18) / 7.5) ** 2 <= 1, 'bronze', { shade: 3 }).shape((x, y) => ((x - 13) / 9) ** 2 + ((y - 17) / 5) ** 2 <= 1, 'cream', { shade: 1 })
+    for (const [x, y] of [[5, 17], [7, 14], [13, 12], [19, 14], [21, 17]] as const) s.rect(x, y, 1, 2, INK)
+    s.shape((x, y) => x >= 12 && x <= 20 && y >= 6 + (x - 12) * 1.25 && y <= 18, 'gold', { shade: 1 })
+    for (let i = 0; i < 6; i++) s.px(11 - i, 18 + (i >> 1), tone('leather', 2)).px(10 - i, 18 + (i >> 1), tone('leather', 1))
+    return s.disc(4, 4, 2.4, 2.4, 'amber', { shade: 0 }).px(4, 0, tone('amber')).px(8, 4, tone('amber')).px(7, 7, tone('amber')).px(0, 4, tone('amber'))
+  },
+  'trinket.compass': () => {
+    const s = icon().disc(13.5, 14.5, 12, 12, 'gold', { shade: 3 }).disc(13.5, 14.5, 9, 9, 'navy', { shade: 2 }).spans([[0, 11, 16], [2, 11, 16]], 'gold', { shade: 1 })
+    for (const [x, y] of [[13, 7], [13, 21], [6, 14], [20, 14]] as const) s.rect(x, y, 2, 2, tone('cream', 0))
+    s.shape((x, y) => { const [u, v] = [(x - 13.5 + y - 14.5) / 2, (x - 13.5 - y + 14.5) / 2]; return v >= 0 && v <= 5 && Math.abs(u) <= (5.4 - v) * 0.42 }, 'red', { shade: 0 })
+    s.shape((x, y) => { const [u, v] = [(x - 13.5 + y - 14.5) / 2, (x - 13.5 - y + 14.5) / 2]; return v < 0 && v >= -5 && Math.abs(u) <= (5.4 + v) * 0.42 }, 'white', { shade: 0 })
+    return s.rect(13, 14, 2, 2, tone('gold', 0))
+  },
+  'trinket.mirror': () => {
+    const s = icon().limb([[17, 17], [24, 25]], 2.4, 'wood', { shade: 1 }).disc(11.5, 11, 10.6, 10.6, 'gold', { shade: 2 }).disc(11.5, 11, 7.6, 7.6, 'glass', { shade: 2 })
+    for (let i = 0; i < 6; i++) s.px(7 + i, 13 - i, '#ffffff').px(8 + i, 13 - i, '#ffffff').px(11 + i, 15 - i, '#e6fff2')
+    return s.stamp(17, 0, ['...w...', '...w...', '..www..', 'wwwwwww', '..www..', '...w...', '...w...'], { w: '#fffbe0' })
+  },
+  'trinket.silverBullet': () => {
+    const s = icon()
+    s.shape((x, y) => { const [u, v] = [(x - y) / 1.414, (x + y - 27) / 1.414]; return Math.abs(v) <= (u > 6 ? Math.sqrt(Math.max(0, 1 - ((u - 6) / 9) ** 2)) * 4.8 : 4.8) && u >= -12 }, 'steel', { shade: 2 })
+    s.shape((x, y) => { const [u, v] = [(x - y) / 1.414, (x + y - 27) / 1.414]; return u >= -14 && u <= -2 && Math.abs(v) <= (u < -11.5 ? 6 : 5.2) }, 'gold', { shade: 2 })
+    for (let i = 0; i < 6; i++) s.px(15 + i, 9 - i, '#ffffff')
+    // La lune, au cas où
+    return s.disc(5, 5, 3.6, 3.6, 'paper', { shade: 1 }).disc(6.6, 4, 1, 1, 'tan', { shade: 0, ink: false })
+  },
+  'trinket.whistle': () => {
+    const s = icon().shape((x, y) => (Math.hypot(x - 9, y - 16) <= 8) || (x >= 9 && x <= 25 && y >= 8 && y <= 14), 'red', { shade: 2 })
+    s.disc(9, 16, 3.6, 3.6, 'dark', { shade: 1 }).disc(10, 17, 1.4, 1.4, 'cream', { shade: 0, ink: false }).rect(15, 8, 4, 3, INK).rect(22, 9, 3, 5, tone('gold')).rect(22, 9, 1, 5, tone('gold', 0))
+    s.limb([[2, 20], [1, 25], [6, 27]], 0.6, 'rope', { shade: 0 })
+    return s.stamp(13, 1, ['w..w..w', '.w.w.w.', '..w.w..'], { w: '#fffbe0' })
+  },
 }

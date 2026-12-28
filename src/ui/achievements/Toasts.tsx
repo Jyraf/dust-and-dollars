@@ -19,8 +19,10 @@ const TOAST_MS = 4000
 /** Notifications en bas de l'écran. Un clic ouvre l'onglet concerné (Succès ou Alliés). */
 export function Toasts() {
   const toasts = useUi((s) => s.toasts)
+  // Pendant un duel ou une attaque, le haut de l'écran est pris : sur téléphone, les notifications passent en bas.
+  const busy = useGame((s) => s.eventsPaused)
   return (
-    <div className="pointer-events-none fixed bottom-8 right-[30%] z-40 flex flex-col items-end gap-1.5 max-sm:inset-x-0 max-sm:items-center" aria-live="polite">
+    <div className={`pointer-events-none fixed bottom-8 right-[30%] z-40 flex flex-col items-end gap-1.5 max-sm:inset-x-2 max-sm:items-center ${busy ? 'max-sm:bottom-6' : 'max-sm:bottom-auto max-sm:top-24'}`} aria-live="polite">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />
       ))}
@@ -84,9 +86,9 @@ function ToastItem({ toast }: { toast: Toast }) {
           if (ui.panel !== 'chests') ui.togglePanel('chests')
         } else if (poster) {
           if (ui.panel !== 'wall') ui.togglePanel('wall')
-        } else if (specialty) ui.setTab('buildings')
-        else if (companion) ui.setTab('companions')
-        else if (kidnapping) ui.setTab('allies')
+        } else if (specialty) ui.openTab('buildings')
+        else if (companion) ui.openTab('companions')
+        else if (kidnapping) ui.openTab('allies')
         else if (ui.panel !== 'achievements') ui.togglePanel('achievements')
       }}
       className={`fx-pop-in pointer-events-auto flex items-center gap-2 rounded border-2 px-3 py-1.5 text-paper shadow-[3px_3px_0_rgba(59,36,22,0.6)] hover:brightness-110 ${

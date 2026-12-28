@@ -4,7 +4,7 @@ import { Decimal } from '../numbers/decimal'
 import type { GameState, StationState } from '../state/types'
 import { hireSecond } from './companions'
 import { countDuel, type DuelOutcome } from './duels'
-import { addChests } from './trinkets'
+import { addChests, cleanSlots, slotCount } from './trinkets'
 
 /** La Ligne du Pacifique (GDD §10.8) : versements, duel de la légende, ouverture de la gare. */
 export type Currency = 'dollars' | 'ingots'
@@ -18,10 +18,10 @@ const pocket = (state: GameState, currency: Currency): Decimal => (currency === 
 export const missing = (state: GameState, id: string, currency: Currency): Decimal =>
   Decimal.max(0, STATIONS_BY_ID[id].cost[currency].sub(state.permanent.line[id]?.[currency] ?? 0))
 
-/** Ce qu'un versement prendrait vraiment : une part de la bourse, sans dépasser ce qui manque. */
+/** Ce qu'un versement prendrait : une part de ce que le joueur peut verser. Une part de la bourse remplirait tout dès qu'il est riche. */
 export function depositAmount(state: GameState, id: string, currency: Currency, share: number): Decimal {
-  const wanted = pocket(state, currency).mul(share)
-  return Decimal.max(0, Decimal.min(currency === 'ingots' ? wanted.floor() : wanted, missing(state, id, currency)))
+  const amount = Decimal.max(0, Decimal.min(pocket(state, currency), missing(state, id, currency)).mul(share))
+  return currency === 'ingots' ? amount.floor() : amount
 }
 
 export const withStation = (state: GameState, id: string, patch: Partial<StationState>): GameState => ({
@@ -46,11 +46,18 @@ export function deposit(state: GameState, id: string, currency: Currency, share:
 export const canFaceLegend = (state: GameState, id: string): boolean =>
   isLineOpen(state) && currentStation(state)?.id === id && missing(state, id, 'dollars').lte(0) && missing(state, id, 'ingots').lte(0)
 
+/** Vitesse d'un tireur : la sienne, ou le record du joueur (ton double). */
+function pace(state: GameState, id: string, hits: number): number {
+  const { reactionMs, record } = shooterOf(id, hits), best = state.permanent.stats.bestReactionMs
+  if (!record || best <= 0) return reactionMs
+  return Math.max(LEGEND.record.minMs, Math.min(LEGEND.record.maxMs, best + LEGEND.record.marginMs))
+}
+
 /** Temps de réaction de la légende après `hits` touches. */
 export function legendReactionMs(state: GameState, id: string, hits = 0): number {
   const defeats = state.permanent.line[id]?.defeats ?? 0
   const heat = LEGENDS[id].shooters.length > 1 ? 0 : LEGEND.reactionPerHit * hits
-  return Math.min(LEGEND.reactionMax, shooterOf(id, hits).reactionMs + LEGEND.reactionPerDefeat * defeats) + rescueReactionBonus(state) - heat
+  return Math.min(LEGEND.reactionMax, pace(state, id, hits) + LEGEND.reactionPerDefeat * defeats) + rescueReactionBonus(state) - heat
 }
 
 /** Victoire : la gare ouvre, pour toujours. Défaite : rien n'est perdu, et la légende fatigue un peu. */
@@ -58,6 +65,9 @@ export function resolveLegend(state: GameState, id: string, outcome: DuelOutcome
   if (!canFaceLegend(state, id)) return state
   const counted = countDuel(state, outcome)
   if (outcome.type !== 'win') return withStation(counted, id, { defeats: counted.permanent.line[id].defeats + 1 })
-  const { permanent } = withStation(counted, id, { builtAt: now })
-  return hireSecond(addChests({ ...counted, permanent: { ...permanent, settings: { ...permanent.settings, scenery: id } } }, LINE.chests))
+  const opened = withStation(counted, id, { builtAt: now })
+  const { permanent } = opened
+  const { trinkets } = permanent
+  const slots = cleanSlots(trinkets.slots, trinkets.levels, slotCount(opened))
+  return hireSecond(addChests({ ...counted, permanent: { ...permanent, trinkets: { ...trinkets, slots }, settings: { ...permanent.settings, scenery: id } } }, LINE.chests))
 }

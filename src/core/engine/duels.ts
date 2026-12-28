@@ -6,7 +6,7 @@ import { counterBase, rescueReady, rescueRetryMs, withAlly } from './allies'
 import { creditEventGain, eventGain } from './events'
 import { addChests } from './trinkets'
 
-/** Duels contre un chef de gang (GDD §9.4) et duels de sauvetage (§9.5). Le chronomètre est côté interface. */
+/** Duels contre un chef de gang (GDD §9.4) et duels de sauvetage (§9.5). Le chronomètre est côté interface. `reactionMs` à 0 : une victoire sans réflexe à mesurer (la mèche de la Dynamiteuse). */
 export type DuelOutcome = { type: 'win'; reactionMs: number } | { type: 'lose' } | { type: 'falseStart' }
 
 /** Temps que met un chef de gang à tirer : il s'adapte à ta réputation. */
@@ -47,7 +47,7 @@ export function countDuel(state: GameState, outcome: DuelOutcome): GameState {
   const stats = { ...state.permanent.stats }
   if (outcome.type === 'win') {
     stats.duelsWon++
-    stats.bestReactionMs = stats.bestReactionMs > 0 ? Math.min(stats.bestReactionMs, outcome.reactionMs) : outcome.reactionMs
+    if (outcome.reactionMs > 0) stats.bestReactionMs = stats.bestReactionMs > 0 ? Math.min(stats.bestReactionMs, outcome.reactionMs) : outcome.reactionMs
   } else {
     stats.duelsLost++
     if (outcome.type === 'falseStart') stats.duelsFalseStarts++

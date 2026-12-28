@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Canvas } from '../../assets/sprites/canvas'
-import { PixelCanvas, PixelSprite } from '../../assets/sprites/PixelSprite'
+import { LIVE_ZOOM, original, PixelCanvas } from '../../assets/sprites/PixelSprite'
+import { onBeat } from '../../store/beat'
 import { useStill } from '../useReducedMotion'
 
 /**
@@ -18,17 +19,21 @@ export function useReady(count: number, key: string, wait = 200): number {
   return ready
 }
 
-/** Poses empilées, une seule visible : aucun clignotement quand on passe de l'une à l'autre. La première donne la taille. */
+/** Une pose à la place de `base`, qui donne la taille. Une seule image, redessinée sur place : ni clignotement, ni images empilées. */
+export function Pose({ base, canvas }: { base: Canvas; canvas: Canvas }) {
+  return (
+    <div className="relative" style={{ aspectRatio: `${base.width} / ${base.height}` }}>
+      <div className="absolute bottom-0 left-0" style={{ width: `${(100 * canvas.width) / base.width}%` }}><PixelCanvas canvas={canvas} className="w-full" /></div>
+    </div>
+  )
+}
+/** La même chose, avec les poses préparées d'avance. */
 export function Poses({ frames, shown }: { frames: readonly Canvas[]; shown: number }) {
   const [base] = frames as [Canvas]
-  const visible = shown < frames.length ? shown : 0
-  return frames.map((canvas, i) => (
-    <div key={i} className={`${i ? 'absolute bottom-0 left-0' : 'relative'} ${i === visible ? '' : 'invisible'}`} style={i ? { width: `${(100 * canvas.width) / base.width}%` } : undefined}>
-      <PixelCanvas canvas={canvas} className="w-full" />
-    </div>
-  ))
+  return <Pose base={base} canvas={frames[shown] ?? base} />
 }
 
+const QUICK_MS = 180
 export type Beat = readonly [pose: number, ms: number]
 /** Enchaîne des poses en boucle ; `next` donne la suite à chaque fin. Repart de zéro quand `key` change ; `first` passe d'abord. */
 export function useBeats(next: () => readonly Beat[], key: string, on: boolean, first: readonly Beat[] = []): number {
@@ -37,26 +42,52 @@ export function useBeats(next: () => readonly Beat[], key: string, on: boolean, 
   latest.current = next
   useEffect(() => {
     if (still) return setPose(0)
-    let timer = 0
+    let timer = 0, cancel = () => {}
     const play = (beats: readonly Beat[], i = 0): void => {
       const beat = beats[i]
       if (!beat) return on ? play(latest.current()) : setPose(0)
       setPose(beat[0])
-      timer = window.setTimeout(() => play(beats, i + 1), beat[1])
+      const then = () => play(beats, i + 1)
+      // Les gestes vifs ont leur minuterie ; les autres attendent le battement, tous ensemble.
+      if (beat[1] < QUICK_MS) timer = window.setTimeout(then, beat[1])
+      else {
+        const until = performance.now() + beat[1] - 50
+        const stop = onBeat((now) => {
+          if (now < until) return
+          stop()
+          then()
+        })
+        cancel = stop
+      }
     }
     play(first)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(timer)
+      cancel()
+    }
   }, [key, on, still])
   return pose
 }
 
-/** Planche d'images côte à côte jouée en boucle par le navigateur, sans repasser par React. */
-export function Strip({ canvas, frames, ms, className = '', style }: { canvas: Canvas; frames: number; ms: number; className?: string; style?: CSSProperties }) {
-  return (
-    <div className={`overflow-hidden ${className}`} style={{ aspectRatio: `${canvas.width / frames} / ${canvas.height}`, ...style }}>
-      <div className="fx-strip" style={{ width: `${frames * 100}%`, animationDuration: `${ms}ms`, animationTimingFunction: `steps(${frames})` }}>
-        <PixelSprite canvas={canvas} className="w-full" />
-      </div>
-    </div>
-  )
+/** Planche d'images côte à côte jouée en boucle au battement de la rue, sans repasser par React. */
+export function Strip({ canvas, frames, ms, still = false, className = 'w-full', style }: { canvas: Canvas; frames: number; ms: number; /** Arrêtée sur sa première image. */ still?: boolean; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const frozen = useStill(), width = canvas.width / frames, { height } = canvas
+  useLayoutEffect(() => {
+    // Dessin fait par le processeur : de si petites images ne valent pas une couche chacune sur la carte graphique.
+    const ctx = ref.current?.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return
+    let shown = -1
+    const draw = (now: number) => {
+      const frame = still || frozen ? 0 : Math.floor((now * frames) / ms) % frames
+      if (frame === shown) return
+      shown = frame
+      ctx.imageSmoothingEnabled = false
+      ctx.clearRect(0, 0, width * LIVE_ZOOM, height * LIVE_ZOOM)
+      ctx.drawImage(original(canvas), frame * width, 0, width, height, 0, 0, width * LIVE_ZOOM, height * LIVE_ZOOM)
+    }
+    draw(performance.now())
+    return still || frozen ? undefined : onBeat(draw)
+  }, [canvas, frames, ms, width, height, still, frozen])
+  return <canvas ref={ref} width={width * LIVE_ZOOM} height={height * LIVE_ZOOM} aria-hidden className={`pixel-canvas block h-auto ${className}`} style={style} />
 }

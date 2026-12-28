@@ -39,10 +39,11 @@ import { buySkin, resolveRaid, type RaidReward, type RaidStageDue } from '../cor
 import { deposit, isLineOpen, resolveLegend, withStation, type Currency } from '../core/engine/line'
 import { LINE, STATIONS } from '../content/line'
 import { buyNode, foundTown } from '../core/engine/prestige'
-import { addChests, openChest, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
+import { addChests, cleanSlots, openChest, slotCount, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
-import { eventDurationMultiplier, eventFrequencyMultiplier, hasTalent, specialtyLevel } from '../core/formulas/modifiers'
+import { debugForge, forgeMythic, payForge } from '../core/engine/forge'
+import { eventDurationMultiplier, eventFrequencyMultiplier, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -65,7 +66,11 @@ export interface ShotFeedback {
   /** Il a laissé une malle. */
   chest: boolean
   /** Explosion du Bâton de dynamite. */
+  /** La Balle en argent a fait mouche. */
+  silver: boolean
   blast: Decimal | null
+  /** Bandits abattus d'un coup par la rafale mythique ; 1 = tir ordinaire. */
+  volley: number
 }
 
 /** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
@@ -132,6 +137,9 @@ interface GameStore {
   shoot: () => ShotFeedback
   buy: (buildingId: string) => void
   buyEquipment: (slotId: string) => void
+  payForge: (share: number) => void
+  forgeMythic: (id: string) => void
+  debugForge: (action: 'pay' | 'all' | 'reset') => void
   foundTown: () => void
   buyNode: (nodeId: string) => void
   clickBilly: () => void
@@ -234,6 +242,16 @@ function commit(game: GameState): GameState {
 }
 
 
+/** Succès, enlèvements, contrats… : pendant que le temps passe tout seul, deux fois par seconde suffisent. */
+const CHECK_EVERY_MS = 500
+let uncheckedMs = 0
+function commitTime(game: GameState, dtMs: number): GameState {
+  uncheckedMs += dtMs
+  if (uncheckedMs < CHECK_EVERY_MS) return game
+  uncheckedMs = 0
+  return commit(game)
+}
+
 /** Propre à chaque chargement de page. */
 const instanceId = `${Date.now()}-${Math.random()}`
 
@@ -264,7 +282,7 @@ export const useGame = create<GameStore>((set, get) => ({
       // Pendant un duel, événements, compagnon et série attendent.
       if (s.eventsPaused) {
         const { streak, stats } = s.game.run
-        return { game: commit({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }) }
+        return { game: commitTime({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }, dtMs) }
       }
       const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible }
       const events = advanceEvents(s.events, clock, rng)
@@ -280,7 +298,7 @@ export const useGame = create<GameStore>((set, get) => ({
         companionFind = news('tumbleweed', caught.gain)
       }
       if (step.report.levelUp) companionFind = news('level', null)
-      return { game: commit(game), events, companionShot, companionFind }
+      return { game: commitTime(game, dtMs), events, companionShot, companionFind }
     }),
 
   // Il ne manque plus qu'un bandit pour le niveau suivant.
@@ -320,7 +338,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const { active } = get().events
     if (!active) return null
     const result = catchEvent(get().game, active.id)
-    set((s) => ({ game: commit(result.state), events: clearEvent(s.events, rng) }))
+    set((s) => ({ game: commit(result.state), events: clearEvent(s.events, rng, mythicValue(s.game, 'eventAgain')) }))
     return { id: active.id, gain: result.gain }
   },
 
@@ -385,7 +403,9 @@ export const useGame = create<GameStore>((set, get) => ({
       if (action === 'reset') {
         for (const { id } of STATIONS) game = withStation(game, id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 })
         const { companion, settings } = game.permanent
-        game = { ...game, permanent: { ...game.permanent, settings: { ...settings, scenery: '' }, companion: { ...companion, second: { ...companion.second, id: '' } } }, run: { ...game.run, buildings: { ...game.run.buildings, telegraph: 0 } } }
+        game = { ...game, permanent: { ...game.permanent, settings: { ...settings, scenery: '' }, companion: { ...companion, second: { ...companion.second, id: '' } } }, run: { ...game.run, buildings: { ...game.run.buildings, telegraph: 0, dynamite: 0, roads: 0 } } }
+        const { trinkets } = game.permanent
+        game = { ...game, permanent: { ...game.permanent, trinkets: { ...trinkets, slots: cleanSlots(trinkets.slots, trinkets.levels, slotCount(game)) } } }
       } else if (current) {
         game = withStation(game, current.id, { ...current.cost })
         if (action === 'open') game = resolveLegend(game, current.id, { type: 'win', reactionMs: 400 }, Date.now())
@@ -423,7 +443,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const result = clickBandit(get().game, rng, countsForProduction(performance.now()))
     set({ game: commit(result.state) })
     if (result.chest) useUi.getState().pushChest()
-    return { crit: result.crit, bounty: result.bounty, golden: result.golden, chest: result.chest, blast: result.blast }
+    return { crit: result.crit, bounty: result.bounty, golden: result.golden, chest: result.chest, blast: result.blast, silver: result.silver, volley: result.volley }
   },
 
   buy: (buildingId) =>
@@ -434,6 +454,15 @@ export const useGame = create<GameStore>((set, get) => ({
       return { game }
     }),
 
+  payForge: (share) => {
+    set((s) => ({ game: commit(payForge(s.game, share)) }))
+    get().save()
+  },
+  forgeMythic: (id) => {
+    set((s) => ({ game: commit(forgeMythic(s.game, id)) }))
+    get().save()
+  },
+  debugForge: (action) => set((s) => ({ game: commit(debugForge(s.game, action)) })),
   buyEquipment: (slotId) => set((s) => ({ game: commit(buyEquipment(s.game, slotId)) })),
 
   foundTown: () => {
@@ -556,10 +585,10 @@ export const useGame = create<GameStore>((set, get) => ({
     if (store && !get().checkOwnership()) return
     if (store) clearSave(store)
     // Les préférences d'affichage ne font pas partie de la progression.
-    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName } = get().game.permanent.settings
+    const { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName, quality } = get().game.permanent.settings
     // Le joueur garde sa place dans son groupe : son score repart de zéro.
     const { league } = get().game.permanent
-    const fresh = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName })
+    const fresh = updateSettings(createInitialState(Date.now(), rng), { numberStyle, reduceMotion, floatingProduction, muted, volume, dayNight, theme, style, outlawName, quality })
     const game = { ...fresh, permanent: { ...fresh.permanent, league } }
     set({ game, speed: 1, events: createEvents(rng), offlineReport: null })
   },

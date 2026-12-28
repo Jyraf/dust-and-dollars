@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { WALL } from '../../content/bosses'
 import { wallSeries } from '../../core/engine/wall'
-import { formatNumber } from '../../core/numbers/format'
+import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
-import { useGame } from '../../store/gameStore'
+import { useCalmGame } from '../../store/calm'
 import { WantedCard } from './WantedCard'
 
 /** Mur des primes (GDD §9.6) : une affiche par chef battu, rangées par série. */
 export function WallPanel() {
-  const series = wallSeries(useGame((s) => s.game))
+  const series = wallSeries(useCalmGame())
   const posters = series.flatMap((s) => s.posters)
   const found = posters.filter((p) => p.beaten > 0).length
   const complete = series.filter((s) => s.complete).length
@@ -24,7 +24,7 @@ export function WallPanel() {
       <div className="text-center">
         <p className="font-western text-lg font-bold">{t('wall.progress', { count: found, total: posters.length })}</p>
         <p>{t('wall.bonus', { value: Math.round(complete * WALL.seriesBounty * 100) })}</p>
-        <p className={full ? 'font-bold text-good' : 'text-ink/70'}>{t(full ? 'wall.full' : 'wall.fullGoal', { value: WALL.fullProduction.toLocaleString('fr-FR') })}</p>
+        <p className={full ? 'font-bold text-good' : 'text-ink/70'}>{t(full ? 'wall.full' : 'wall.fullGoal', { value: formatDecimal(WALL.fullProduction) })}</p>
         <p className="mt-1 text-xs italic text-ink/70">{t('wall.help')}</p>
       </div>
       {series.map((s) => (

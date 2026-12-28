@@ -2,7 +2,7 @@ import { BALANCE } from '../../content/balance'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type PrestigeNodeDef } from '../../content/prestigeNodes'
 import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
-import { nodeLevel } from './modifiers'
+import { ingotGainBonus, nodeLevel } from './modifiers'
 
 /** Lingots et arbre de prestige (GDD §10.1 et §10.5). */
 
@@ -22,6 +22,9 @@ export function dollarsForIngots(ingots: Decimal): Decimal {
 export function ingotGain(state: GameState): Decimal {
   return Decimal.max(0, totalIngots(state.permanent.stats.totalEarned).sub(state.layer1.ingotsEarned))
 }
+
+/** Lingots offerts en plus par les Routes. Ils ne comptent pas dans `ingotsEarned`, sinon ils manqueraient à la ville suivante. */
+export const ingotBonus = (state: GameState): Decimal => ingotGain(state).mul(ingotGainBonus(state)).floor()
 
 /** Coût du niveau `level` (1 = premier). */
 export function nodeCost(def: PrestigeNodeDef, level: number): Decimal {

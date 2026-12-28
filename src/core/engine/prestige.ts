@@ -1,7 +1,9 @@
 import { PRESTIGE_NODES_BY_ID } from '../../content/prestigeNodes'
+import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { banditLevel, spawnBandit } from '../formulas/combat'
-import { ingotGain, quoteNode } from '../formulas/prestige'
+import { mythicLevel } from '../formulas/modifiers'
+import { ingotBonus, ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
 import { addChests } from './trinkets'
 import { createRunState } from '../state/initialState'
@@ -49,7 +51,11 @@ function withFreshBandit(state: GameState, rng: Rng): GameState {
 export function foundTown(state: GameState, now: number, rng: Rng): GameState {
   const gain = ingotGain(state)
   if (gain.lt(1)) return state
+  const received = gain.add(ingotBonus(state))
   const { layer1, run } = state
+  const fresh = createRunState(now, rng)
+  // Une pièce mythique ne se rachète pas : Billy la porte dès son arrivée.
+  for (const id of Object.keys(fresh.equipment)) if (mythicLevel(state, id) > 0) fresh.equipment[id] = EQUIPMENT_MAX_LEVEL
   const history = [
     ...layer1.history,
     {
@@ -58,16 +64,16 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
       startedAt: run.startedAt,
       playTimeMs: run.stats.playTimeMs,
       earned: run.stats.earned,
-      ingots: gain,
+      ingots: received,
     },
   ]
   return withFreshBandit(
     addChests({
       ...state,
-      run: createRunState(now, rng),
+      run: fresh,
       layer1: {
         ...layer1,
-        ingots: layer1.ingots.add(gain),
+        ingots: layer1.ingots.add(received),
         ingotsEarned: layer1.ingotsEarned.add(gain),
         townsFounded: layer1.townsFounded + 1,
         townName: generateTownName(rng, history.map((town) => town.name)),

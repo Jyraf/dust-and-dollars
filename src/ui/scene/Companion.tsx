@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { getSprite, isMissing, Sprite } from '../../assets/sprites'
 import { H } from '../../assets/street/scene'
 import { COMPANIONS_BY_ID, type CompanionDef, type CompanionMove } from '../../content/companions'
@@ -8,7 +8,7 @@ import { t } from '../../i18n'
 import { isNight, useGame } from '../../store/gameStore'
 import { reducedMotion } from '../effects/motion'
 import { ATTACK_MS, attackMs, IMPACT, shouldAttack } from './attack'
-import { at, u } from './stage'
+import { at, stageBox, u } from './stage'
 
 /** Place des compagnons, à gauche de Billy : milieu et pieds, en pixels de la scène. La girafe se tient derrière le cheval. */
 const HOME = { x: 158, y: H - 10 }
@@ -62,14 +62,14 @@ type Pose = '' | '.attack' | '.after'
 const OTHERS = ['.attack', '.after', '.night', '.shot'] as const
 
 /** Les compagnons au travail (GDD §6.7). Chacun s'élance un peu avant son tir, pour toucher quand le bandit tombe. */
-export function Companion({ layer }: { /** `back` : derrière le cheval (la girafe) ; `front` : devant. */ layer: 'back' | 'front' }) {
+export const Companion = memo(function Companion({ layer }: { /** `back` : derrière le cheval (la girafe) ; `front` : devant. */ layer: 'back' | 'front' }) {
   // Une chaîne, pour ne redessiner que quand l'équipe change
   const team = useGame((s) => workingCompanions(s.game).map((def) => def.id).join())
   const ids = team ? team.split(',') : []
   const beside = ids.filter((id) => id !== 'giraffe')
   // Le second d'abord : il est plus loin, l'autre passe devant.
   return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Working key={id} def={COMPANIONS_BY_ID[id]} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : HOME} />).reverse()
-}
+})
 
 function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: { x: number; y: number } }) {
   const night = useGame((s) => isNight(s.game))
@@ -111,7 +111,7 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
     if (after) timers.current.push(window.setTimeout(() => setPose(''), total + AFTER_MS))
     const el = body.current
     if (!el || reducedMotion()) return
-    const px = el.offsetWidth / rest.width
+    const { px } = stageBox
     // La tête de la girafe porte loin devant ses pattes.
     const dx = giant ? 26 : TARGET.x - home.x - (def.move === 'charge' ? 20 : 8)
     const dy = def.move === 'charge' ? -30 : TARGET.y + rest.height / 2 - home.y

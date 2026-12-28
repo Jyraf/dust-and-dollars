@@ -10,8 +10,9 @@ let ctx: AudioContext | null = null
 let out: AudioNode | null = null
 let master: GainNode | null = null
 let hiss: AudioBuffer | null = null
-/** Tirs prêts à jouer, de hauteurs différentes, et chant du coq. */
-let shots: AudioBuffer[] = []
+/** Tir et chant du coq, prêts à jouer. Le coq se contente d'une onde deux fois moins fine. */
+const CROW_RATE = 22_050
+let shot: AudioBuffer | null = null
 let crow: AudioBuffer | null = null
 
 /** À appeler au premier clic ou à la première touche. */
@@ -26,14 +27,15 @@ export function unlockAudio(): void {
     const data = hiss.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
     const { sampleRate } = ctx, context = ctx
-    shots = [0.88, 0.95, 1, 1.06, 1.14].map((pitch) => toBuffer(context, gunshotWave(sampleRate, pitch)))
-    crow = toBuffer(context, roosterWave(sampleRate))
+    // Un seul tir calculé, joué plus ou moins vite : en calculer cinq figeait le jeu au premier appui sur un téléphone.
+    shot = toBuffer(context, gunshotWave(sampleRate, 1), sampleRate)
+    window.setTimeout(() => { crow = toBuffer(context, roosterWave(CROW_RATE), CROW_RATE) }, 9_000)
   }
   if (ctx.state === 'suspended') void ctx.resume()
 }
 
-function toBuffer(context: AudioContext, wave: Float32Array): AudioBuffer {
-  const buffer = context.createBuffer(1, wave.length, context.sampleRate)
+function toBuffer(context: AudioContext, wave: Float32Array, rate: number): AudioBuffer {
+  const buffer = context.createBuffer(1, wave.length, rate)
   buffer.getChannelData(0).set(wave)
   return buffer
 }
@@ -107,7 +109,7 @@ let lastShot: GainNode | null = null
 function gunshot(gain: number) {
   // En tir rapide, chaque coup étouffe l'écho du précédent : sinon les échos s'empilent en bouillie.
   if (ctx) lastShot?.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
-  lastShot = sample(shots[Math.floor(Math.random() * shots.length)] ?? null, gain, vary(0.06))
+  lastShot = sample(shot, gain, vary(0.28))
 }
 const bell = (f: number, gain: number, dur: number) => [1, 2.02, 2.76, 4.1].forEach((r, i) => note(f * r, { dur: dur / (1 + i * 0.6), gain: gain / (1 + i * 1.4), type: 'sine' }))
 

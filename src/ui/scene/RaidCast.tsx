@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { getBandit, getBilly, getSprite, Sprite } from '../../assets/sprites'
 import { Canvas } from '../../assets/sprites/canvas'
 import { RAID_ART_SIZE, RAID_MUZZLES, RAID_SMOKE, RAID_SPOTS, WAGON_DROP, type RaidSpot } from '../../assets/sprites/raid'
@@ -135,7 +135,7 @@ function Gang({ hurt, chief, beaten }: { hurt: number; chief: Canvas; beaten: bo
 }
 
 /** Les amis qui se battent en ce moment, alignés dans la rue. */
-export function RaidMates() {
+export const RaidMates = memo(function RaidMates() {
   const { raid, fighting } = useRaid()
   // Ceux dont les dégâts viennent de monter tirent à l'écran.
   const known = useRef<Record<string, number>>({})
@@ -154,7 +154,7 @@ export function RaidMates() {
       ))}
     </>
   )
-}
+})
 
 function Mate({ mate, spot, shooting }: { mate: RaidFighter; spot: number; shooting: boolean }) {
   const { skin, levels } = lookOf(mate)

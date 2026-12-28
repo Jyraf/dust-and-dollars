@@ -3,6 +3,7 @@ import type { GameState } from '../core/state/types'
 import { BANDIT_TYPES } from './bandits'
 import { BUILDINGS } from './buildings'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL } from './equipment'
+import { MYTHICS } from './mythic'
 
 /**
  * Succès (GDD §8). Chaque succès obtenu donne +1 % de production.
@@ -121,6 +122,20 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     name: { key: 'achievements.names.equipment.1' },
     description: { key: 'achievements.desc.equipmentAll' },
     condition: (s) => EQUIPMENT.every((e) => (s.run.equipment[e.id] ?? 0) >= EQUIPMENT_MAX_LEVEL),
+  },
+  {
+    id: 'mythic-one',
+    category: 'equipment',
+    name: { key: 'achievements.names.equipment.2' },
+    description: { key: 'achievements.desc.mythicOne' },
+    condition: (s) => MYTHICS.some((m) => (s.permanent.mythics[m.id] ?? 0) > 0),
+  },
+  {
+    id: 'mythic-all',
+    category: 'equipment',
+    name: { key: 'achievements.names.equipment.3' },
+    description: { key: 'achievements.desc.mythicAll' },
+    condition: (s) => MYTHICS.every((m) => (s.permanent.mythics[m.id] ?? 0) > 0),
   },
 
   ...series('events', [1, 50, 500], (s) => s.permanent.stats.eventsCaught),

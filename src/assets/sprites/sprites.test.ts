@@ -12,7 +12,7 @@ import { banditFor } from './bandits'
 import { INK } from './canvas'
 import { billyCanvas, BILLY_HEIGHT, BILLY_LAYERS } from './billy'
 import { COSTUMES, type CostumeId } from './costumes'
-import { getBilly } from './index'
+import { getBilly, getDouble } from './index'
 import { SKINS } from '../../content/skins'
 import { Sheet, tone } from './sheet'
 import { getSprite, isMissing, SPRITE_IDS } from './index'
@@ -99,6 +99,17 @@ describe('skins', () => {
         const muzzle = (c: typeof plain, y0: number) => { for (let x = c.width - 1; x > 36; x--) for (let y = 0; y < 34; y++) if (c.get(x, y + y0)) return [x, y] }
         expect(muzzle(dressed, rise)).toEqual(muzzle(plain, 0))
       }
+    }
+  })
+})
+
+describe('ton double', () => {
+  const levels = { pants: 2, boots: 2, vest: 2, belt: 1, scarf: 2, hat: 2, revolver: 1 }
+  it('chaque tenue a ses quatre poses de face, toutes différentes', () => {
+    for (const skin of ['', ...SKINS.map((d) => d.id)] as const) {
+      const poses = ['', '.spin', '.tip', '.draw'].map((part) => getDouble(levels, skin, part))
+      for (const canvas of poses) expect([canvas.width, canvas.height], skin).toEqual([72, 92])
+      expect(new Set(poses.map((c) => c.cells.join())).size, skin).toBe(4)
     }
   })
 })

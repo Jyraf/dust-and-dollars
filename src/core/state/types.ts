@@ -94,6 +94,8 @@ export interface Settings {
   numberStyle: NumberStyle
   /** S'ajoute au réglage du système (prefers-reduced-motion). */
   reduceMotion: boolean
+  /** Animations de la rue ; `auto` les allège si l'appareil ne suit pas. */
+  quality: Quality
   /** Petits « +X $ » au-dessus des bâtiments. */
   floatingProduction: boolean
   muted: boolean
@@ -112,6 +114,9 @@ export interface Settings {
   /** Décor choisi : une gare ouverte (GDD §10.8) ; vide = celui de la ville. */
   scenery: string
 }
+
+export const QUALITIES = ['auto', 'full', 'light'] as const
+export type Quality = (typeof QUALITIES)[number]
 
 /** Styles de l'interface (GDD §14.1) : textures dans ui/looks, noms dans `options.styles`. */
 export const PANEL_STYLES = ['planches', 'cuir', 'gazette', 'velours', 'vapeur', 'papier'] as const
@@ -228,6 +233,10 @@ export interface PermanentState {
   allies: Record<string, AllyState>
   companion: CompanionState
   trinkets: TrinketsState
+  /** Équipement mythique (GDD §5.10) : 0 = pas forgé, 1 = forgé, puis une étoile par niveau. */
+  mythics: Record<string, number>
+  /** Dollars versés dans la Forge pour la prochaine pièce ; acquis d'une ville à l'autre. */
+  forge: Decimal
   line: Record<string, StationState>
   contracts: ContractsState
   raids: RaidsState

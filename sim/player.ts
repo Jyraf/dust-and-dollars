@@ -15,6 +15,9 @@ import { BUILDINGS } from '../src/content/buildings'
 import { EQUIPMENT } from '../src/content/equipment'
 import { CHESTS, TRINKET_SLOTS, TRINKETS } from '../src/content/trinkets'
 import { addChests, gloryReady, openChest, startGlory, wearTrinket } from '../src/core/engine/trinkets'
+import { MYTHIC, MYTHICS } from '../src/content/mythic'
+import { forgeLock, forgeMissing, forgeReady } from '../src/core/formulas/mythic'
+import { forgeMythic, payForge } from '../src/core/engine/forge'
 import { buyBuilding, buyEquipment, dynamiteGain, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
@@ -27,7 +30,7 @@ import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
 import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
-import { buffDurationMultiplier, companionSpeed, costModifier, duelGainMultiplier, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
+import { buffDurationMultiplier, companionSpeed, costModifier, critMultiplier, duelGainMultiplier, mythicValue, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
@@ -125,9 +128,12 @@ const goldenPerShot = (state: GameState): number => {
 /** Ce que chaque tir rapporte en plus en moyenne : bandits en or et dynamite. */
 const extraPerShot = (state: GameState): Decimal => goldenGain(state).mul(goldenPerShot(state)).add(dynamiteGain(state).div(CHESTS.dynamiteShots))
 
+/** Un tir sur vingt vaut plusieurs bandits avec l'Arme mythique. */
+const volleys = (state: GameState): number => 1 + Math.max(0, mythicValue(state, 'volley') - 1) / MYTHIC.volleyEvery
+
 /** Revenu moyen des tirs, bandits en or et dynamite compris. */
 export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
-  return expectedIncomePerClick(state).mul(cps).add(extraPerShot(state).mul(cps))
+  return expectedIncomePerClick(state).mul(cps * volleys(state)).add(extraPerShot(state).mul(cps))
 }
 
 /**
@@ -141,7 +147,7 @@ function creditClicks(state: GameState, clicks: number, dtMs: number): GameState
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
   const boosted = Math.min(clicks, wanted)
-  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).add(extraPerShot(state).mul(clicks))
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).mul(volleys(state)).add(extraPerShot(state).mul(clicks))
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -183,7 +189,7 @@ export function companionIncome(state: GameState): Decimal {
 function incomeOf(state: GameState, def: CompanionDef): Decimal {
   const chance = critChance(state)
   const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
-  const boost = (1 + sure * (BALANCE.critMultiplier - 1)) / (1 + chance * (BALANCE.critMultiplier - 1))
+  const boost = (1 + sure * (critMultiplier(state) - 1)) / (1 + chance * (critMultiplier(state) - 1))
   const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
   return expectedIncomePerClick(calm).mul((boost * 1000) / companionInterval(def, companionLevel(state), false, companionSpeed(state)))
 }
@@ -283,6 +289,16 @@ const sideEffects = (state: GameState, eventShare: number): number =>
   Math.log(costModifier(state)) -
   EQUIPMENT_SHARE * Math.log(equipmentCostModifier(state))
 
+/** La pièce mythique (ou l'étoile) qui rapporte le plus, parmi celles qu'il peut forger. */
+function bestMythic(state: GameState, cps: number): string | undefined {
+  const { earned, earnedFromEvents } = state.run.stats
+  const eventShare = earned.gt(0) ? earnedFromEvents.div(earned).toNumber() : 0
+  const value = (s: GameState) => Math.log(income(withStreak(withoutBuffs(s), cps), cps).max(1e-9).toNumber()) + sideEffects(s, eventShare) - eventShare * Math.log(1 - mythicValue(s, 'eventAgain'))
+  return MYTHICS.filter((def) => !forgeLock(state, def.id))
+    .map(({ id }) => ({ id, worth: value({ ...state, permanent: { ...state.permanent, mythics: { ...state.permanent.mythics, [id]: state.permanent.mythics[id] + 1 } } }) }))
+    .sort((x, y) => y.worth - x.worth)[0]?.id
+}
+
 function options(state: GameState, cps: number): Option[] {
   const result: Option[] = []
   const before = income(state, cps)
@@ -352,6 +368,8 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     if (maxTowns > 0) {
       const gain = ingotGain(state)
       if (gain.gte(10) && gain.gte(state.layer1.ingotsEarned)) {
+        // Ses derniers dollars seraient perdus : il les verse dans la Forge.
+        state = payForge(state, 1)
         const last = state
         state = checkCompanions(foundTown(state, now, rng), 1).state
         const site = currentStation(state)
@@ -385,6 +403,15 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
       if (canFaceLegend(state, site.id)) {
         state = resolveLegend(state, site.id, { type: 'win', reactionMs: 500 }, Math.max(1, now))
         stationsMs[site.id] = now
+      }
+    }
+    // La Forge, après la gare : quand la fin tombe dans les vingt minutes, il finit de payer ; puis il prend la pièce qui rapporte le plus.
+    if (!forgeReady(state) && state.run.dollars.add(currentIncome.mul(1_200)).gte(forgeMissing(state))) state = payForge(state, 1)
+    if (forgeReady(state)) {
+      const id = bestMythic(state, cps)
+      if (id) {
+        state = forgeMythic(state, id)
+        firstPurchaseMs[`${id}.mythic.${state.permanent.mythics[id]}`] ??= now
       }
     }
     if (now >= nextSnapshot) {

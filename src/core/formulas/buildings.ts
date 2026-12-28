@@ -2,7 +2,7 @@ import { BALANCE } from '../../content/balance'
 import { BUILDINGS, type BuildingDef } from '../../content/buildings'
 import { Decimal } from '../numbers/decimal'
 import type { BuyMode, GameState } from '../state/types'
-import { buildingAllyMultiplier, costModifier, isBuilt, productionMultiplier } from './modifiers'
+import { buildingAllyMultiplier, costModifier, isBuilt, perState, productionMultiplier } from './modifiers'
 
 /** Coût total de `amount` unités quand on en possède déjà `owned`. */
 export function buildingCost(def: BuildingDef, owned: number, amount: number, modifier = 1): Decimal {
@@ -77,13 +77,13 @@ export function buildingOutput(state: GameState, def: BuildingDef, count: number
 }
 
 /** Production totale ($/s). */
-export function totalProduction(state: GameState): Decimal {
+export const totalProduction = perState((state: GameState): Decimal => {
   let sum = new Decimal(0)
   for (const def of BUILDINGS) {
     sum = sum.add(buildingProduction(def, state.run.buildings[def.id] ?? 0).mul(buildingAllyMultiplier(state, def.id)))
   }
   return sum.mul(globalProductionMultiplier(state))
-}
+})
 
 export type BuildingVisibility = 'hidden' | 'silhouette' | 'revealed'
 

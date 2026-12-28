@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Sprite } from '../../assets/sprites'
 import { ALLIES_BY_ID } from '../../content/allies'
 import { DUEL } from '../../content/events'
-import { LEGENDS, STATIONS_BY_ID } from '../../content/line'
+import { isAlone, isSilent, LEGEND, LEGENDS, STATIONS_BY_ID } from '../../content/line'
 import { formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
@@ -16,7 +17,7 @@ export function DuelOverlay() {
   const rescue = target.kind === 'rescue'
   const legend = target.kind === 'legend'
   /** Aucun signal : l'écran ne change pas au moment de tirer, tout est dans son geste. */
-  const quiet = legend && !LEGENDS[target.stationId].signal
+  const quiet = legend && isSilent(target.stationId, duel.hits)
   /** Celui qui tire à cette manche, quand ils sont plusieurs. */
   const shooter = legend && LEGENDS[target.stationId].shooters.length > 1 && phase !== 'over' ? tList(`line.stations.${target.stationId}.shooters`)[duel.hits] : undefined
   const title = t(rescue ? 'duel.rescueTitle' : legend ? 'duel.legendTitle' : 'duel.title')
@@ -26,11 +27,12 @@ export function DuelOverlay() {
     <div
       role="dialog"
       aria-label={title}
-      onMouseDown={(e) => {
-        e.preventDefault()
-        useDuel.getState().draw()
+      // Dès que le doigt se pose : `mousedown` n'arrive, sur un téléphone, qu'une fois le doigt relevé.
+      onPointerDown={(e) => {
+        if (e.button === 0 && e.isPrimary) useDuel.getState().draw(e.timeStamp)
       }}
-      className="absolute inset-0 z-50 flex cursor-crosshair flex-col overflow-hidden"
+      onMouseDown={(e) => e.preventDefault()}
+      className="absolute inset-0 z-50 flex cursor-crosshair touch-none select-none flex-col overflow-hidden"
     >
       {phase === 'intro' && <DuelIntro duel={duel} />}
       {legend && phase === 'over' && duel.outcome?.type === 'win' && <BulletShot />}
@@ -47,11 +49,12 @@ export function DuelOverlay() {
       {/* Tension : la scène rougit en attendant le signal, puis s'éclaire. */}
       <div className={`pointer-events-none absolute inset-0 ${quiet ? '' : phase === 'waiting' ? 'bg-wanted/40' : phase === 'draw' ? 'bg-sun/30' : ''}`} />
 
-      <div className="absolute inset-x-0 top-0 z-10 flex h-[46%] items-center justify-center p-3 text-center [text-shadow:2px_2px_0_#2a1614]" aria-live="assertive">
+      <div className="absolute inset-x-0 top-0 z-10 flex h-[46%] flex-col items-center justify-center gap-4 p-3 text-center [text-shadow:2px_2px_0_#2a1614]" aria-live="assertive">
         {phase === 'waiting' && duel.feint !== undefined && (
           <p className="fx-pop-in font-western text-4xl font-bold text-gold">{tList('duel.feints')[duel.feint % tList('duel.feints').length]}</p>
         )}
-        {quiet && (phase === 'waiting' || phase === 'draw') && <p className="rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(`line.stations.${target.stationId}.instruction`)}</p>}
+        {quiet && (phase === 'waiting' || phase === 'draw') && <p className="rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(`line.stations.${target.stationId}.${LEGENDS[target.stationId].signal ? 'instructionSilent' : 'instruction'}`)}</p>}
+        {duel.fuse && (phase === 'waiting' || phase === 'draw') && <Fuse key={duel.fuse[1][0]} stops={duel.fuse} />}
         {!quiet && phase === 'waiting' && duel.feint === undefined && (
           <div>
             <p className="fx-wiggle font-western text-6xl font-bold text-paper">{t('duel.waiting')}</p>
@@ -63,7 +66,7 @@ export function DuelOverlay() {
           <div className="fx-pop-in">
             <p className={`font-western text-4xl font-bold ${round === 'hit' ? 'text-gold' : 'text-paper'}`}>{t(`duel.round.${round}`)}</p>
             <p className="mt-3 rounded bg-wood/85 px-3 py-1 text-sm text-paper">
-              {round === 'hit' && shooter ? t('duel.nextShooter', { name: shooter }) : round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t('duel.shieldUsed')}
+              {round === 'hit' && shooter ? t(legend && isAlone(target.stationId) ? 'duel.nextTrick' : 'duel.nextShooter', { name: shooter }) : round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t('duel.shieldUsed')}
             </p>
           </div>
         )}
@@ -71,6 +74,27 @@ export function DuelOverlay() {
       </div>
 
       </div>
+    </div>
+  )
+}
+
+/** La mèche de la Dynamiteuse : l'étincelle avance vers la zone rouge, puis vers les bâtons. C'est la règle du duel : elle bouge même avec les animations réduites. */
+function Fuse({ stops }: { stops: NonNullable<Duel['fuse']> }) {
+  const spark = useRef<HTMLDivElement>(null), ash = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const duration = stops[stops.length - 1][0], frames = (style: (burnt: number) => Keyframe) => stops.map(([ms, burnt]) => ({ ...style(burnt), offset: ms / duration }))
+    // Toute la largeur glisse : `transform` seul, pour rester fluide sur un petit téléphone.
+    const moves = [spark.current?.animate(frames((v) => ({ transform: `translateX(${v * 100}%)` })), { duration, fill: 'forwards' }), ash.current?.animate(frames((v) => ({ transform: `scaleX(${v})` })), { duration, fill: 'forwards' })]
+    return () => moves.forEach((move) => move?.cancel())
+  }, [stops])
+  return (
+    <div className="relative mr-14 h-6 w-[min(78%,30rem)]">
+      <div className="absolute inset-0 overflow-hidden border-2 border-[#2a1614] bg-[#ecd9b2]">
+        <div className="absolute inset-y-0 right-0 bg-wanted" style={{ left: `${LEGEND.fuse.zone * 100}%` }} />
+        <div ref={ash} className="absolute inset-0 origin-left bg-[#3a2a26]" style={{ transform: 'scaleX(0)' }} />
+      </div>
+      <div className="absolute -right-14 top-1/2 w-14 -translate-y-1/2"><Sprite id="fx.dynamite" className="w-full" /></div>
+      <div ref={spark} className="absolute inset-0"><div className="absolute -left-5 top-1/2 w-10 -translate-y-1/2"><Sprite id="fx.spark" className="w-full" /></div></div>
     </div>
   )
 }
@@ -89,6 +113,7 @@ function Score({ duel: { rounds, hits, shields } }: { duel: Duel }) {
 
 function Result({ duel }: { duel: Duel }) {
   const { outcome, target, gain, opponentMs } = duel
+  const shownAt = useRef(performance.now())
   const loseLine = useMemo(() => {
     const lines = tList('duel.loseLines')
     return lines[Math.floor(Math.random() * lines.length)]
@@ -103,7 +128,7 @@ function Result({ duel }: { duel: Duel }) {
       </p>
       {outcome.type === 'win' ? (
         <div className="mt-2 space-y-1 text-sm">
-          <p>{t('duel.reaction', { ms: outcome.reactionMs, opponent: opponentMs })}</p>
+          {outcome.reactionMs > 0 && <p>{t('duel.reaction', { ms: outcome.reactionMs, opponent: opponentMs })}</p>}
           {gain && <p className="font-western text-xl font-bold text-good">+{formatNumber(gain)} $</p>}
           {target.kind === 'legend' && (
             <>
@@ -138,8 +163,9 @@ function Result({ duel }: { duel: Duel }) {
       )}
       <button
         type="button"
-        onMouseDown={(e) => e.stopPropagation()}
-        onClick={() => useDuel.getState().close()}
+        onPointerDown={(e) => e.stopPropagation()}
+        // Le doigt qui vient de tirer se relève ici : ce n'est pas un « Continuer ».
+        onClick={() => { if (performance.now() - shownAt.current > 350) useDuel.getState().close() }}
         className="mt-3 rounded bg-bar px-4 py-1 font-western text-gold hover:brightness-125"
       >
         {t('duel.continue')}

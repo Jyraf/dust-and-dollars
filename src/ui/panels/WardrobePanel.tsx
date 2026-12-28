@@ -6,7 +6,7 @@ import { play } from '../../audio/sound'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi } from '../../store/uiStore'
-import { useBillyLevels } from '../scene/Billy'
+import { useBillyLevels } from '../scene/useBillyLevels'
 
 /** Garde-robe (GDD §9.9) : les tenues de Billy, pour le style uniquement. */
 export function WardrobePanel() {
