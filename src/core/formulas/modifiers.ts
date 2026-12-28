@@ -5,7 +5,7 @@ import { COMPANION, COMPANIONS_BY_ID, type CompanionDef } from '../../content/co
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { MYTHICS, type MythicDef, type MythicEffect } from '../../content/mythic'
-import { MYTHIC_ALLIES, MYTHIC_STAGE, type AllyPower } from '../../content/mythicAllies'
+import { MYTHIC_ALLIES, MYTHIC_STAGE, POWER, type AllyPower } from '../../content/mythicAllies'
 import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
 import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectType } from '../../content/trinkets'
@@ -101,8 +101,8 @@ export const lanternMultiplier = (state: GameState): number => {
   return night > 0 || day > 0 ? 1 + (isNightAt(state.permanent.stats.playTimeMs) ? night : day) : 1
 }
 
-/** Coût des bâtiments (E2, Chemin de fer, Plume) et de l'équipement (Magasin général). */
-export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost')) * (1 - trinketValue(state, 'buildingCost'))
+/** Coût des bâtiments (E2, Chemin de fer, Plume, castor) et de l'équipement (Magasin général). */
+export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost')) * (1 - trinketValue(state, 'buildingCost')) * companionMult(state, 'buildingCost')
 export const equipmentCostModifier = (state: GameState): number => 1 - specialty(state, 'equipmentCost')
 /** Vitesse du compagnon (Ranch, Harmonica). */
 export const companionSpeed = (state: GameState): number => (1 + specialty(state, 'companionSpeed')) * (1 + trinketValue(state, 'companionSpeed'))
@@ -121,7 +121,7 @@ export function workingCompanions(state: GameState): CompanionDef[] {
 const talents = (state: GameState) => workingCompanions(state).map((def) => def.talent)
 export const hasTalent = (state: GameState, type: CompanionDef['talent']['type']): boolean => talents(state).some((talent) => talent.type === type)
 
-function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult'): number {
+function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult' | 'buildingCost'): number {
   return talents(state).reduce((all, talent) => (talent.type === type ? all * talent.value : all), 1)
 }
 /** Gain de tous les tirs, prime et part de production (vautour, Chapeau mythique). */
@@ -134,8 +134,8 @@ function duelSlow(state: GameState): number {
 export const buffDurationMultiplier = (state: GameState): number => eventDurationMultiplier(state) * companionMult(state, 'buffDurationMult') * (1 + specialty(state, 'buffDuration')) * (1 + trinketValue(state, 'buffDuration'))
 /** Butin du train (Fabrique de dynamite). */
 export const heistGainMultiplier = (state: GameState): number => 1 + specialty(state, 'heistGain')
-/** Part de lingots en plus à chaque ville fondée (Routes). */
-export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain')
+/** Part de lingots en plus à chaque ville fondée (Routes, Greta mythique). */
+export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain') + (hasPower(state, 'toll') ? POWER.toll.ingots : 0)
 /** Gains des duels contre les chefs de gang (P3, Bureau du shérif, étoiles des Santiags). */
 export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain')) * (1 + mythicValue(state, 'duelGain'))
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
@@ -232,6 +232,9 @@ export function lineProductionMultiplier(state: GameState): number {
   return result
 }
 
+/** Dolly mythique : les villes d'avant envoient leur part. */
+const oldTowns = (state: GameState): number => (hasPower(state, 'oldTowns') ? 1 + POWER.oldTowns.perTown * state.layer1.townsFounded : 1)
+
 /** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne × pièces mythiques. */
 export const productionMultiplier = perState((state: GameState): number => (
     multiplyEquipment(state, 'prodMult') *
@@ -245,7 +248,8 @@ export const productionMultiplier = perState((state: GameState): number => (
     (1 + specialty(state, 'production')) *
     (1 + trinketValue(state, 'production')) *
     lanternMultiplier(state) *
-    mythicProduction(state)
+    mythicProduction(state) *
+    oldTowns(state)
 ))
 
 /** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais × Cloche. */

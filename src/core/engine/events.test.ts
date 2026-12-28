@@ -34,7 +34,7 @@ const unarmed = game
 
 describe('contenu', () => {
   it('a des textes et un sprite pour chaque allié', () => {
-    expect(ALLIES).toHaveLength(14)
+    expect(ALLIES).toHaveLength(17)
     for (const ally of ALLIES) {
       for (const key of ['name', 'description', 'kidnapper', 'story', 'thanks']) {
         expect(lookupForTest(`${ally.i18nKey}.${key}`), `${ally.id}.${key}`).toBeTypeOf('string')

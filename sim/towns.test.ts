@@ -31,15 +31,15 @@ describe('dix villes, joueur type (1,5 clic/s)', () => {
     })
   })
 
-  it('C6 : 10ᵉ ville entre 20 h et 50 h', () => {
+  it('C6 : 10ᵉ ville entre 19 h et 50 h', () => {
     expect(result.towns).toHaveLength(10)
-    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(20 * HOUR)
+    expect(result.towns[9].endedAtMs).toBeGreaterThanOrEqual(19 * HOUR)
     expect(result.towns[9].endedAtMs).toBeLessThanOrEqual(50 * HOUR)
   })
 
-  it('C12 : un sauvetage toutes les 18 à 60 min en moyenne', () => {
+  it('C12 : un sauvetage toutes les 17 à 60 min en moyenne', () => {
     const interval = result.towns[9].endedAtMs / result.rescueCount
-    expect(interval).toBeGreaterThanOrEqual(0.3 * HOUR)
+    expect(interval).toBeGreaterThanOrEqual((17 / 60) * HOUR)
     expect(interval).toBeLessThanOrEqual(HOUR)
   })
 

@@ -321,6 +321,156 @@ function egg(): Sheet {
   return s.px(4, 5, '#ffffff').px(5, 4, '#ffffff').px(4, 6, '#ffffff')
 }
 
+/** La mule et ses deux sacoches ; `kick` : elle tourne le dos et rue. */
+function mule(kick = false): Canvas {
+  const s = new Sheet(kick ? 84 : 76, 66), G = 64
+  if (kick) s.sun = -1
+  const hide: Ramp = ['#d8b896', '#b08e70', '#8a6c54', '#684f3e', '#4a372d', '#332622'], mealy: Ramp = ['#fff4e2', '#ecdcc4', '#cdb79c', '#a38e78', '#7a685a', '#584a42'], mane: Ramp = ['#7a6458', '#54423a', '#3a2d2a', '#2a2022', '#1e181a', '#161214']
+  const X = kick ? 8 : 0
+  const at2 = (p: readonly Point[]) => shift(p, X)
+  const hind: Point[] = kick ? [[7, 27], [18, 27], [17, 36], [8, 40], [0, 42], [-5, 45], [-7, 42], [-1, 38], [5, 35], [6, 31]] : [[8, 28], [19, 27], [20, 37], [16, 43], [15.4, 58], [10.6, 58], [11, 44], [8.4, 37]]
+  const fore: Point[] = [[40, 31], [49, 30], [48, 40], [46, 46], [45.4, 58], [40.8, 58], [41, 46], [39.6, 39]]
+  const coat = (x: number, y: number): Ramp => (y > 50 ? mane : y > 37 && x > 18 + X && x < 42 + X ? mealy : hide)
+  const hoof = (x: number, d = 0) => sculpt(s, [[[[x, 57.6], [x + 5, 57.6], [x + 6.2, G], [x - 0.8, G]], 2]], COAL, { darker: d })
+  sculpt(s, [[at2(shift(hind, kick ? 3 : 7, kick ? 4 : -0.6)), 3]], coat, { darker: 2 }); sculpt(s, [[at2(shift(fore, 7, -0.6)), 3]], coat, { darker: 2 }); hoof(47.6 + X, 1); if (!kick) hoof(17.4 + X, 1)
+  // Queue fine, à toupet
+  if (kick) { s.limb([[9 + X, 25], [4 + X, 20], [2 + X, 14]], 0.9, 'brown', { shade: 0 }); sculpt(s, [[at2([[0.6, 15], [3.4, 15], [5, 8], [2.6, 3], [-0.6, 8]]), 2]], mane, { fur: [0.8, 1.5] }) }
+  else { s.limb([[8, 29], [5, 34], [4.6, 40]], 0.9, 'brown', { shade: 0 }); sculpt(s, [[[[3.2, 39], [6, 39], [7, 47], [4.8, 52], [2.4, 46]], 2]], mane, { fur: [0.8, 1.5] }) }
+  const body: Point[] = kick ? [[6, 33], [7, 25], [14, 21], [24, 25], [34, 28], [43, 27], [51, 31], [50, 41], [43, 46], [32, 44], [20, 40], [10, 38]] : [[7, 36], [8, 28], [14, 24.6], [24, 26], [34, 26], [43, 23.6], [50, 28], [50, 38], [44, 43], [33, 45], [20, 43], [10, 41]]
+  const neck: Point[] = kick ? [[41, 29], [47, 23], [54, 17], [61, 21], [58, 28], [51, 39], [44, 38]] : [[40, 27], [46, 18], [52, 9], [60, 13], [58, 21], [52, 36], [44, 36]]
+  sculpt(s, [[at2(body), 11], [at2(neck), 6, 1], [at2(hind), 4.4, 5], [at2(fore), 3.8, 6]], coat, { bumps: [[14 + X, 31, 5, 6, 1.4], [45 + X, 34, 4, 6, 1.4], [30 + X, 35, 3, 7, -0.8]] })
+  hoof(40 + X); if (kick) sculpt(s, [[at2([[-7, 40], [-2, 38.4], [0, 44], [-6, 48], [-9.4, 45]]), 2]], COAL)
+  else hoof(9.8)
+  const [hx, hy] = kick ? [3 + X, 8] : [X, 0]
+  // Crinière en brosse, longues oreilles, tête à bout clair
+  sculpt(s, [[kick ? at2([[40, 28], [46, 20], [54, 13.6], [58, 15], [52, 21], [45, 29]]) : [[39.4, 27], [44, 17], [50.6, 6.6], [54.6, 8], [49, 18], [44, 28]], 2]], mane, { fur: [0.9, 0.5] })
+  sculpt(s, [[shift([[57, 8], [58, 1], [60.4, -3], [62.4, 1], [61.4, 8]], hx, hy + 4), 2]], hide, { darker: 2 })
+  sculpt(s, [[shift([[51, 13], [53, 7.4], [58, 6], [63, 9.4], [70, 17], [72.6, 21], [71, 25], [66, 25.4], [60, 21.6], [54, 20]], hx, hy), 5]], (x, y) => (x > 66 + hx ? mealy : Math.hypot(x - 60 - hx, y - 12 - hy) < 2.6 ? mealy : hide), { bumps: [[58 + hx, 16 + hy, 3, 3, 0.8]] })
+  sculpt(s, [[shift([[52.4, 9], [51, 1], [52.6, -3.4], [55.4, 0], [56.6, 7.6]], hx, hy + 4), 2]], (x, y) => (Math.abs(x - 53.6 - hx) < 0.9 && y > 3 + hy ? PINK : hide))
+  eye(s, 60 + hx, 12 + hy); s.px(70 + hx, 19 + hy, INK).px(69 + hx, 23 + hy, INK).px(68 + hx, 23 + hy, INK).px(67 + hx, 22 + hy, INK)
+  // Licol rouge, sangle et sacoches d'où l'or dépasse
+  for (let i = 0; i < 8; i++) s.px(65 + hx - Math.round(i / 4), 13 + hy + i, tone('red', i % 3 ? 1 : 0))
+  const [bx, by] = kick ? [20 + X, 22] : [21, 24]
+  s.stamp(bx + 1, by - 2, ['.yy.y..yy..', 'ywyyyyywyy.', 'yyoyyyoyyoy'], { y: tone('gold', 0), w: '#fff6c8', o: tone('gold', 1) })
+  s.spans([[by + 1, bx, bx + 13], [by + 3, bx - 1, bx + 14], [by + 13, bx, bx + 13]], 'leather', { shade: 3 }).stamp(bx, by + 3, ['dddddddddddddd', '.............', '.....kkk......', '.....kyk......', '.....kkk......'], keys('leather', { y: tone('gold', 0) }))
+  return kick ? s.flipped() : s
+}
+
+/** La tortue ; `spin` : rentrée dans sa carapace, elle glisse. */
+function turtle(spin = false): Sheet {
+  const s = new Sheet(spin ? 40 : 56, spin ? 22 : 30), G = spin ? 21 : 28, X = spin ? -8 : 0, Y = spin ? 1.4 : 0
+  const shell: Ramp = ['#e6c878', '#c29a50', '#94703a', '#6c4f2c', '#4a3622', '#33261c'], skin: Ramp = ['#d8d29a', '#b0a86c', '#86804e', '#625e3c', '#46432e', '#302e22'], horn: Ramp = ['#8a6a44', '#664c32', '#4a3626', '#36281e', '#281e18', '#1c1614']
+  const scales = (x: number, y: number): Ramp => ((x + (y % 4 < 2 ? 0 : 2)) % 4 === 0 ? dim(skin) : skin)
+  if (!spin) {
+    const paw = (x: number, d = 0) => sculpt(s, [[[[x, 19], [x + 6, 19], [x + 6.6, 24], [x + 7.6, G], [x - 0.4, G], [x + 0.4, 24]], 3]], scales, { darker: d })
+    paw(15, 2); paw(34, 2)
+    sculpt(s, [[[[8, 21], [3, 23], [0.8, 26], [5, 25.6], [10, 24]], 1.6]], skin, { darker: 1 })
+    sculpt(s, [[[[38, 20], [41, 14], [44, 9], [47.6, 10], [46.6, 16], [44, 23]], 4], [[[43, 11], [44, 6], [48, 4.4], [52.4, 6.4], [54.6, 9.6], [53, 12.6], [48, 13.4]], 4.4, 1]], scales)
+    eye(s, 49, 7); s.px(54, 9, INK).px(53, 11, INK).px(52, 11, INK).px(51, 11, INK).px(50, 10, INK)
+    paw(9); paw(29)
+  }
+  // Dôme : écailles hautes, cernées de sombre
+  sculpt(s, [[shift([[7, 21], [9, 12.6], [15, 5.6], [23, 2.4], [31, 3.4], [38, 9], [41, 16], [42, 21], [33, 23.4], [16, 23.4]], X, Y), 11]], (x, y) => {
+    const px = x - X - 24, py = y - Y, row = py < 9 ? 0 : 1, u = (((px * (row ? 1 : 1.25) + (row ? 0 : 5)) % 10) + 10) % 10
+    return py > 18.4 ? horn : u < 1.2 || Math.abs(py - 9 - Math.abs(px) * 0.1) < 0.8 ? horn : Math.abs(u - 5.4) < 1.5 && (row ? py > 11 && py < 16 : py > 4 && py < 7.6) ? horn : shell
+  })
+  for (let x = 9; x < 41; x += 4) s.px(Math.round(x + X), Math.round(20 + Y), shell[1]).px(Math.round(x + 1 + X), Math.round(20 + Y), shell[2])
+  if (spin) for (const x of [8, 9, 10, 27, 28, 29]) s.px(x, G - 1, INK)
+  return s
+}
+
+/** Le serpent à sonnette, lové ; `strike` : il se détend, gueule ouverte. */
+function rattlesnake(strike = false): Sheet {
+  const s = new Sheet(strike ? 72 : 46, 40), G = 38
+  const sand: Ramp = ['#f4dcaa', '#d8b67c', '#b08c58', '#86683f', '#5f4a30', '#433526'], back: Ramp = ['#b07c4c', '#8a5a36', '#684026', '#4c2e1e', '#362218', '#281a14']
+  // Losanges du dos, le long de chaque anneau
+  const skin = (y0: number, step = 7) => (x: number, y: number): Ramp => (Math.abs((((x % step) + step) % step) - step / 2) + Math.abs(y - y0) * 0.9 < 2.7 ? back : sand)
+  const rattle = (x: number, y: number) => { for (let i = 0; i < 4; i++) s.stamp(x + (i % 2), y - i * 3, ['.kkk.', 'kllmk', 'kmmdk'], keys('straw')); s.stamp(x + 1, y - 11, ['.k.', 'klk'], keys('straw')) }
+  s.limb([[10, 32], [5, 28], [5, 21]], 1.6, 'worn', { shade: 1 }); rattle(3, 17)
+  const ring = (cx: number, cy: number, rx: number, ry: number, d = 0) => sculpt(s, [[Array.from({ length: 10 }, (_, i): Point => [cx + rx * Math.cos((i * Math.PI) / 5), cy + ry * Math.sin((i * Math.PI) / 5)]), ry]], skin(cy - 1), { darker: d })
+  if (strike) {
+    ring(18, G - 5, 14.6, 4.8); ring(17, G - 11, 10, 4)
+    sculpt(s, [[[[13, 27], [18, 20], [27, 15.4], [39, 13.6], [52, 13], [53, 19], [40, 20], [30, 22.6], [23, 28], [18, 31]], 4]], (x, y) => (y > 18 && x > 28 ? CREAM : skin(15)(x, y)))
+    sculpt(s, [[[[50, 12.6], [54, 8], [60, 5.4], [66, 5], [67.4, 7.6], [61, 11], [55, 15.4]], 4]], (x, y) => (y > 9 + (60 - x) * 0.4 ? PINK : sand))
+    sculpt(s, [[[[51, 16], [56, 16.6], [62, 21], [66, 25], [63.4, 26.4], [57, 24], [51, 20]], 3]], (_, y) => (y < 20 ? PINK : CREAM))
+    for (const [x, y] of [[64, 8], [61, 10]] as const) s.stamp(x, y, ['ww', 'ww', '.w', '.w'], { w: '#ffffff' })
+    s.limb([[58, 17], [66, 17], [70, 15]], 0.5, 'red', { shade: 0 }).px(71, 18, tone('red')).px(70, 17, tone('red'))
+    return eye(s, 57, 7, '#e0a020').px(56, 6, INK).px(58, 6, INK) as Sheet
+  }
+  ring(24, G - 5, 18, 5); ring(23, G - 11.6, 14, 4.4); ring(24, G - 17, 9.6, 3.6)
+  sculpt(s, [[[[22, 21], [25, 14.6], [30, 10], [34, 11], [32, 17], [30, 23]], 3.4]], (x, y) => (x > 29.6 + (14 - y) * 0.2 ? CREAM : skin(16)(x, y)))
+  sculpt(s, [[[[27, 9], [29, 5], [34, 3.6], [39.4, 6], [43, 8.6], [42, 11], [36, 12.4], [30, 12.6]], 4]], (x, y) => (y > 10 ? CREAM : Math.abs(y - 8.4 + (x - 34) * 0.15) < 0.9 && x < 36 ? back : sand))
+  s.px(42, 10, INK).px(41, 10, INK).px(40, 10, INK).px(39, 10, INK).px(43, 11, tone('red')).px(44, 12, tone('red')).px(45, 11, tone('red')).px(45, 13, tone('red'))
+  return eye(s, 36, 6, '#e0a020').px(35, 5, INK).px(36, 5, INK).px(37, 5, INK) as Sheet
+}
+
+/** Le castor ; `toss` : dressé, il vient de lancer sa bûche. */
+function beaver(toss = false): Sheet {
+  const s = new Sheet(56, 44), G = 42
+  const fur: Ramp = ['#d49a64', '#a87042', '#82522f', '#603b25', '#442a1e', '#301f19'], belly: Ramp = ['#ecc698', '#caa070', '#a27a50', '#785838', '#563f2b', '#3e2e22'], tail: Ramp = ['#8e8088', '#6a5e68', '#4e444e', '#3a323c', '#2a242c', '#1e1a20']
+  // Queue plate, quadrillée
+  sculpt(s, [[toss ? [[18, 33], [11, 32], [4, 34], [0.8, 38], [4, G], [12, G], [19, 40]] : [[18, 33], [11, 30], [4, 31], [0.8, 35], [4, 39.6], [12, 41], [19, 39]], 4]], (x, y) => ((x + y) % 4 === 0 || (x - y + 80) % 4 === 0 ? dim(tail) : tail))
+  const foot = (x: number, d = 0) => sculpt(s, [[[[x, 37.6], [x + 7, 37], [x + 11.4, 40], [x + 11, G], [x, G]], 2]], COAL, { darker: d })
+  foot(25, 1)
+  sculpt(s, [[[[14, 36], [15, 26], [20, 18.6], [28, 14.6], [36, 17], [40, 25], [39, 34], [34, 40], [23, 41], [16, 40]], 11]], (x, y) => (x > 33 - (y - 28) * 0.1 && y > 21 ? belly : fur), { fur: [0.7, 0.9] })
+  foot(18)
+  sculpt(s, [[[[28, 10], [30, 5.4], [36, 3.4], [43, 5], [49, 9.6], [51, 13.4], [48, 17], [41, 19], [33, 18.6], [28.4, 15]], 7]], (x, y) => (x > 43 && y > 11 ? belly : fur), { fur: [0.5, 0.4] })
+  sculpt(s, [[[[30, 7.4], [30, 3], [33, 1.8], [35, 4.6], [33.6, 8]], 2]], fur); s.px(32, 4, fur[4]).px(32, 5, fur[4])
+  eye(s, 42, 8); s.rect(49, 9, 3, 3, INK).px(49, 9, COAL[1])
+  s.stamp(46, 16, ['kkkkk', 'kwkwk', 'kwkwk', 'kykyk', '.kkk.'], { k: INK, w: '#fff8e4', y: '#e8b860' })
+  const arm = (p: Point[]) => sculpt(s, [[p, 2.6]], (x) => (x > 45 ? COAL : fur))
+  if (toss) arm([[31, 23], [36, 21], [43, 17.4], [50, 19.4], [51, 22.6], [44, 23], [37, 28]])
+  else {
+    arm([[31, 24], [36, 23], [42, 27], [46, 28], [46, 31], [40, 31.6], [34, 29]])
+    // Sa bûche, déjà rongée
+    s.limb([[43, 36], [48, 21]], 2.6, 'wood', { shade: 2 }).disc(48.4, 20.4, 2.4, 1.7, 'cream', { shade: 1 })
+    arm([[35, 27], [41, 28.6], [46.6, 30], [46, 32.6], [39, 33]])
+  }
+  // Mètre de charpentier sur l'oreille
+  return s.stamp(26, 8, ['kkkkkkkkk', 'kyyoyyoyk', 'kkkkkkkkk'], { k: INK, y: tone('gold', 0), o: tone('gold', 2) }) as Sheet
+}
+const log = (): Sheet => {
+  const s = new Sheet(24, 12).limb([[5, 6], [18, 6]], 4, 'wood', { shade: 2 }).disc(19, 6, 2.6, 4, 'cream', { shade: 1 })
+  s.px(19, 5, tone('wood', 2)).px(19, 6, tone('wood', 2)).px(20, 6, tone('wood', 1))
+  for (const [x, y, w] of [[4, 4, 6], [8, 7, 6], [3, 8, 4]] as const) s.rect(x, y, w, 1, tone('wood', 2))
+  return s
+}
+
+/** Le grizzly ; `maul` : debout, une patte levée. */
+function grizzly(maul = false): Sheet {
+  const s = new Sheet(maul ? 74 : 88, maul ? 88 : 58), G = maul ? 86 : 56
+  const fur: Ramp = ['#d8a468', '#ab7644', '#825432', '#5f3c27', '#432b20', '#2f201a'], pale: Ramp = ['#f0cc94', '#cba068', '#a07848', '#765636', '#543e2a', '#3c2e22']
+  const claws = (x: number, y: number, dir: 1 | -1 = 1) => { for (const i of [0, 2, 4]) s.px(x + i * dir, y, CREAM[0]).px(x + i * dir, y + 1, CREAM[2]) }
+  if (maul) {
+    const leg = (x: number, d = 0) => sculpt(s, [[[[x, 60], [x + 15, 60], [x + 15, 72], [x + 14, 79], [x + 20, 82], [x + 20, G], [x + 1, G], [x + 1, 74]], 6]], (_, y) => (y > 78 ? dim(fur) : fur), { darker: d, fur: [0.7, 1.4] })
+    sculpt(s, [[[[34, 34], [44, 32], [54, 38], [63, 42], [65, 48], [58, 50], [48, 48], [38, 46]], 5]], fur, { darker: 2, fur: [0.7, 0.5] })
+    leg(30, 1)
+    sculpt(s, [[[[12, 66], [13, 50], [17, 36], [24, 27], [36, 25], [46, 32], [49, 46], [48, 60], [43, 70], [30, 74], [18, 73]], 16]], (x, y) => (x > 34 + Math.abs(y - 52) * 0.12 ? pale : fur), { fur: [0.9, 1.2] })
+    leg(13); claws(28, G - 1); claws(45, G - 1)
+    // La patte qui va s'abattre
+    sculpt(s, [[[[25, 34], [34, 29], [42, 22], [52, 10], [58, 4], [65, 5], [68, 11], [63, 17], [54, 26], [44, 38], [33, 43]], 7, 2]], (x, y) => (Math.hypot(x - 62, y - 10) < 3.6 ? dim(fur, 2) : fur), { fur: [0.7, 2.3] })
+    for (const [x, y] of [[59, 1], [63, 0], [67, 2], [70, 6]] as const) s.stamp(x, y, ['.w', 'w.', 'w.'], { w: CREAM[0] })
+    sculpt(s, [[[[27, 27], [27, 18], [32, 11], [41, 9.4], [48, 13], [57, 19], [59, 23], [56, 26], [47, 28], [40, 32], [32, 32]], 9]], (x, y) => (x > 48 && y > 16 ? pale : fur), { fur: [0.6, 0.6] })
+    // Gueule grande ouverte
+    sculpt(s, [[[[45, 27], [52, 28], [57, 31], [55, 34.4], [47, 34], [43, 31]], 3]], pale)
+    s.spans([[25, 46, 57], [28, 46, 56], [30, 47, 55]], 'red', { shade: 1, ink: false }).stamp(47, 25, ['w..w....w', 'w.......w'], { w: '#ffffff' }).stamp(48, 30, ['w.....w'], { w: '#ffffff' })
+    sculpt(s, [[[[30, 14], [29, 8.6], [32, 6.4], [36, 8], [36, 12]], 2.4]], fur); s.px(32, 10, fur[4]).px(33, 10, fur[4])
+    eye(s, 45, 15).px(44, 14, INK).px(45, 14, INK).px(46, 15, INK); s.rect(56, 18, 4, 3, INK).px(56, 18, COAL[1])
+    return s
+  }
+  const hind: Point[] = [[7, 26], [23, 24], [25, 38], [20, 44], [19, 49], [23, 52], [23, G], [8, G], [8, 46], [6, 37]], fore: Point[] = [[47, 28], [61, 28], [60, 40], [57, 48], [62, 52], [62, G], [47, G], [47, 46], [45, 38]]
+  const coat = (_: number, y: number): Ramp => (y > 45 ? dim(fur) : fur)
+  sculpt(s, [[shift(hind, 9, -0.8), 5]], coat, { darker: 2, fur: [0.7, 1.4] }); sculpt(s, [[shift(fore, 9, -0.8), 5]], coat, { darker: 2, fur: [0.7, 1.4] })
+  // Bosse d'épaule, dos argenté
+  sculpt(s, [[[[4.6, 33], [6, 22], [14, 15], [26, 14], [37, 11], [47, 4.6], [56, 6.4], [63, 15], [64, 29], [55, 38], [40, 41.6], [22, 41.6], [9, 41]], 16], [hind, 6, 5], [fore, 6, 6]], (x, y) => (y > 45 ? dim(fur) : y < 13 + Math.sin(x * 0.7) * 1.4 + Math.abs(x - 50) * 0.14 && x > 12 ? pale : fur), { bumps: [[14, 27, 7, 7, 1.6], [52, 19, 7, 9, 1.8], [30, 28, 4, 9, -1.2]], fur: [0.9, 0.7] })
+  claws(18, G - 1); claws(57, G - 1); claws(27, G - 2)
+  sculpt(s, [[[[57, 20], [58, 12], [64, 7.4], [71, 8], [76, 13], [84, 19], [86, 23], [83, 27], [74, 28.6], [65, 30], [59, 27]], 8, 3]], (x, y) => (x > 75 && y > 14 ? pale : fur), { bumps: [[69, 13, 4, 3, 0.8]], fur: [0.6, 0.5] })
+  for (const [x, d] of [[69, 1], [60, 0]] as const) sculpt(s, [[[[x, 10.6], [x - 0.6, 5.4], [x + 2.6, 3.4], [x + 6, 5.6], [x + 5.6, 10]], 2.4]], fur, { darker: d })
+  s.px(62, 7, fur[4]).px(63, 7, fur[4]).px(63, 8, fur[4])
+  eye(s, 74, 14); s.rect(83, 18, 4, 3, INK).px(83, 18, COAL[1]).px(84, 24, INK).px(83, 25, INK).px(82, 25, INK).px(81, 25, INK).px(80, 24, INK)
+  return s
+}
+
 export const COMPANION_ART: Record<string, () => Canvas> = {
   'companion.armadillo': armadillo, 'companion.armadillo.attack': armadilloBall,
   'companion.raccoon': () => raccoon(), 'companion.raccoon.attack': () => raccoon(true),
@@ -331,5 +481,10 @@ export const COMPANION_ART: Record<string, () => Canvas> = {
   'companion.raven': raven, 'companion.raven.attack': ravenFlying,
   'companion.vulture': vulture, 'companion.vulture.attack': vultureFlying, 'companion.vulture.shot': anvil,
   'companion.skunk': () => skunk(), 'companion.skunk.attack': () => skunk(true), 'companion.skunk.shot': stink,
+  'companion.rattlesnake': () => rattlesnake(), 'companion.rattlesnake.attack': () => rattlesnake(true),
+  'companion.turtle': () => turtle(), 'companion.turtle.attack': () => turtle(true),
+  'companion.beaver': () => beaver(), 'companion.beaver.attack': () => beaver(true), 'companion.beaver.shot': log,
+  'companion.mule': () => mule(), 'companion.mule.attack': () => mule(true),
+  'companion.grizzly': () => grizzly(), 'companion.grizzly.attack': () => grizzly(true),
   'companion.hen': () => hen(), 'companion.hen.attack': () => hen(true), 'companion.hen.shot': egg,
 }

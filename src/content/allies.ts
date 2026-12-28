@@ -21,6 +21,8 @@ export interface AllyDef {
   condition: AllyCondition
   thresholds: readonly number[]
   effect: AllyEffect
+  /** Gare qui ouvre son bâtiment (GDD §6.4) : avant elle, personne ne sait qu'il existe, et il ne compte pas pour le mur complet. */
+  station?: string
   /** Clés `${i18nKey}.name`, `.description`, `.kidnapper`, `.story`, `.thanks`. */
   i18nKey: string
 }
@@ -36,6 +38,9 @@ const BUILDING_ALLY_IDS: Record<string, string> = {
   bank: 'ebenezerGrosSous',
   sheriff: 'gedeonBourde',
   railroad: 'baronVapeur',
+  telegraph: 'dollyPointBarre',
+  dynamite: 'eusebeBoum',
+  roads: 'gretaGravier',
 }
 
 const globalAlly = (
@@ -52,8 +57,10 @@ export const ALLIES: readonly AllyDef[] = [
     return {
       id,
       condition: { type: 'owned', buildingId: b.id },
-      thresholds: [40, 60, 80, 100, 125],
-      effect: { type: 'buildingMult', buildingId: b.id, values: [1, 2, 4, 8, 16, 32] },
+      // Les bâtiments de la Ligne coûtent plus cher, et leur production tient déjà compte d'un allié : tout est plus doux.
+      thresholds: b.station ? [20, 35, 50, 65, 80] : [40, 60, 80, 100, 125],
+      effect: { type: 'buildingMult', buildingId: b.id, values: b.station ? [1, 1.3, 1.7, 2.2, 3, 4] : [1, 2, 4, 8, 16, 32] },
+      station: b.station,
       i18nKey: `allies.${id}`,
     }
   }),

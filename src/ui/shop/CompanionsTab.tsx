@@ -60,13 +60,15 @@ function conditionText({ condition }: CompanionDef): string {
   if (condition.type === 'owned') return t('companions.conditions.owned', { count: condition.value, building: t(`${BUILDINGS_BY_ID[condition.buildingId].i18nKey}.name`) })
   // « Atteindre la 2e ville » : une ville fondée.
   if (condition.type === 'towns') return t('companions.conditions.towns', { n: condition.value + 1 })
+  if (condition.type === 'station') return t('companions.conditions.station', { station: t(`line.stations.${condition.stationId}.name`) })
   return t(`companions.conditions.${condition.type}`, { value: formatNumber(condition.value) })
 }
 
 function talentText({ id, talent }: CompanionDef): string {
   const values: Record<string, string | number> = { ...talent } as never
   if (talent.type === 'buffDurationMult' || talent.type === 'eventFreqMult' || talent.type === 'shotMult') values.percent = Math.round((talent.value - 1) * 100)
-  if (talent.type === 'treasure') values.minutes = talent.everyMs / 60_000
+  if (talent.type === 'buildingCost') values.percent = Math.round((1 - talent.value) * 100)
+  if (talent.type === 'treasure' || talent.type === 'forge') values.minutes = talent.everyMs / 60_000
   return t(`companions.${id}.talent`, values)
 }
 

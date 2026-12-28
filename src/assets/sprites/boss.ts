@@ -246,6 +246,7 @@ const COLORS: Record<string, Swap> = {
   papyPepite: { red: 'olive', ginger: 'silver', suede: 'brown' }, rosieLasso: { red: 'orange', black: 'suede', slate: 'brown' }, mortimerLapelle: { rags: 'slate', leather: 'purple' },
   dynamiteDan: { purple: 'orange', ginger: 'black', black: 'dark' }, mabelBricABrac: { navy: 'slate', silver: 'ginger', denim: 'grey' }, hankSansFrein: { red: 'cream', ginger: 'blond', hair: 'dark' },
   ebenezerGrosSous: { purple: 'green', black: 'slate', ginger: 'silver' }, gedeonBourde: { red: 'gold', black: 'worn', skin: 'tawny' }, baronVapeur: { red: 'navy', hair: 'black', ginger: 'hair' },
+  dollyPointBarre: { navy: 'purple', denim: 'slate', silver: 'hair' }, eusebeBoum: { rags: 'navy', silver: 'ginger', leather: 'blue' }, gretaGravier: { red: 'worn', black: 'olive', slate: 'tan' },
   gunsmith: { navy: 'red', denim: 'white', silver: 'black' }, sharpshooter: { rags: 'olive', silver: 'blond', pale: 'skin' }, mayor: { navy: 'green', silver: 'black', denim: 'tan', skin: 'tawny' }, bountyHunter: { purple: 'navy', ginger: 'hair', black: 'leather', leather: 'dark' },
 }
 

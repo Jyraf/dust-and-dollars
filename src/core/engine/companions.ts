@@ -1,10 +1,14 @@
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { companionSlots, companionSpeed, critMultiplier, workingCompanions } from '../formulas/modifiers'
+import { companionSlots, companionSpeed, critMultiplier, isBuilt, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
-import { eventGain } from './events'
+import { MYTHICS } from '../../content/mythic'
+import { totalProduction } from '../formulas/buildings'
+import { mythicLevel } from '../formulas/modifiers'
+import { eventGain, withoutBuffs } from './events'
+import { feedForge } from './forge'
 import { wallSeries } from './wall'
 
 /** Compagnons (GDD §6.7) : déblocage, choix, expérience commune et tirs automatiques. */
@@ -27,7 +31,12 @@ export function companionProgress(state: GameState, { condition }: CompanionDef)
     crits: () => stats.crits,
     kills: () => stats.kills,
     bossWins: () => stats.bossDuelsWon,
-    wall: () => wallSeries(state).flatMap((s) => s.posters).filter((p) => p.beaten > 0).length,
+    wall: () => wallSeries(state).filter((s) => !s.extra).flatMap((s) => s.posters).filter((p) => p.beaten > 0).length,
+    rescues: () => stats.rescues,
+    bought: () => stats.buildingsBought,
+    offlineHours: () => Math.floor(stats.offlineMs / 3_600_000),
+    mythicGear: () => MYTHICS.filter((m) => mythicLevel(state, m.id) > 0).length,
+    station: () => (condition.type === 'station' && isBuilt(state, condition.stationId) ? 1 : 0),
     owned: () => (condition.type === 'owned' ? (state.run.buildings[condition.buildingId] ?? 0) : 0),
   }[condition.type]()
   return { value: Math.min(value, condition.value), goal: condition.value }
@@ -88,7 +97,7 @@ export function companionXp(state: GameState): { value: number; goal: number } |
 /** Temps entre deux tirs du compagnon `def` (ms). `speed` : le Ranch (companionSpeed). */
 export function companionInterval(def: CompanionDef, level: number, night: boolean, speed = 1): number {
   const base = COMPANION.intervalMs[level - 1] / speed
-  if (def.talent.type === 'stampede') return base * def.talent.slow
+  if (def.talent.type === 'stampede' || def.talent.type === 'heavy') return base * def.talent.slow
   return def.talent.type === 'nightSpeed' && night ? base / def.talent.value : base
 }
 
@@ -103,6 +112,8 @@ export interface CompanionReport {
   /** `crowd` : plusieurs bandits renversés d'un coup. */
   shot: { gain: Decimal; crit: boolean; crowd: boolean } | null
   treasure: Decimal | null
+  /** Versé à la Forge par la mule. */
+  forged: Decimal | null
   /** Niveau qu'il vient d'atteindre. */
   levelUp: number | null
 }
@@ -126,7 +137,7 @@ function credit(state: GameState, amount: Decimal): GameState {
  * Ses bandits ne comptent ni pour le classement, ni pour l'Armurier, ni dans l'avis de recherche.
  */
 export function advanceCompanion(state: GameState, dtMs: number, night: boolean, rng: Rng): { state: GameState; report: CompanionReport } {
-  const report: CompanionReport = { shot: null, treasure: null, levelUp: null }
+  const report: CompanionReport = { shot: null, treasure: null, forged: null, levelUp: null }
   let next = state
   workingCompanions(state).forEach((def, slot) => { next = work(next, def, slot, dtMs, night, rng, report) })
   if (companionLevel(next) > companionLevel(state)) report.levelUp = companionLevel(next)
@@ -135,6 +146,8 @@ export function advanceCompanion(state: GameState, dtMs: number, night: boolean,
 
 function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, night: boolean, rng: Rng, report: CompanionReport): GameState {
   const { talent } = def
+  /** Bandits que vaut un de ses coups. */
+  const weight = talent.type === 'stampede' || talent.type === 'heavy' ? talent.value : 1
   const { companion } = state.permanent
   const counters = companionSlot(state, slot)
   const interval = companionInterval(def, companionLevel(state), night, companionSpeed(state))
@@ -145,7 +158,7 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
 
   if (count > 0) {
     const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
-    const base = bountyFor(calm).add(shotProduction(calm)).mul(talent.type === 'stampede' ? talent.value : 1)
+    const base = bountyFor(calm).add(shotProduction(calm)).mul(weight)
     const chance = critChance(state)
     let hits = 0
     let crit = false
@@ -160,6 +173,20 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
     report.shot = { gain: gain.add(report.shot?.gain ?? 0), crit: crit || !!report.shot?.crit, crowd: talent.type === 'stampede' || !!report.shot?.crowd }
   }
 
+  if (count > 0 && talent.type === 'paralyze' && Math.floor((counters.shots + count) / talent.every) > Math.floor(counters.shots / talent.every)) {
+    next = { ...next, permanent: { ...next.permanent, powers: { ...next.permanent.powers, venom: talent.value } } }
+  }
+
+  if (talent.type === 'forge') {
+    treasureMs += dtMs
+    if (treasureMs >= talent.everyMs) {
+      const fed = feedForge(next, totalProduction(withoutBuffs(state)).mul(talent.productionSeconds * Math.floor(treasureMs / talent.everyMs)))
+      if (fed.paid.gt(0)) report.forged = fed.paid
+      treasureMs %= talent.everyMs
+      next = fed.state
+    }
+  }
+
   if (talent.type === 'treasure') {
     treasureMs += dtMs
     if (treasureMs >= talent.everyMs) {
@@ -169,7 +196,7 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
       next = credit(next, find)
     }
   }
-  const xp = companion.xp + count * (talent.type === 'stampede' ? talent.value : 1)
+  const xp = companion.xp + count * weight
   const after = { chargeMs: charge - count * interval, shots: counters.shots + count, treasureMs }
   return withCompanion(next, slot ? { xp, second: { ...companion.second, ...after } } : { xp, ...after })
 }

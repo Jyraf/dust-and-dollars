@@ -32,11 +32,16 @@ describe('mur des primes', () => {
     expect(Number(bountyModifier(withBosses(base, ['vern'])))).toBeCloseTo(Number(bountyModifier(base)))
     expect(Number(bountyModifier(withBosses(base, ['vern', 'grosJim']))) / Number(bountyModifier(base))).toBeCloseTo(1 + WALL.seriesBounty)
     const bosses = withBosses(base, BOSSES.map((b) => b.id))
-    expect(wallSeries(bosses).filter((s) => !s.complete).map((s) => s.id)).toEqual(['kidnappers'])
-    const allies = Object.fromEntries(ALLIES.map((a) => [a.id, { ...(base.permanent.allies[a.id] ?? {}), level: 1 }]))
+    expect(wallSeries(bosses).filter((s) => !s.complete).map((s) => s.id)).toEqual(['kidnappers', 'line'])
+    // Les ravisseurs de la Ligne ne sont pas nécessaires : un mur déjà complet le reste.
+    const allies = Object.fromEntries(ALLIES.filter((a) => !a.station).map((a) => [a.id, { ...(base.permanent.allies[a.id] ?? {}), level: 1 }]))
     const saved = { ...base, permanent: { ...base.permanent, allies } } as GameState
     const full = withBosses(saved, BOSSES.map((b) => b.id))
     expect(Number(productionMultiplier(full)) / Number(productionMultiplier(saved))).toBeCloseTo(WALL.fullProduction)
+    const line = Object.fromEntries(ALLIES.map((a) => [a.id, { ...base.permanent.allies[a.id], level: 1 }]))
+    const more = { ...full, permanent: { ...full.permanent, allies: line } } as GameState
+    expect(Number(bountyModifier(more))).toBeGreaterThan(Number(bountyModifier(full)))
+    expect(Number(productionMultiplier(more))).toBeCloseTo(Number(productionMultiplier(full)))
   })
 
   it('présente tous les chefs, en favorisant ceux qui manquent', () => {

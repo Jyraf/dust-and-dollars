@@ -55,6 +55,9 @@ const ART: Record<string, FigureArt> = {
   sharpshooter: { outfit: 'fringe', cloth: 'suede', shirt: 'cream', pants: 'leather', boots: 'dark', hair: 'black', hairStyle: 'long', hat: { kind: 'cowboy', felt: 'purple', band: 'gold', brim: 13 }, woman: true, arms: [HIP, FRONT_R] },
   mayor: { outfit: 'frock', cloth: 'navy', shirt: 'white', pants: 'grey', boots: 'dark', shoes: true, hair: 'silver', hat: { kind: 'top', felt: 'navy', band: 'white' }, beard: 'moustache', belly: true, tie: 'black', arms: [HIP, UP_R] },
   bountyHunter: { outfit: 'duster', cloth: 'slate', shirt: 'black', pants: 'black', boots: 'dark', hair: 'black', hat: { kind: 'cowboy', felt: 'black', band: 'orange', brim: 13 }, bandana: { cloth: 'orange', up: true }, arms: [DOWN, FRONT_R] },
+  dollyPointBarre: { outfit: 'vest', cloth: 'blue', shirt: 'white', pants: 'slate', boots: 'dark', hair: 'hair', hairStyle: 'long', glasses: true, hat: { kind: 'bowler', felt: 'green', band: 'dark' }, woman: true, tie: 'red', arms: [FRONT, FRONT_R] },
+  eusebeBoum: { outfit: 'duster', cloth: 'white', shirt: 'green', pants: 'slate', boots: 'dark', shoes: true, skin: 'sooty', hair: 'silver', hairStyle: 'singed', arms: [DOWN, UP_R] },
+  gretaGravier: { outfit: 'coverall', cloth: 'orange', shirt: 'cream', sleeve: 'cream', pants: 'orange', boots: 'leather', hair: 'blond', hairStyle: 'braids', hat: { kind: 'cowboy', felt: 'straw', band: 'orange', brim: 11 }, woman: true, arms: [HIP, DOWN_R] },
   folkCowboy: { outfit: 'vest', cloth: 'olive', shirt: 'cream', pants: 'brown', boots: 'dark', hair: 'hair', hat: { kind: 'cowboy', felt: 'felt', band: 'dark', brim: 10 } },
   folkFarmer: { outfit: 'coverall', cloth: 'denim', shirt: 'red', sleeve: 'red', pants: 'denim', boots: 'brown', hair: 'ginger', hat: { kind: 'cowboy', felt: 'straw', band: 'worn', brim: 11 }, beard: 'full' },
   folkLady: { outfit: 'dress', cloth: 'pink', shirt: 'pink', pants: 'pink', boots: 'dark', hair: 'blond', hairStyle: 'bun', woman: true },
@@ -78,6 +81,9 @@ const MYTHIC: Record<string, Partial<FigureArt>> = {
   baronVapeur: { cloth: 'red', shirt: 'black', pants: 'black', hat: top('black', 'red') },
   gunsmith: { cloth: 'black', shirt: 'red', pants: 'dark', hat: { kind: 'bowler', felt: 'black', band: 'gold' } },
   sharpshooter: { cloth: 'white', shirt: 'purple', pants: 'black', boots: 'purple', hat: cowboy('white', 'purple', 15) },
+  dollyPointBarre: { outfit: 'duster', cloth: 'navy', shirt: 'cream', pants: 'dark', boots: 'leather', tie: 'gold', hat: cowboy('navy', 'gold', 13) },
+  eusebeBoum: { cloth: 'black', shirt: 'green', pants: 'black', hairStyle: 'short', glasses: true, hat: top('black', 'green') },
+  gretaGravier: { outfit: 'duster', cloth: 'dark', shirt: 'orange', sleeve: 'dark', pants: 'denim', hat: cowboy('black', 'gold', 14) },
   mayor: { cloth: 'white', shirt: 'navy', pants: 'white', tie: 'red', hat: top('white', 'navy') },
   bountyHunter: { cloth: 'red', pants: 'black', bandana: { cloth: 'black', up: true }, hat: cowboy('black', 'red', 14) },
 }
@@ -329,6 +335,22 @@ function props(s: Sheet, id: string): void {
       break
     case 'baronVapeur':
       s.limb([[38, 46], [38, 70]], 0.9, 'dark', { shade: 0 }).disc(38, 45, 2.4, 2, 'gold', { shade: 1 })
+      break
+    case 'dollyPointBarre':
+      // Bande de morse qui n'en finit pas
+      s.stamp(19, 34, ['.kkkkkkkkkkkk.', 'kllllllllllllk', 'klkklklkkklklk', 'kllllllllllllk', '.kkkkkkkkkkkk.'], keys('paper'))
+      s.limb([[32, 37], [35, 44], [31, 51], [35, 58], [32, 64]], 1.1, 'paper', { shade: 0 })
+      for (const [x, y] of [[34, 42], [34, 46], [32, 49], [32, 53], [34, 56], [34, 60]] as const) s.px(x, y, INK)
+      hand(18, 37); hand(33, 37)
+      break
+    case 'eusebeBoum':
+      // Fiole, à ne pas secouer
+      s.stamp(37, 1, ['...kkk...', '...kwk...', '...kwk...', '..kwggk..', '.kwggggk.', 'kwgllgggk', 'kggggglgk', 'kgglggggk', '.kkkkkkk.'], { k: INK, w: '#ffffff', g: tone('green', 0), l: '#e4f0a0' })
+      hand(42, 11, 'sooty')
+      break
+    case 'gretaGravier':
+      // Pelle
+      s.limb([[38, 30], [38, 58]], 1, 'wood', { shade: 1 }).spans([[57, 34, 42], [66, 34, 42], [71, 37, 39]], 'steel').rect(36, 27, 5, 2, tone('wood')); hand(38, 45)
       break
     case 'gunsmith':
       s.stamp(17, 33, ['.........kkkkkkkkkk', '.kkkkkkkkkllllllllk', 'kddmmlmmkkmmmmmmmmk', 'kdmkkmmmkkkkkkkkkkk', 'kdmk.kkk', 'kwwk', 'kwdk', '.kk'], keys('steel', { w: tone('wood') })); hand(20, 38); hand(33, 38)

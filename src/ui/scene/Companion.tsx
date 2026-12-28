@@ -14,6 +14,8 @@ import { at, stageBox, u } from './stage'
 const HOME = { x: 158, y: H - 10 }
 /** Le second compagnon, un peu en retrait. */
 const SECOND_HOME = { x: 112, y: H - 22 }
+/** Le grizzly est large : un pas de côté, pour ne pas cacher Billy. */
+const GRIZZLY_HOME = { x: 138, y: H - 14 }
 const GIRAFFE_HOME = { x: 176, y: H - 52 }
 /** Où est le bandit, au milieu du corps. */
 const TARGET = { x: 300, y: H - 72 }
@@ -43,18 +45,34 @@ function path(move: CompanionMove, dx: number, dy: number, px: number): Keyframe
       return [{ transform: go(0, 0) }, { transform: go(6, 0, 'rotate(5deg)'), offset: 0.15 }, { transform: go(-3, 0, 'rotate(-4deg)'), offset: 0.3 }, { transform: go(0, 0) }]
     case 'egg':
       return [{ transform: go(0, 0) }, { transform: go(-4, 1, 'rotate(-10deg)'), offset: 0.1 }, { transform: go(4, -9, 'rotate(8deg)'), offset: 0.25 }, { transform: go(0, 0) }]
+    // Demi-tour au dernier moment, et ruade
+    case 'kick':
+      return [{ transform: go(0, 0) }, { transform: go(dx - 14, dy + 4), offset: IMPACT * 0.6 }, { transform: go(dx - 10, dy + 2, 'rotate(5deg)'), offset: IMPACT }, { transform: go(dx - 14, dy + 4), offset: 0.6 }, { transform: go(0, 0) }]
+    // Rentrée dans sa carapace, elle glisse, cogne et revient en tournant
+    case 'slide':
+      return [{ transform: go(0, 0) }, { transform: go(6, 0, 'scaleX(0.3)'), offset: 0.08 }, { transform: go(dx * 0.6, dy + 6, 'scaleX(-1)'), offset: IMPACT * 0.7 }, { transform: go(dx, dy, 'scaleX(1)'), offset: IMPACT }, { transform: go(dx * 0.5, dy - 14, 'rotate(-180deg)'), offset: 0.68 }, { transform: go(0, 0, 'rotate(-360deg)') }]
+    // Il recule, se détend d'un coup, mord et se retire
+    case 'strike':
+      return [{ transform: go(0, 0) }, { transform: go(-7, 0), offset: 0.18 }, { transform: go(dx - 22, dy + 2), offset: IMPACT }, { transform: go(dx - 22, dy + 2), offset: 0.52 }, { transform: go(0, 0) }]
+    case 'log':
+      return [{ transform: go(0, 0) }, { transform: go(-5, 0, 'rotate(-9deg)'), offset: 0.1 }, { transform: go(4, -3, 'rotate(8deg)'), offset: 0.22 }, { transform: go(0, 0) }]
+    // Il se lève, avance, et la patte tombe
+    case 'maul':
+      return [{ transform: go(0, 0, 'rotate(-7deg)') }, { transform: go(dx - 26, dy - 8, 'rotate(-12deg)'), offset: IMPACT * 0.8 }, { transform: go(dx - 12, dy, 'rotate(15deg)'), offset: IMPACT }, { transform: go(dx - 14, dy, 'rotate(8deg)'), offset: 0.6 }, { transform: go(0, 0) }]
     case 'gun':
       return [{ transform: go(0, 0) }, { transform: go(0, 0), offset: IMPACT }, { transform: go(-5, 0, 'rotate(-5deg)'), offset: IMPACT + 0.08 }, { transform: go(0, 0) }]
   }
 }
 
-/** Trajet de ce qu'il lance, depuis le milieu du compagnon : enclume, nuage ou œuf. */
+/** Trajet de ce qu'il lance, depuis le milieu du compagnon : enclume, nuage, bûche ou œuf. */
 function shotPath(move: CompanionMove, dx: number, dy: number, px: number): Keyframe[] {
   const go = (x: number, y: number, more = '') => `translate(-50%, -50%) translate(${x * px}px, ${y * px}px) ${more}`
   if (move === 'drop')
     return [{ transform: go(2, 24), opacity: 1 }, { transform: go(dx + 2, dy - 40), opacity: 1, offset: 0.3 }, { transform: go(dx + 2, dy - 26), opacity: 1, offset: IMPACT }, { transform: go(dx - 14, dy + 26, 'rotate(-70deg)'), opacity: 1, offset: 0.7 }, { transform: go(dx - 16, dy + 28, 'rotate(-90deg)'), opacity: 0 }]
   if (move === 'spray')
     return [{ transform: go(16, -8, 'scale(0.3)'), opacity: 0 }, { transform: go(20, -8, 'scale(0.5)'), opacity: 1, offset: 0.12 }, { transform: go(dx, dy - 6, 'scale(1.3)'), opacity: 0.95, offset: IMPACT }, { transform: go(dx + 10, dy - 16, 'scale(1.7)'), opacity: 0 }]
+  if (move === 'log')
+    return [{ transform: go(8, -4), opacity: 0 }, { transform: go(12, -12, 'rotate(-20deg)'), opacity: 1, offset: 0.14 }, { transform: go(dx * 0.55, dy - 44, 'rotate(200deg)'), opacity: 1, offset: 0.28 }, { transform: go(dx, dy - 20, 'rotate(400deg)'), opacity: 1, offset: IMPACT }, { transform: go(dx - 16, dy + 16, 'rotate(330deg)'), opacity: 1, offset: 0.62 }, { transform: go(dx - 40, dy + 18, 'rotate(180deg)'), opacity: 0 }]
   return [{ transform: go(6, -4), opacity: 0 }, { transform: go(8, -8), opacity: 1, offset: 0.14 }, { transform: go(dx * 0.55, dy - 40, 'rotate(300deg)'), opacity: 1, offset: 0.3 }, { transform: go(dx, dy - 14, 'rotate(620deg)'), opacity: 1, offset: IMPACT }, { transform: go(dx - 10, dy - 40, 'rotate(800deg)'), opacity: 0, offset: 0.62 }, { transform: go(dx - 10, dy - 40), opacity: 0 }]
 }
 
@@ -68,7 +86,7 @@ export const Companion = memo(function Companion({ layer }: { /** `back` : derri
   const ids = team ? team.split(',') : []
   const beside = ids.filter((id) => id !== 'giraffe')
   // Le second d'abord : il est plus loin, l'autre passe devant.
-  return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Working key={id} def={COMPANIONS_BY_ID[id]} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : HOME} />).reverse()
+  return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Working key={id} def={COMPANIONS_BY_ID[id]} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : id === 'grizzly' ? GRIZZLY_HOME : HOME} />).reverse()
 })
 
 function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: { x: number; y: number } }) {

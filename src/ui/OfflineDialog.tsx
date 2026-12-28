@@ -30,6 +30,7 @@ export function OfflineDialog() {
         <p className="text-sm">
           {t('offline.credited', { duration: formatDuration(report.creditedMs), rate: Math.round(report.rate * 100) })}
         </p>
+        {report.shots.gt(0) && <p className="text-sm">{t('offline.turtle', { gain: formatNumber(report.shots) })}</p>}
         {capped && (
           <p className="text-sm italic text-ink/80">
             {t(horse > 0 ? 'offline.cappedHorse' : 'offline.cappedOnFoot', {

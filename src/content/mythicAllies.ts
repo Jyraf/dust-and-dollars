@@ -36,6 +36,12 @@ export type AllyPower =
   | 'bribe'
   /** Le Muet : dénonce un bandit en or. */
   | 'informer'
+  /** Dolly : les villes fondées envoient de l'argent. */
+  | 'oldTowns'
+  /** Eusèbe : un bandit en or en fait tomber d'autres. */
+  | 'chain'
+  /** Greta : plus de lingots en changeant de ville. */
+  | 'toll'
 
 export interface MythicAllyDef {
   power: AllyPower
@@ -46,6 +52,8 @@ export interface MythicAllyDef {
 
 /** Niveau 5 d'un allié de bâtiment : 125. Un cran au-dessus. */
 const OWNED = 150
+/** Bâtiments de la Ligne, bien plus chers (niveau 5 : 80). */
+const LINE_OWNED = 100
 export const MYTHIC_ALLIES: Record<string, MythicAllyDef> = {
   papyPepite: { power: 'nugget', escape: 'knots', threshold: OWNED },
   rosieLasso: { power: 'lasso', escape: 'knots', threshold: OWNED },
@@ -57,6 +65,9 @@ export const MYTHIC_ALLIES: Record<string, MythicAllyDef> = {
   ebenezerGrosSous: { power: 'interest', escape: 'safe', threshold: OWNED },
   gedeonBourde: { power: 'forgiven', escape: 'lock', threshold: OWNED },
   baronVapeur: { power: 'trains', escape: 'safe', threshold: OWNED },
+  dollyPointBarre: { power: 'oldTowns', escape: 'knots', threshold: LINE_OWNED },
+  eusebeBoum: { power: 'chain', escape: 'fuse', threshold: LINE_OWNED },
+  gretaGravier: { power: 'toll', escape: 'safe', threshold: LINE_OWNED },
   gunsmith: { power: 'bullet', escape: 'fuse', threshold: 40_000 },
   sharpshooter: { power: 'superCrit', escape: 'fuse', threshold: 15_000 },
   mayor: { power: 'bribe', escape: 'safe', threshold: 2_200 },
@@ -82,6 +93,11 @@ export const POWER = {
   superCrit: { every: 10, mult: 5 },
   bribe: { every: 10 },
   informer: { everyMs: 180_000 },
+  /** Production en plus par ville fondée. */
+  oldTowns: { perTown: 0.01 },
+  /** Bandits renversés avec lui. */
+  chain: { bandits: 10 },
+  toll: { ingots: 0.1 },
 } as const
 
 /** Le grand duel : le premier ravisseur revient. Temps en ms. */

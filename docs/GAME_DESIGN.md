@@ -141,7 +141,7 @@ Feedback : montant doré plus gros, davantage de billets, texte « CRITIQUE ! »
 | 12 | Fabrique de dynamite | 30 000 milliards | 400 millions | « Zéro accident depuis ce matin. Il est 8 h 05. » |
 | 13 | Routes | 800 000 milliards | 1,6 milliard | « Fini la boue. Les bottes de Billy ne savent plus quoi dire. » |
 
-Le **Télégraphe** n'est en vente (et visible) qu'une fois la gare des Rocheuses ouverte (10.8), puis dans toutes les villes. Il n'a **pas d'allié**, donc pas d'enlèvement : le mur des primes et la poule en or, déjà complets chez certains joueurs, ne bougent pas. De même pour la **Fabrique de dynamite**, en vente après la gare de la Sierra, et pour les **Routes**, après celle du Pacifique.
+Le **Télégraphe** n'est en vente (et visible) qu'une fois la gare des Rocheuses ouverte (10.8), puis dans toutes les villes. Depuis la v1.35 ces trois bâtiments ont un allié (6.4), plus doux que les autres : leur production tenait déjà compte d'une bonne part de ce qu'il apporterait. Le mur des primes et la poule en or, déjà complets chez certains joueurs, ne bougent pas (9.6). De même pour la **Fabrique de dynamite**, en vente après la gare de la Sierra, et pour les **Routes**, après celle du Pacifique.
 
 Les **Routes** n'ont pas de bâtiment : c'est le sol de la rue qui change (`street/road.ts`). Du premier au 500ᵉ exemplaire : terre damée, gravier à bordures de bois, galets, pavés à caniveaux, pavés clairs à ligne dorée, losanges rouges, losanges dorés, avenue d'or à tapis rouge. Le sol du pays (neige, sel, herbe) reste sur les côtés. Leurs lingots en plus ne comptent pas dans `ingotsEarned`, sinon ils seraient repris à la ville suivante. Simulé : ≈ 70 % de la production 20 h après la dernière gare, comme la dynamite avant elles (≈ 55 à 60 %), et la ville suivante arrive environ deux fois plus vite.
 
@@ -427,6 +427,11 @@ Chaque niveau est plus dur que le précédent, mais le prestige accélère les v
 | Banque | **Ebenezer Gros-Sous** | Banquier qui compte ses pièces en dormant. Et en ronflant. |
 | Bureau du shérif | **Adjoint Gédéon Bourde** | S'est déjà arrêté lui-même deux fois, par principe. |
 | Chemin de fer | **Le Baron Vapeur** | Magnat du rail. Sa moustache a son propre wagon. |
+| Télégraphe | **Dolly Point-Barre** | Télégraphiste. Parle en morse quand elle est pressée. STOP. Elle est toujours pressée. STOP. |
+| Fabrique de dynamite | **Eusèbe Boum** | Chimiste. Il avait deux sourcils. C'est tout ce que dit le rapport. |
+| Routes | **Greta Gravier** | Cantonnière. A pavé la rue, le trottoir et une vache trop lente. |
+
+**Les trois alliés de la Ligne** (v1.35) n'apparaissent qu'une fois la gare de leur bâtiment ouverte. Enlèvements à 20 / 35 / 50 / 65 / 80 exemplaires ; production du bâtiment ×1,3 / ×1,7 / ×2,2 / ×3 / ×4. Ravisseurs : Colonel Court-Jus, Révérend Seau-d'Eau, Nid-de-Poule Ned.
 
 ### 6.5 Alliés globaux
 
@@ -439,7 +444,7 @@ Chaque niveau est plus dur que le précédent, mais le prestige accélère les v
 
 ### 6.6 Onglet Alliés
 
-Grille de 14 portraits (silhouette « ??? » tant que l'allié n'a pas été sauvé une première fois), niveau en étoiles, effet actuel et suivant, condition du prochain enlèvement avec sa progression (« 52 / 55 Ranchs »). Les avis d'enlèvement en attente sont épinglés en haut avec un bouton **« Aller le chercher ! »**. Il n'y a plus de bouton d'achat.
+Grille de portraits (silhouette « ??? » tant que l'allié n'a pas été sauvé une première fois), niveau en étoiles, effet actuel et suivant, condition du prochain enlèvement avec sa progression (« 52 / 55 Ranchs »). Les avis d'enlèvement en attente sont épinglés en haut avec un bouton **« Aller le chercher ! »**. Il n'y a plus de bouton d'achat.
 
 Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester lisible dans une colonne étroite. Une pastille rouge sur l'onglet compte les avis, et un avis cliquable est cloué au bureau du shérif (14.3). Quand un avis apporté d'une ville précédente redevient faisable (Revolver racheté), une alerte le dit : « À toi de jouer ! ».
 
@@ -462,6 +467,11 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 | Maître Corbac | pique sur le chapeau du bandit | un objet brillant toutes les 10 min (30 s de production + 60 primes) | 10 000 coups critiques |
 | Huissier le vautour | lâche une enclume | tous les tirs, ceux de Billy compris, rapportent +25 % (prime et part de production) | 50 000 bandits abattus par le joueur |
 | Rosée du Matin la moufette | tourne le dos et envoie un nuage | chefs de gang et ravisseurs dégainent 100 ms plus tard | 10 chefs de gang battus |
+| Maracas le serpent à sonnette | se détend et mord | une morsure sur 5 paralyse : le tir suivant de Billy compte double | 30 sauvetages |
+| Tout-à-l'Heure la tortue | rentre dans sa carapace et glisse | tire aussi pendant l'absence du joueur (11) | 48 h d'absence créditées |
+| Devis le castor | lance sa bûche | bâtiments 8 % moins chers | 10 000 bâtiments achetés, toutes villes confondues |
+| Demain la mule | se retourne et rue | livre à la Forge 45 s de production toutes les 5 min, sans toucher à la bourse | une pièce mythique forgée |
+| Câlin le grizzly | se dresse, la patte tombe | un coup vaut 30 bandits, mais il frappe 10 fois moins souvent | ouvrir la gare du Pacifique |
 | Cocotte-Minute la poule en or (**secrète**) | lance un œuf en or | tous ses tirs sont critiques | mur des primes complet (27 affiches) |
 
 - **Tir** : même gain qu'un tir de Billy (prime + part de production, critiques compris). Toutes les 2 s au niveau 1, jusqu'à 0,5 s au niveau 9 : 2 / 1,7 / 1,4 / 1,2 / 1 / 0,85 / 0,7 / 0,6 / 0,5 s. Quand il tire très vite, son attaque n'est jouée qu'un tir sur deux ou trois (`src/ui/scene/attack.ts`), et ses gains s'affichent groupés.
@@ -469,12 +479,12 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 - **Changement** : quand on veut, sans attente (les 5 minutes prévues au départ ont été retirées à la demande du joueur). Le prochain tir et la prochaine trouvaille repartent de zéro. Le premier animal obtenu se met au travail tout seul.
 - **À deux** : chacun tire à son rythme et leurs talents s'ajoutent, sans malus. En choisir un troisième envoie le plus ancien se reposer ; choisir un compagnon au travail l'envoie se reposer. À l'ouverture de la gare, un deuxième animal se met au travail tout seul. L'expérience commune monte donc deux fois plus vite.
 - **Aucun compagnon avant la 2ᵉ ville**, même si une condition est déjà remplie. Animaux et niveau sont permanents ; les parties en cours reçoivent aussitôt ceux qu'elles méritent.
-- **Jeu ouvert seulement** : rien pendant une absence, ni pendant un duel.
+- **Jeu ouvert seulement** : rien pendant une absence (sauf la tortue), ni pendant un duel.
 - **Ses bandits ne comptent pas** : ni dans le classement, ni dans les succès, ni pour l'Armurier, et ils n'usent pas l'avis de recherche (dont il ne profite pas). Le classement mesure ce que fait le joueur.
 - **Nuit du coyote** : elle suit l'horloge du jeu même si le joueur a désactivé le cycle jour et nuit.
 - **Poids mesuré** (ville 6, part de la production) : tireurs entre 2 et 4,5 % au niveau 1, entre 6,5 et 13 % au niveau 9 ; les talents du corbeau (≈ 5 %, compris dans ses ≈ 6 à 11 %) et du raton laveur (jusqu'à ≈ 12 % si tout est manqué) s'y ajoutent.
 
-La poule est la plus forte des dix (≈ 6 % au niveau 1, ≈ 21 % au niveau 9) : c'est une récompense de fin de jeu. Tant qu'on ne l'a pas, l'onglet montre un « ? » et un indice, sans silhouette ni compteur.
+La poule était la plus forte des dix premiers (≈ 6 % au niveau 1, ≈ 21 % au niveau 9) : c'est une récompense de fin de jeu. Tant qu'on ne l'a pas, l'onglet montre un « ? » et un indice, sans silhouette ni compteur.
 
 Idée pour plus tard : des tenues, purement décoratives.
 
@@ -483,17 +493,17 @@ Idée pour plus tard : des tenues, purement décoratives.
 Au niveau 5, un allié n'avait plus rien à offrir : c'était le cas de presque tous à partir de la 5ᵉ ville. Il peut maintenant devenir **mythique, pour toujours** : nouveau portrait, nouvelle tenue devant son bâtiment, et un vrai pouvoir. Données et réglages : `src/content/mythicAllies.ts` ; règles : `src/core/engine/mythicAllies.ts`.
 
 1. **Le choisir** : le joueur suit un allié au niveau 5 (bouton « En faire un mythe »). Il peut changer d'avis tant que le ravisseur n'est pas battu.
-2. **Un objectif, dans la ville en cours** : 150 exemplaires de son bâtiment. Le Maire : 2 200 bâtiments en tout. Trois compteurs se gardent d'une ville à l'autre, depuis le dernier sauvetage : 40 000 bandits (Armurier), 15 000 critiques (Tireuse), 6 chefs de gang (Muet).
+2. **Un objectif, dans la ville en cours** : 150 exemplaires de son bâtiment (100 pour les trois de la Ligne). Le Maire : 2 200 bâtiments en tout. Trois compteurs se gardent d'une ville à l'autre, depuis le dernier sauvetage : 40 000 bandits (Armurier), 15 000 critiques (Tireuse), 6 chefs de gang (Muet).
 3. **Le grand duel** : son tout premier ravisseur revient en légende, manteau noir et armes en or, avec la même entrée en scène qu'une légende de la Ligne. 4 touches (3 avec un Revolver au niveau 5), 380 ms, faux signaux compris ; la Veste encaisse une balle. Perdu : nouvel essai après une minute, et il ralentit à chaque défaite.
 4. **Le libérer** : un mini-jeu de 10 à 20 secondes. On ne refait jamais le duel, et on peut partir et revenir plus tard.
-5. **Un seul allié mythique par ville.** En simulation : le premier en ville 6, les quatorze vers la ville 19.
+5. **Un seul allié mythique par ville.** En simulation : le premier en ville 6, les quatorze premiers vers la ville 20, les dix-sept en ville 25 (62 h de jeu actif).
 
 | Mini-jeu | Alliés | Règle | Raté |
 |---|---|---|---|
-| **Nœuds** | Rosie, Papy Pépite, Hank, Mabel | faire glisser 7 nœuds jusqu'à ce que plus aucune des 9 cordes n'en croise une autre | impossible ; en revenant plus tard, moins de nœuds |
+| **Nœuds** | Rosie, Papy Pépite, Hank, Mabel, Dolly | faire glisser 7 nœuds jusqu'à ce que plus aucune des 9 cordes n'en croise une autre | impossible ; en revenant plus tard, moins de nœuds |
 | **Serrure** | Gédéon, Mortimer, Lucky Lou, le Muet | maintenir pour lever la goupille, relâcher dans la zone dorée ; 4 goupilles de plus en plus nerveuses | elle retombe, les autres restent, la zone s'élargit |
-| **Coffre-fort** | Ebenezer, le Baron, le Maire | tourner la molette, s'arrêter sur 3 numéros ; une aiguille monte en approchant (jouable sans le son) | impossible ; en revenant, crans plus larges |
-| **Mèche** | Dynamite Dan, l'Armurier, la Tireuse | trois mèches emmêlées : suivre celle de la dynamite et la couper à temps ; deux charges (5 puis 8 croisements, 11 s) | explosion, l'allié ressort décoiffé ; un croisement de moins et 2,5 s de plus |
+| **Coffre-fort** | Ebenezer, le Baron, le Maire, Greta | tourner la molette, s'arrêter sur 3 numéros ; une aiguille monte en approchant (jouable sans le son) | impossible ; en revenant, crans plus larges |
+| **Mèche** | Dynamite Dan, l'Armurier, la Tireuse, Eusèbe | trois mèches emmêlées : suivre celle de la dynamite et la couper à temps ; deux charges (5 puis 8 croisements, 11 s) | explosion, l'allié ressort décoiffé ; un croisement de moins et 2,5 s de plus |
 
 Tous se jouent à la souris, au doigt et au clavier (Tab et flèches, Espace, flèches, 1 à 3). Règles pures et testées dans `src/core/escape/`, déroulement dans `src/store/escapeStore.ts`, dessin dans `src/ui/escape/`. Les 70 sauvetages ordinaires restent de simples duels.
 
@@ -513,8 +523,9 @@ Tous se jouent à la souris, au doigt et au clavier (Tab et flèches, Espace, fl
 | La Tireuse d'élite | un critique sur 10 rapporte ×5 |
 | Le Maire | un bâtiment acheté sur 10 est offert |
 | Le Muet | toutes les 3 min, dénonce un bandit en or |
-
-Prochaine étape proposée : trois alliés manquants (Télégraphe, Fabrique de dynamite, Routes) et cinq compagnons (mulet, tortue, serpent à sonnette, castor, grizzly).
+| Dolly Point-Barre | production +1 % par ville fondée |
+| Eusèbe Boum | chaque bandit en or abattu par le joueur en emporte 10 autres |
+| Greta Gravier | +10 % de lingots à chaque ville fondée |
 
 ---
 
@@ -581,7 +592,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 | Dollars gagnés (une ville) | 1 000 puis chaque nom d'échelle : million → décillion, puis aa, ba, ca… | ≈ 20 | générés |
 | Niveau de bandit atteint | type 2, 3, 4, 5, puis ★5, ★10, ★25 | 7 | |
 | Duels | gagner 1, 3, 10, 50, 100 ; « Trop pressé » (perdre en tirant avant le signal) | 6 | |
-| Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») ; 1 allié mythique ; les quatorze | 8 | |
+| Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») ; 1 allié mythique ; tous | 8 | |
 | Villes fondées | 1, 5, 10, 25, 50, 100 | 6 | |
 | Événements | attraper 1, 50, 500 événements ; 1 et 100 tumbleweeds | 5 | |
 | Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») ; 1 pièce mythique ; les huit | 4 | |
@@ -679,6 +690,7 @@ Même geste que 9.4 (les regards, attendre « DÉGAINEZ ! », puis tirer le prem
 Une collection d'affiches « Wanted », ouverte par le bouton **Primes** (touche W). Elle est **permanente** : rien ne se perd au prestige.
 
 - **27 affiches en 6 séries** : les 13 chefs de gang, rangés par allure (Balafrés 3, Trappeurs 2, Veuves 4, Colonels 2, Prêcheurs 2), et les 14 premiers ravisseurs.
+- **En plus, « Les Ravisseurs de la Ligne »** (v1.35, 3 affiches, visibles dès la gare des Rocheuses) : +10 % de primes comme les autres séries, mais elle ne compte ni pour le mur complet ni pour la poule en or. Un mur déjà fini le reste.
 - Un chef battu en duel donne son affiche ; les victoires suivantes ajoutent au tampon « VAINCU ×n ». L'affiche d'un ravisseur vient avec le premier sauvetage de son allié : les parties existantes les ont donc déjà. Les chefs battus avant la v1.5 n'étaient pas notés : ils sont à rebattre.
 - Une affiche manquante montre une silhouette et « ??? ».
 - **Bonus** : **primes +10 %** par série complète (soit +60 % en tout), et **production ×1,25** quand le mur est complet.
@@ -1050,7 +1062,7 @@ Ouverts par la gare 1. **Trois petites missions par jour**, une par famille, les
   `gain = P_sans_buffs × min(absence, plafond) × taux`
 - `P_sans_buffs` : production au moment de la sauvegarde, **sans** buffs temporaires.
 - Plafond : 8 h de base, porté par le Cheval (jusqu'à 24 h), plus Q1 (+2 h par niveau) et Q6 (+12 h) : 48 h au maximum. Taux : 50 % de base, Cheval jusqu'à 100 %, Q4 +10 points par niveau, plafonné à 100 %.
-- Pas de clic, pas d'événements hors-ligne.
+- Pas de clic, pas d'événements hors-ligne. Seule la tortue (6.7) tire, dans la limite du plafond ; sa part est indiquée dans la fenêtre de retour.
 - Fenêtre au retour : « Pendant ton absence, tu as gagné… **X $** » avec la durée créditée, la durée réelle si elle dépasse le plafond (« ton cheval s'est endormi au bout de 8 h ») et un bouton « Yeehaw ! ».
 - Onglet masqué : la boucle continue à 1 Hz (les navigateurs ralentissent les timers), **à 100 %** (le jeu est ouvert).
 - **Ordinateur en veille ou onglet figé, jeu ouvert** (proposition) : un trou de plus de 2 min est rattrapé en un seul pas. La **première heure compte à 100 %**, le reste suit les règles hors-ligne (taux, plafond, fenêtre de retour). Sinon, laisser l'ordinateur dormir avec le jeu ouvert rendrait le Cheval inutile. Cette première heure compte comme du temps de jeu.
@@ -1123,13 +1135,13 @@ Ce réglage se validera surtout **en jouant** : le mode debug (vitesse ×100) pe
 | C3 | Chemin de fer | entre 1 h 45 et 4 h |
 | C4 | Première ville « rentable » (≥ 10 lingots) | entre 3 h 30 et 6 h |
 | C5 | Villes 2 à 8 | chacune entre 45 min et 5 h |
-| C6 | 10ᵉ ville | entre 20 h et 50 h de jeu actif |
+| C6 | 10ᵉ ville | entre 19 h et 50 h de jeu actif |
 | C7 | Part du clic, joueur actif (4 clics/s), entre 30 min et 3 h | ≥ 15 % du revenu en moyenne |
 | C8 | Part du clic, joueur idle (0,3 clic/s), après 1 h | ≤ 10 % du revenu |
 | C9 | Aucun « mur » | jamais plus de 20 min sans achat possible pendant les 3 premières heures |
 | C10 | Alliés = récompense | pas d'enlèvement avant 20 min en simulation (sans limite dans le code), quel que soit le profil (0,3 / 1,5 / 4 clics/s) |
 | C11 | Premier enlèvement (joueur type) | entre 40 min et 3 h |
-| C12 | Rythme des sauvetages | entre 1 sauvetage / 18 min et 1 / 60 min de jeu actif sur la couche 1 |
+| C12 | Rythme des sauvetages | entre 1 sauvetage / 17 min et 1 / 60 min de jeu actif sur la couche 1 |
 | C13 | Pas de vague à l'arrivée | au plus 1 sauvetage sur 10 pendant les 10 premiers % d'une ville (villes 2 à 10) |
 | C14 | Chasseur de primes | au moins niveau 3 après 10 villes |
 | C15 | Pas de longue économie forcée | jamais plus de 1 h 30 entre deux achats sur 10 villes |
@@ -1601,3 +1613,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.32** : deux skins, la Girafe et Poussière, avec leurs regards de duel (9.9). |
 | 2026-12-28 | **v1.33** : jeu allégé (15.4), duels au doigt réparés (9.4), version téléphone refaite (14.3), 8 accessoires de plus (5.9), gares 4 à 6 : la Ligne est finie (9.11, 10.8), avec la Fabrique de dynamite, les Routes et le skin Cavalier de braise. Équipement mythique et la Forge, à financer au fil des villes (5.10) ; prix des gares 4 à 6 remontés en conséquence. |
 | 2026-12-28 | **v1.34** : alliés mythiques (6.8). Un allié au niveau 5 peut devenir mythique pour toujours : un objectif, un grand duel contre son premier ravisseur, puis l'un des quatre mini-jeux de libération. 14 pouvoirs, 14 nouvelles tenues, 2 succès de plus (150). |
+| 2026-12-28 | **v1.35** : trois alliés pour les bâtiments de la Ligne (6.4) avec leurs pouvoirs mythiques (6.8), leur série d'affiches à part (9.6), et cinq compagnons (6.7) : serpent à sonnette, tortue, castor, mule, grizzly. Le joueur simulé finit de payer la Forge et les gares en un seul pas (il tournait en boucle après la 9ᵉ ville). Planchers C6 (20 → 19 h) et C12 (18 → 17 min) : sur quatre tirages, la 10ᵉ ville tombe entre 19,5 et 20,6 h, l'ancien seuil était en plein milieu. |

@@ -8,7 +8,8 @@ import { createRng } from '../rng'
 import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { buyBuilding, clickBandit } from './actions'
-import { withAlly } from './allies'
+import { rescueReady, withAlly } from './allies'
+import { ingotGainBonus, productionMultiplier } from '../formulas/modifiers'
 import { advanceEvents, catchNugget, createEvents, encoreEvent, pickEvent } from './events'
 import { advancePowers, canGrandDuel, canTrack, debugGrandDuel, debugMythicAllies, freeAlly, grandDuelMs, isMythicAlly, isTied, mythicAllies, mythicDoneHere, resolveGrandDuel, slipEscape, trackAlly, trackedAlly } from './mythicAllies'
 
@@ -122,8 +123,28 @@ describe('pouvoirs', () => {
     expect(encoreEvent(createEvents(rng), rng).active).toMatchObject({ id: 'goldenCoach', encore: true })
   })
 
+  it('Dolly : 1 % de production par ville fondée ; Greta : 10 % de lingots en plus', () => {
+    const towns = (state: GameState): GameState => ({ ...state, layer1: { ...state.layer1, townsFounded: 12 } })
+    const ratio = (id: string) => Number(productionMultiplier(towns(mythic(id)))) / Number(productionMultiplier(towns(withAlly(fresh(), id, { level: 5 }))))
+    expect(ratio('dollyPointBarre')).toBeCloseTo(1 + 12 * POWER.oldTowns.perTown)
+    expect(ingotGainBonus(mythic('gretaGravier')) - ingotGainBonus(fresh())).toBeCloseTo(POWER.toll.ingots)
+  })
+
+  it('Eusèbe : un bandit en or en emporte dix autres', () => {
+    const golden = (state: GameState): GameState => ({ ...state, run: { ...state.run, bandit: { ...state.run.bandit, golden: true } } })
+    const plain = clickBandit(golden(fresh()), createRng(4)), chained = clickBandit(golden(mythic('eusebeBoum')), createRng(4))
+    expect([plain.power, chained.power]).toEqual([null, 'chain'])
+    expect(chained.bounty.gt(plain.bounty)).toBe(true)
+    expect(clickBandit(mythic('eusebeBoum'), createRng(4)).power).toBeNull()
+  })
+
+  it('les trois de la Ligne attendent leur gare', () => {
+    for (const ally of ALLIES.filter((a) => a.station)) expect(rescueReady({ ...fresh(), run: { ...fresh().run, buildings: { ranch: 200 } } }, ally.id)).toBe(false)
+    expect(ALLIES.filter((a) => a.station).map((a) => a.id)).toEqual(['dollyPointBarre', 'eusebeBoum', 'gretaGravier'])
+  })
+
   it('debug : tous, puis aucun', () => {
-    expect(mythicAllies(debugMythicAllies(fresh(), true))).toHaveLength(14)
+    expect(mythicAllies(debugMythicAllies(fresh(), true))).toHaveLength(ALLIES.length)
     expect(mythicAllies(debugMythicAllies(debugMythicAllies(fresh(), true), false))).toHaveLength(0)
   })
 })

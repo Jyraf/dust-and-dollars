@@ -1,8 +1,10 @@
 import { BALANCE } from '../../content/balance'
 import { totalProduction } from '../formulas/buildings'
-import { lanternMultiplier, offlineSettings } from '../formulas/modifiers'
+import { expectedIncomePerClick } from '../formulas/combat'
+import { companionSpeed, lanternMultiplier, offlineSettings, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
+import { companionInterval, companionLevel } from './companions'
 import { withoutBuffs } from './events'
 import { tick } from './tick'
 
@@ -14,12 +16,20 @@ export interface OfflineReport {
   /** Durée réellement créditée, après plafond (ms). */
   creditedMs: number
   rate: number
+  /** Part gagnée par la tortue, comprise dans `gain`. */
+  shots: Decimal
 }
 
 export interface OfflineResult {
   state: GameState
   /** null si rien n'a été gagné (absence trop courte, ou aucun bâtiment). */
   report: OfflineReport | null
+}
+
+/** Ce que la tortue abat en `ms` d'absence, critiques en moyenne ; zéro si elle se repose. */
+function offlineShots(state: GameState, ms: number): Decimal {
+  const turtle = workingCompanions(state).find((def) => def.talent.type === 'offlineShots')
+  return turtle ? expectedIncomePerClick(state).mul(ms / companionInterval(turtle, companionLevel(state), false, companionSpeed(state))) : new Decimal(0)
 }
 
 /**
@@ -30,7 +40,8 @@ export function applyOffline(state: GameState, absenceMs: number): OfflineResult
   if (!(absenceMs > BALANCE.offlineMinMs)) return { state, report: null }
   const { capHours, rate } = offlineSettings(state)
   const creditedMs = Math.min(absenceMs, capHours * 3_600_000)
-  const gain = totalProduction(withoutBuffs(state)).mul(((creditedMs / 1000) * rate) / lanternMultiplier(state))
+  const calm = withoutBuffs(state), shots = offlineShots(calm, creditedMs)
+  const gain = totalProduction(calm).mul(((creditedMs / 1000) * rate) / lanternMultiplier(state)).add(shots)
   if (gain.lte(0)) return { state, report: null }
   const run = state.run.stats
   const perm = state.permanent.stats
@@ -47,7 +58,7 @@ export function applyOffline(state: GameState, absenceMs: number): OfflineResult
         stats: { ...perm, totalEarned: perm.totalEarned.add(gain), offlineMs: perm.offlineMs + creditedMs },
       },
     },
-    report: { gain, absenceMs, creditedMs, rate },
+    report: { gain, absenceMs, creditedMs, rate, shots },
   }
 }
 
@@ -68,5 +79,6 @@ export function mergeReports(a: OfflineReport | null, b: OfflineReport | null): 
     absenceMs: a.absenceMs + b.absenceMs,
     creditedMs: a.creditedMs + b.creditedMs,
     rate: b.rate,
+    shots: a.shots.add(b.shots),
   }
 }

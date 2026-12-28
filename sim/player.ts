@@ -16,7 +16,7 @@ import { EQUIPMENT } from '../src/content/equipment'
 import { CHESTS, TRINKET_SLOTS, TRINKETS } from '../src/content/trinkets'
 import { addChests, gloryReady, openChest, startGlory, wearTrinket } from '../src/core/engine/trinkets'
 import { MYTHIC, MYTHICS } from '../src/content/mythic'
-import { forgeLock, forgeMissing, forgeReady } from '../src/core/formulas/mythic'
+import { forgeLock, forgeMissing, forgeOpen, forgeReady } from '../src/core/formulas/mythic'
 import { advancePowers, canGrandDuel, freeAlly, resolveGrandDuel, trackAlly, trackedAlly } from '../src/core/engine/mythicAllies'
 import { MYTHIC_ALLIES, POWER } from '../src/content/mythicAllies'
 import { forgeMythic, payForge } from '../src/core/engine/forge'
@@ -129,7 +129,7 @@ const goldenPerShot = (state: GameState): number => {
   return chance / (1 - Math.max(0, trinketValue(state, 'goldenAgain') - chance))
 }
 /** Ce que chaque tir rapporte en plus en moyenne : bandits en or et dynamite. */
-const extraPerShot = (state: GameState): Decimal => goldenGain(state).mul(goldenPerShot(state)).add(dynamiteGain(state).div(CHESTS.dynamiteShots))
+const extraPerShot = (state: GameState): Decimal => goldenGain(state).mul(goldenPerShot(state)).add(hasPower(state, 'chain') ? expectedIncomePerClick(state).mul(goldenPerShot(state) * POWER.chain.bandits) : 0).add(dynamiteGain(state).div(CHESTS.dynamiteShots))
 
 /** Un tir sur vingt vaut plusieurs bandits avec l'Arme mythique. */
 const volleys = (state: GameState): number => 1 + Math.max(0, mythicValue(state, 'volley') - 1) / MYTHIC.volleyEvery
@@ -202,7 +202,8 @@ function incomeOf(state: GameState, def: CompanionDef): Decimal {
   const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
   const boost = (1 + sure * (critMultiplier(state) - 1)) / (1 + chance * (critMultiplier(state) - 1))
   const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
-  return expectedIncomePerClick(calm).mul((boost * 1000) / companionInterval(def, companionLevel(state), false, companionSpeed(state)))
+  const weight = def.talent.type === 'heavy' || def.talent.type === 'stampede' ? def.talent.value : 1
+  return expectedIncomePerClick(calm).mul((weight * boost * 1000) / companionInterval(def, companionLevel(state), false, companionSpeed(state)))
 }
 
 function creditCompanion(state: GameState, dtMs: number): GameState {
@@ -426,15 +427,23 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     }
     const currentIncome = income(state, cps)
     const site = currentStation(state)
+    /** Ce qu'il lui reste à verser quand il finit de payer une gare ou la Forge : d'ici là, il n'achète rien d'autre. */
+    let owed = new Decimal(0)
     if (line && isLineOpen(state) && site) {
-      if (state.run.dollars.add(currentIncome.mul(1_200)).gte(missing(state, site.id, 'dollars'))) state = deposit(state, site.id, 'dollars', 1)
+      if (state.run.dollars.add(currentIncome.mul(1_200)).gte(missing(state, site.id, 'dollars'))) {
+        state = deposit(state, site.id, 'dollars', 1)
+        owed = missing(state, site.id, 'dollars')
+      }
       if (canFaceLegend(state, site.id)) {
         state = resolveLegend(state, site.id, { type: 'win', reactionMs: 500 }, Math.max(1, now))
         stationsMs[site.id] = now
       }
     }
     // La Forge, après la gare : quand la fin tombe dans les vingt minutes, il finit de payer ; puis il prend la pièce qui rapporte le plus.
-    if (!forgeReady(state) && state.run.dollars.add(currentIncome.mul(1_200)).gte(forgeMissing(state))) state = payForge(state, 1)
+    if (owed.lte(0) && forgeOpen(state) && !forgeReady(state) && state.run.dollars.add(currentIncome.mul(1_200)).gte(forgeMissing(state))) {
+      state = payForge(state, 1)
+      owed = forgeMissing(state)
+    }
     if (forgeReady(state)) {
       const id = bestMythic(state, cps)
       if (id) {
@@ -467,7 +476,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     }
     if (!best) break
 
-    if (best.waitS <= 0) {
+    if (owed.lte(0) && best.waitS <= 0) {
       const { kind, id } = best.option
       state = kind === 'building' ? buyBuilding(state, id, 1) : buyEquipment(state, id)
       if (achievements) state = checkAchievements(state, 0).state
@@ -481,7 +490,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     }
 
     // Attendre jusqu'à l'achat (arrondi à la milliseconde supérieure), au plus maxStepMs.
-    const step = Math.min(Math.ceil(best.waitS * 1000) + 1, maxStepMs, durationMs - now, nextBreakMs - now, stepLimit(state, events))
+    const step = Math.min(Math.ceil((owed.gt(0) ? owed.div(currentIncome).toNumber() : best.waitS) * 1000) + 1, maxStepMs, durationMs - now, nextBreakMs - now, stepLimit(state, events))
     goldens += (cps * step * goldenPerShot(state)) / 1000
     state = advance(state, step, cps, achievements, events)
     now += step

@@ -183,6 +183,11 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         for (const ms of [70, 140]) window.setTimeout(() => play('shot'), ms)
         floatText(Math.min(middle, stageBox.width - 130), y - 95, t('forge.volley', { count: result.volley }), 'jackpot')
       }
+      if (result.power === 'chain') {
+        play('built')
+        puff(x - 30, y + 24)
+        puff(x + 30, y + 24)
+      }
       if (result.blast) {
         play('built')
         floatText(Math.min(middle, stageBox.width - 130), y - 40, t('bandit.blast'), 'crit')
@@ -195,12 +200,12 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       const size = Math.floor(result.bounty.max(1).log10())
       dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
       const now = performance.now()
-      const fall = fallOf(falls.current++, look, now - lastFall.current > HAT_READY_MS, !!result.blast)
+      const fall = fallOf(falls.current++, look, now - lastFall.current > HAT_READY_MS, !!result.blast || result.power === 'chain')
       // Le premier coup de feu après un moment de calme fait sursauter la rue
       if (now - lastFall.current > 8_000) setStartled((n) => n + 1)
       lastFall.current = now
       // Une rafale en couche plusieurs
-      const more = Array.from({ length: result.volley > 1 ? 2 : 0 }, () => fallOf(falls.current++, look, false))
+      const more = Array.from({ length: result.volley > 1 || result.power === 'chain' ? 2 : 0 }, () => fallOf(falls.current++, look, false))
       setFallen((list) => [...list, ...more, fall].slice(-3))
     },
     [shoot, floatText, dropBills, puff, look, tall],

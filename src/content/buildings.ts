@@ -50,7 +50,7 @@ export const BUILDINGS: readonly BuildingDef[] = [
   { id: 'bank', baseCost: 300e6, baseProduction: 42_000, i18nKey: 'buildings.bank', sprite: 'building.bank', specialty: { type: 'offlineCap', value: 0.5, every: 20 } },
   { id: 'sheriff', baseCost: 4.5e9, baseProduction: 240_000, i18nKey: 'buildings.sheriff', sprite: 'building.sheriff', specialty: { type: 'duelGain', value: 0.1, every: 20 } },
   { id: 'railroad', baseCost: 70e9, baseProduction: 1.5e6, i18nKey: 'buildings.railroad', sprite: 'building.railroad', specialty: { type: 'buildingCost', value: 0.015, every: 20 } },
-  // Pas d'otage pour celui-ci : sa production tient déjà compte de ce qu'un allié apporterait.
+  // Bâtiments de la Ligne : leur production tient déjà compte d'une bonne part de ce qu'un allié apporterait.
   { id: 'telegraph', baseCost: 1.1e12, baseProduction: 1e8, i18nKey: 'buildings.telegraph', sprite: 'building.telegraph', specialty: { type: 'production', value: 0.01, every: 20 }, station: 'rockies' },
   { id: 'dynamite', baseCost: 3e13, baseProduction: 4e8, i18nKey: 'buildings.dynamite', sprite: 'building.dynamite', specialty: { type: 'heistGain', value: 0.1, every: 20 }, station: 'sierra' },
   // Pas de bâtiment : c'est le sol de la rue qui change (assets/street/road.ts).

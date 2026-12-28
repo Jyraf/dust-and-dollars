@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Sprite } from '../../assets/sprites'
+import { ALLIES } from '../../content/allies'
 import { WALL } from '../../content/bosses'
 import { wallSeries } from '../../core/engine/wall'
+import { isBuilt } from '../../core/formulas/modifiers'
 import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useCalmGame } from '../../store/calm'
@@ -9,8 +11,10 @@ import { WantedCard } from './WantedCard'
 
 /** Mur des primes (GDD §9.6) : une affiche par chef battu, rangées par série. */
 export function WallPanel() {
-  const series = wallSeries(useCalmGame())
-  const posters = series.flatMap((s) => s.posters)
+  const game = useCalmGame()
+  // Les ravisseurs de la Ligne n'apparaissent qu'avec leur première gare.
+  const series = wallSeries(game).filter((s) => !s.extra || ALLIES.some((a) => a.station && isBuilt(game, a.station)))
+  const posters = series.filter((s) => !s.extra).flatMap((s) => s.posters)
   const found = posters.filter((p) => p.beaten > 0).length
   const complete = series.filter((s) => s.complete).length
   const full = found === posters.length
@@ -36,7 +40,7 @@ export function WallPanel() {
             </span>
           </h3>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3">
-            {s.posters.map((p) => <Poster key={p.id} id={p.id} beaten={p.beaten} kidnapper={s.id === 'kidnappers'} />)}
+            {s.posters.map((p) => <Poster key={p.id} id={p.id} beaten={p.beaten} kidnapper={s.id === 'kidnappers' || !!s.extra} />)}
           </ul>
         </section>
       ))}

@@ -30,6 +30,7 @@ const SPOTS: Record<string, readonly [building: string, x: number, z: number]> =
   papyPepite: ['prospector', 1.6, -1.8], rosieLasso: ['ranch', 0.6, -2.4], luckyLou: ['saloon', 2.4, -3.4], mortimerLapelle: ['undertaker', 0.6, -2.4], dynamiteDan: ['dynamite', 2.6, -2.6],
   mabelBricABrac: ['generalStore', -1.3, -2.4], hankSansFrein: ['stagecoach', 0.4, -2.4], ebenezerGrosSous: ['bank', -1.7, -2.9], gedeonBourde: ['sheriff', 1.2, -2.2], baronVapeur: ['saloon', -4.4, -4.2],
   gunsmith: ['generalStore', 1.6, -2.6], sharpshooter: ['ranch', -1.6, -2.6], mayor: ['saloon', -1.6, -3.4], bountyHunter: ['sheriff', -1.6, -2.6],
+  dollyPointBarre: ['bank', 1.4, -2.7], eusebeBoum: ['dynamite', 0.6, -2.6], gretaGravier: ['stagecoach', -1.8, -2.4],
 }
 
 const [REST, DIP, LOOK, WAVE, HELLO] = [0, 1, 2, 3, 4] as const
@@ -47,7 +48,7 @@ function Idler({ id, rank }: { id: string; rank: number }) {
   return <Poses frames={[figure(id), ...FOLK_POSES.slice(0, ready).map((p) => folkPose(id, p))]} shown={pose} />
 }
 
-/** Les alliés mythiques (GDD §6.8), dans leur nouvelle tenue, devant leur bâtiment ; les quatre autres, là où il reste de la place. */
+/** Les alliés mythiques (GDD §6.8), dans leur nouvelle tenue, devant leur bâtiment ; les autres, là où il reste de la place. */
 const HEROES = ALLIES.map((ally) => {
   const [building, x, z] = SPOTS[ally.id]!, [left, feet] = near(building, x, z), [, head] = near(building, x, z, 2.35)
   return { id: ally.id, building, x: left, y: feet, h: feet - head }

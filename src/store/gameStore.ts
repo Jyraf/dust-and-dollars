@@ -14,6 +14,7 @@ import {
   setBuyMode,
   unlockDebug,
   updateSettings,
+  type ClickResult,
 } from '../core/engine/actions'
 import { advanceCompanion, checkCompanions, companionLevel, selectCompanion } from '../core/engine/companions'
 import { COMPANION, COMPANIONS } from '../content/companions'
@@ -78,7 +79,7 @@ export interface ShotFeedback {
   /** Bandits abattus d'un coup par la rafale mythique ; 1 = tir ordinaire. */
   volley: number
   /** Coup de pouce d'un allié mythique. */
-  power: 'bullet' | 'superCrit' | 'twice' | null
+  power: ClickResult['power']
 }
 
 /** Un allié mythique vient d'agir tout seul, pour le montrer dans la rue ; `key` change à chaque fois. */
@@ -95,7 +96,7 @@ export const isNight = (game: GameState): boolean => isNightAt(game.permanent.st
 /** Dernière action du compagnon, pour l'animer ; `key` change à chaque fois. */
 export interface CompanionNews {
   key: number
-  kind: 'shot' | 'treasure' | 'tumbleweed' | 'level'
+  kind: 'shot' | 'treasure' | 'forge' | 'tumbleweed' | 'level'
   gain: Decimal | null
   crit: boolean
   /** Plusieurs bandits renversés d'un coup. */
@@ -336,6 +337,7 @@ export const useGame = create<GameStore>((set, get) => ({
       game = step.state
       if (step.report.shot) companionShot = news('shot', step.report.shot.gain, step.report.shot.crit, step.report.shot.crowd)
       if (step.report.treasure) companionFind = news('treasure', step.report.treasure)
+      if (step.report.forged) companionFind = news('forge', step.report.forged)
       if (s.events.tumbleweed && !events.tumbleweed && hasTalent(game, 'catchTumbleweeds')) {
         const caught = catchTumbleweed(game)
         game = caught.state

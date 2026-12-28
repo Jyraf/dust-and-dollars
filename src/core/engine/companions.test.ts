@@ -6,7 +6,7 @@ import { BALANCE } from '../../content/balance'
 import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, COMPANIONS_BY_ID } from '../../content/companions'
 import { lookupForTest } from '../../i18n/lookup.testutil'
 import { bountyFor, shotProduction } from '../formulas/combat'
-import { eventFrequencyMultiplier } from '../formulas/modifiers'
+import { costModifier, eventFrequencyMultiplier } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import { createRng } from '../rng'
 import { deserializeSave, serializeState } from '../save/serialize'
@@ -15,6 +15,9 @@ import type { GameState } from '../state/types'
 import { advanceCompanion, checkCompanions, companionInterval, companionLevel, companionWait, companionXp, selectCompanion } from './companions'
 import { bossReactionMs, rescueReactionMs } from './duels'
 import { catchEvent, eventGain } from './events'
+import { STATIONS } from '../../content/line'
+import { forgeCost, forgeReady } from '../formulas/mythic'
+import { clickBandit } from './actions'
 import { applyOffline } from './offline'
 import { foundTown } from './prestige'
 
@@ -175,6 +178,56 @@ describe('talents', () => {
     expect(checkCompanions(state, 5).joined).not.toContain('hen')
     state.permanent.allies = { ...state.permanent.allies, [ALLIES[0].id]: { ...state.permanent.allies[ALLIES[0].id], level: 1 } }
     expect(checkCompanions(state, 5).joined).toContain('hen')
+  })
+
+  it('serpent : une morsure sur cinq paralyse, et le tir suivant de Billy compte double', () => {
+    const before = game('rattlesnake')
+    expect(advanceCompanion(before, 4 * PACE, false, never).state.permanent.powers.venom).toBeUndefined()
+    const { state } = advanceCompanion(before, 5 * PACE, false, never)
+    const plain = clickBandit({ ...state, permanent: { ...state.permanent, powers: {} } }, createRng(3)), bitten = clickBandit(state, createRng(3))
+    expect(bitten.power).toBe('venom')
+    expect(bitten.bounty.div(plain.bounty).toNumber()).toBeCloseTo(2)
+    expect(clickBandit(bitten.state, createRng(3)).power).toBeNull()
+  })
+
+  it('tortue : elle tire pendant l’absence, sans compter deux fois le reste', () => {
+    const [turtle, other] = ['turtle', 'raccoon'].map((id) => applyOffline(game(id), 3_600_000).report!)
+    expect(other.shots.toNumber()).toBe(0)
+    expect(turtle.shots.gt(0)).toBe(true)
+    expect(turtle.gain.sub(turtle.shots).toNumber()).toBeCloseTo(other.gain.toNumber())
+  })
+
+  it('castor : bâtiments 8 % moins chers', () => {
+    expect(costModifier(game('beaver')) / costModifier(game('raccoon'))).toBeCloseTo(0.92)
+  })
+
+  it('mule : elle remplit la Forge sans toucher à la bourse, et jamais trop', () => {
+    const talent = COMPANIONS_BY_ID.mule.talent as { everyMs: number }
+    const open = game('mule', (s) => { s.layer1.townsFounded = 9 })
+    const { state, report } = advanceCompanion(open, talent.everyMs, false, never)
+    expect(report.forged!.gt(0)).toBe(true)
+    expect(state.permanent.forge.eq(report.forged!)).toBe(true)
+    expect(state.run.dollars.eq(report.shot!.gain)).toBe(true)
+    const nearly = { ...open, permanent: { ...open.permanent, forge: forgeCost(open).sub(1) } }
+    expect(forgeReady(advanceCompanion(nearly, talent.everyMs, false, never).state)).toBe(true)
+    // Forge pas encore ouverte : rien.
+    expect(advanceCompanion(game('mule'), talent.everyMs, false, never).report.forged).toBeNull()
+  })
+
+  it('grizzly : un coup énorme, dix fois moins souvent', () => {
+    const before = game('grizzly')
+    expect(advanceCompanion(before, PACE * 10 - 1, false, never).report.shot).toBeNull()
+    expect(advanceCompanion(before, PACE * 10, false, never).report.shot!.gain.toNumber()).toBeCloseTo(shot(before).mul(30).toNumber())
+  })
+
+  it('les cinq nouveaux arrivent chacun par leur chemin', () => {
+    const joined = (edit: (s: GameState) => void) => { const s = createInitialState(0, createRng(1)); s.layer1.townsFounded = 1; edit(s); return checkCompanions(s, 5).joined }
+    expect(joined((s) => { s.permanent.stats.rescues = 30 })).toContain('rattlesnake')
+    expect(joined((s) => { s.permanent.stats.offlineMs = 48 * 3_600_000 })).toContain('turtle')
+    expect(joined((s) => { s.permanent.stats.buildingsBought = 10_000 })).toContain('beaver')
+    expect(joined((s) => { s.permanent.mythics = { hat: 1 } })).toContain('mule')
+    expect(joined((s) => { s.permanent.line = Object.fromEntries(STATIONS.map((x) => [x.id, { ...s.permanent.line[x.id], builtAt: 1 }])) as typeof s.permanent.line })).toContain('grizzly')
+    expect(joined(() => {})).toEqual(['armadillo'])
   })
 
   it('corbeau : un objet brillant de temps en temps', () => {

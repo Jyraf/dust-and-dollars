@@ -5,10 +5,12 @@ import { BOSSES } from './bosses'
  * Compagnons (GDD §6.7) : un seul actif à la fois, deux avec la gare des Grandes Plaines ; il tire tout seul pendant que le jeu est ouvert.
  * Ajouter un compagnon = une ligne ici, ses textes (`companions.<id>`) et ses dessins (`companion.<id>` et `.attack`).
  */
-export type CompanionId = 'armadillo' | 'raccoon' | 'opossum' | 'giraffe' | 'coyote' | 'buffalo' | 'raven' | 'vulture' | 'skunk' | 'hen'
+export type CompanionId = 'armadillo' | 'raccoon' | 'opossum' | 'giraffe' | 'coyote' | 'buffalo' | 'raven' | 'vulture' | 'skunk' | 'mule' | 'turtle' | 'rattlesnake' | 'beaver' | 'grizzly' | 'hen'
 
 export type CompanionCondition =
-  | { type: 'towns' | 'tumbleweeds' | 'duelsLost' | 'events' | 'crits' | 'kills' | 'bossWins' | 'wall'; value: number }
+  | { type: 'towns' | 'tumbleweeds' | 'duelsLost' | 'events' | 'crits' | 'kills' | 'bossWins' | 'wall' | 'rescues' | 'bought' | 'offlineHours' | 'mythicGear'; value: number }
+  /** Une gare de la Ligne, ouverte. */
+  | { type: 'station'; stationId: string; value: 1 }
   | { type: 'owned'; buildingId: string; value: number }
 
 export type CompanionTalent =
@@ -25,11 +27,21 @@ export type CompanionTalent =
   | { type: 'nightSpeed'; value: number }
   /** Renverse `value` bandits d'un coup, mais met `slow` fois plus de temps. */
   | { type: 'stampede'; value: number; slow: number }
+  /** Un seul coup, énorme, qui met `slow` fois plus de temps. */
+  | { type: 'heavy'; value: number; slow: number }
+  /** Un tir sur `every` paralyse : le prochain tir de Billy vaut `value` fois plus. */
+  | { type: 'paralyze'; every: number; value: number }
+  /** Prix des bâtiments multiplié par `value`. */
+  | { type: 'buildingCost'; value: number }
+  /** Verse à la Forge, toutes les `everyMs`, de l'argent qui ne sort pas de la bourse. */
+  | { type: 'forge'; everyMs: number; productionSeconds: number }
+  /** Tire aussi pendant l'absence du joueur, dans la limite du hors-ligne. */
+  | { type: 'offlineShots' }
   /** Rapporte un objet brillant toutes les `everyMs`. */
   | { type: 'treasure'; everyMs: number; productionSeconds: number; bounties: number }
 
 /** Façon d'attaquer, pour l'animation. */
-export type CompanionMove = 'roll' | 'dash' | 'gun' | 'bonk' | 'leap' | 'charge' | 'dive' | 'drop' | 'spray' | 'egg'
+export type CompanionMove = 'roll' | 'dash' | 'gun' | 'bonk' | 'leap' | 'charge' | 'dive' | 'drop' | 'spray' | 'egg' | 'kick' | 'slide' | 'strike' | 'log' | 'maul'
 
 export interface CompanionDef {
   id: CompanionId
@@ -50,7 +62,12 @@ export const COMPANIONS: readonly CompanionDef[] = [
   { id: 'raven', condition: { type: 'crits', value: 10_000 }, talent: { type: 'treasure', everyMs: 600_000, productionSeconds: 30, bounties: 60 }, move: 'dive' },
   { id: 'vulture', condition: { type: 'kills', value: 50_000 }, talent: { type: 'shotMult', value: 1.25 }, move: 'drop' },
   { id: 'skunk', condition: { type: 'bossWins', value: 10 }, talent: { type: 'duelSlow', value: 100 }, move: 'spray' },
-  { id: 'hen', condition: { type: 'wall', value: BOSSES.length + ALLIES.length }, talent: { type: 'critEvery', value: 1 }, move: 'egg', secret: true },
+  { id: 'rattlesnake', condition: { type: 'rescues', value: 30 }, talent: { type: 'paralyze', every: 5, value: 2 }, move: 'strike' },
+  { id: 'turtle', condition: { type: 'offlineHours', value: 48 }, talent: { type: 'offlineShots' }, move: 'slide' },
+  { id: 'beaver', condition: { type: 'bought', value: 10_000 }, talent: { type: 'buildingCost', value: 0.92 }, move: 'log' },
+  { id: 'mule', condition: { type: 'mythicGear', value: 1 }, talent: { type: 'forge', everyMs: 300_000, productionSeconds: 45 }, move: 'kick' },
+  { id: 'grizzly', condition: { type: 'station', stationId: 'pacific', value: 1 }, talent: { type: 'heavy', value: 30, slow: 10 }, move: 'maul' },
+  { id: 'hen', condition: { type: 'wall', value: BOSSES.length + ALLIES.filter((a) => !a.station).length }, talent: { type: 'critEvery', value: 1 }, move: 'egg', secret: true },
 ]
 
 export const COMPANIONS_BY_ID: Record<string, CompanionDef> = Object.fromEntries(COMPANIONS.map((c) => [c.id, c]))

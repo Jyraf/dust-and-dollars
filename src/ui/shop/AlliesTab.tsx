@@ -2,7 +2,7 @@ import { Sprite } from '../../assets/sprites'
 import { ALLIES, ALLIES_BY_ID, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { canRescue, rescueReactionMs, rescueRules } from '../../core/engine/duels'
 import { armedFor, kidnappingProgress, noticeVisible, rescueReady, safeInThisTown, rescueRetryMs } from '../../core/engine/allies'
-import { allyLevel } from '../../core/formulas/modifiers'
+import { allyLevel, isBuilt } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { MYTHIC_ALLIES } from '../../content/mythicAllies'
@@ -13,7 +13,7 @@ import { useGame } from '../../store/gameStore'
 import { useCalmGame } from '../../store/calm'
 import { allyConditionText, allyEffectText, allyName, kidnapperText } from './allyText'
 
-/** Onglet Alliés (GDD §6.6) : avis d'enlèvement en haut, puis les 14 alliés. */
+/** Onglet Alliés (GDD §6.6) : avis d'enlèvement en haut, puis tous les alliés. */
 export function AlliesTab() {
   const game = useCalmGame()
   // Ceux qu'on peut sauver tout de suite d'abord.
@@ -31,7 +31,7 @@ export function AlliesTab() {
         </section>
       )}
       <p className="mb-2 text-xs italic text-ink/70">{t(nobodyYet ? 'allies.intro' : 'allies.hint')}</p>
-      {ALLIES.map((def) => (
+      {ALLIES.filter((def) => !def.station || isBuilt(game, def.station) || allyLevel(game, def.id) > 0).map((def) => (
         <AllyRow key={def.id} def={def} />
       ))}
     </div>

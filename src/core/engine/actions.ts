@@ -29,8 +29,8 @@ export interface ClickResult {
   silver: boolean
   /** Bandits abattus d'un coup par la rafale de l'Arme mythique ; 1 = tir ordinaire. */
   volley: number
-  /** Un allié mythique y a mis du sien (GDD §6.8) : le plus gros effet du tir. */
-  power: 'bullet' | 'superCrit' | 'twice' | null
+  /** Un allié mythique y a mis du sien (GDD §6.8), ou le serpent : le plus gros effet du tir. */
+  power: 'bullet' | 'chain' | 'superCrit' | 'venom' | 'twice' | null
 }
 
 /** Gros lot d'un bandit en or, hors bonus temporaires (GDD §3.7). */
@@ -59,8 +59,11 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
   const superCrit = crit && withProduction && hasPower(state, 'superCrit') && (state.permanent.stats.crits + 1) % POWER.superCrit.every === 0
   const bullet = withProduction && hasPower(state, 'bullet') && (state.permanent.powers.bullet ?? 0) >= POWER.bullet.everyMs
   const twice = withProduction && hasPower(state, 'twice') && rng() < POWER.twice.chance
-  const boost = (superCrit ? POWER.superCrit.mult : 1) * (bullet ? POWER.bullet.mult : 1) * (twice ? 2 : 1)
-  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(blast ?? 0)
+  // Le serpent a mordu ce bandit : il ne bouge plus (GDD §6.7).
+  const venom = withProduction ? (state.permanent.powers.venom ?? 0) : 0
+  const boost = (superCrit ? POWER.superCrit.mult : 1) * (bullet ? POWER.bullet.mult : 1) * (twice ? 2 : 1) * (venom || 1)
+  const chained = golden !== null && withProduction && hasPower(state, 'chain') ? base.mul(POWER.chain.bandits) : null
+  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(chained ?? 0).add(blast ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
@@ -86,7 +89,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
       },
       permanent: {
         ...state.permanent,
-        powers: bullet ? { ...state.permanent.powers, bullet: 0 } : state.permanent.powers,
+        powers: bullet || venom ? { ...state.permanent.powers, ...(bullet && { bullet: 0 }), ...(venom && { venom: 0 }) } : state.permanent.powers,
         stats: {
           ...perm,
           clicks: perm.clicks + 1,
@@ -98,7 +101,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         },
       },
   }
-  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast, silver, volley, power: bullet ? 'bullet' : superCrit ? 'superCrit' : twice ? 'twice' : null }
+  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast, silver, volley, power: bullet ? 'bullet' : chained ? 'chain' : superCrit ? 'superCrit' : venom ? 'venom' : twice ? 'twice' : null }
 }
 
 /** Achat de bâtiments selon le mode ×1 / ×10 / ×100 / Max. Renvoie l'état inchangé si inabordable. */

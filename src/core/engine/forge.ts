@@ -1,7 +1,7 @@
 import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { MYTHICS, MYTHICS_BY_ID } from '../../content/mythic'
 import { mythicLevel } from '../formulas/modifiers'
-import { forgeAmount, forgeCost, forgeLock, forgeMissing, forgeReady } from '../formulas/mythic'
+import { forgeAmount, forgeCost, forgeLock, forgeMissing, forgeOpen, forgeReady } from '../formulas/mythic'
 import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
 
@@ -12,6 +12,13 @@ export function payForge(state: GameState, share: number): GameState {
   // Le dernier versement tombe juste, sans reste d'arrondi.
   const forge = amount.gte(forgeMissing(state)) ? forgeCost(state) : state.permanent.forge.add(amount)
   return { ...state, run: { ...state.run, dollars: Decimal.max(0, state.run.dollars.sub(amount)) }, permanent: { ...state.permanent, forge } }
+}
+
+/** Argent qui tombe directement dans la Forge, sans toucher à la bourse (la mule, GDD §6.7) ; jamais plus que ce qui manque. */
+export function feedForge(state: GameState, amount: Decimal): { state: GameState; paid: Decimal } {
+  const paid = forgeOpen(state) ? Decimal.min(amount, forgeMissing(state)) : new Decimal(0)
+  if (paid.lte(0)) return { state, paid: new Decimal(0) }
+  return { state: { ...state, permanent: { ...state.permanent, forge: state.permanent.forge.add(paid) } }, paid }
 }
 
 /** Cagnotte pleine : forge la pièce choisie, ou son étoile suivante. État inchangé si c'est impossible. */

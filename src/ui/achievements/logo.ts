@@ -1,3 +1,4 @@
+import { ALLIES } from '../../content/allies'
 import { ACHIEVEMENTS, type AchievementDef } from '../../content/achievements'
 import { BANDIT_TYPES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
@@ -33,7 +34,7 @@ const SINGLE: Record<string, () => AchievementLogo> = {
   'duels-falseStart': () => ({ sprite: 'badge.tooSoon', label: t('achievements.badge.tooSoon') }),
   'rescues-flawless': () => ({ sprite: 'ally.luckyLou', label: t('achievements.badge.flawless') }),
   'mythicAlly-one': () => ({ sprite: 'ally.papyPepite.mythic', label: '1' }),
-  'mythicAlly-all': () => ({ sprite: 'ally.rosieLasso.mythic', label: '14' }),
+  'mythicAlly-all': () => ({ sprite: 'ally.rosieLasso.mythic', label: String(ALLIES.length) }),
   'secret-tickle': () => ({ sprite: 'badge.feather', label: '' }),
   'secret-debug': () => ({ sprite: 'badge.bug', label: '' }),
   'secret-idle': () => ({ sprite: 'badge.sleep', label: '' }),

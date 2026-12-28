@@ -18,6 +18,7 @@ export const KIDNAPPER_LOOKS: Record<string, BossLook> = {
   papyPepite: 'trapper', rosieLasso: 'outlaw', luckyLou: 'outlaw', mortimerLapelle: 'preacher', dynamiteDan: 'widow',
   mabelBricABrac: 'colonel', hankSansFrein: 'trapper', ebenezerGrosSous: 'widow', gedeonBourde: 'outlaw', baronVapeur: 'trapper',
   gunsmith: 'colonel', sharpshooter: 'preacher', mayor: 'colonel', bountyHunter: 'widow',
+  dollyPointBarre: 'colonel', eusebeBoum: 'preacher', gretaGravier: 'outlaw',
 }
 
 /** Dessin du ravisseur : le premier a ses couleurs, puis vient sa famille (cousin, tante, grand-père, mère : `allies.relatives`). */
