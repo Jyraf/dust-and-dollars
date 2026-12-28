@@ -4,6 +4,7 @@ import { ACHIEVEMENTS_BY_ID } from '../../content/achievements'
 import { CONTRACTS_BY_ID } from '../../content/contracts'
 import { formatNumber } from '../../core/numbers/format'
 import { Sprite } from '../../assets/sprites'
+import { isTied } from '../../core/engine/mythicAllies'
 import { allyLevel, specialtyLevel } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
@@ -37,6 +38,7 @@ function achievementLabel(toast: Toast): string {
 
 function kidnappingLabel(toast: Toast): string {
   if (!toast.refId) return t(toast.kind === 'ready' ? 'allies.readyMore' : 'allies.kidnappedMore', { count: toast.more ?? 0 })
+  if (toast.kind === 'grandDuel') return isTied(useGame.getState().game, toast.refId) ? t('mythicAllies.toastTied') : t('mythicAllies.toastLabel', { name: t(`allies.${toast.refId}.kidnapper`) })
   if (toast.kind === 'ready') return t('allies.readyLabel', { name: t(`allies.${toast.refId}.name`) })
   const again = allyLevel(useGame.getState().game, toast.refId) > 0
   return t(again ? 'allies.kidnappedLabel' : 'allies.kidnappedFirst', { name: t(`allies.${toast.refId}.name`) })
@@ -56,7 +58,8 @@ function ToastItem({ toast }: { toast: Toast }) {
   }, [toast.id, dismiss])
 
   const ready = toast.kind === 'ready'
-  const kidnapping = ready || toast.kind === 'kidnapping'
+  const grand = toast.kind === 'grandDuel'
+  const kidnapping = ready || grand || toast.kind === 'kidnapping'
   const town = toast.kind === 'town'
   const poster = toast.kind === 'poster'
   const synced = toast.kind === 'synced'
@@ -110,7 +113,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {siege ? t('raid.toastTitle') : line ? t('line.title') : contract ? t('contracts.toast') : skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {siege ? t('raid.toastTitle') : line ? t('line.title') : contract ? t('contracts.toast') : skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : grand ? 'mythicAllies.toast' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>

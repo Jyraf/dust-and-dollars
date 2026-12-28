@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { EventId } from '../content/events'
+import { EVENTS_BY_ID, type EventId } from '../content/events'
+import { POWER } from '../content/mythicAllies'
 import { checkAchievements } from '../core/engine/achievements'
 import {
   buyBuilding,
@@ -25,11 +26,15 @@ import {
   advanceEvents,
   catchEvent,
   catchTumbleweed,
+  catchNugget,
   clearEvent,
+  clearNugget,
   clearTumbleweed,
+  encoreEvent,
   createEvents,
   resolveHeist,
   spawnEvent,
+  spawnNugget,
   spawnTumbleweed,
   type EventsState,
 } from '../core/engine/events'
@@ -42,8 +47,9 @@ import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, cleanSlots, openChest, slotCount, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
+import { advancePowers, debugGrandDuel, debugMythicAllies, freeAlly, mythicCalls, resolveGrandDuel, slipEscape, trackAlly, type PowerReport } from '../core/engine/mythicAllies'
 import { debugForge, forgeMythic, payForge } from '../core/engine/forge'
-import { eventDurationMultiplier, eventFrequencyMultiplier, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
+import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -71,7 +77,17 @@ export interface ShotFeedback {
   blast: Decimal | null
   /** Bandits abattus d'un coup par la rafale mythique ; 1 = tir ordinaire. */
   volley: number
+  /** Coup de pouce d'un allié mythique. */
+  power: 'bullet' | 'superCrit' | 'twice' | null
 }
+
+/** Un allié mythique vient d'agir tout seul, pour le montrer dans la rue ; `key` change à chaque fois. */
+export interface PowerNews {
+  key: number
+  kind: 'tune' | 'interest' | 'informer' | 'lasso'
+  gain: Decimal | null
+}
+const newsOf = ({ tune, interest, informer }: PowerReport): Omit<PowerNews, 'key'> | null => (tune ? { kind: 'tune', gain: null } : informer ? { kind: 'informer', gain: null } : interest ? { kind: 'interest', gain: interest } : null)
 
 /** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
 export const isNight = (game: GameState): boolean => isNightAt(game.permanent.stats.playTimeMs + useUi.getState().timeShiftMs)
@@ -90,6 +106,7 @@ interface GameStore {
   game: GameState
   companionShot: CompanionNews | null
   companionFind: CompanionNews | null
+  powerNews: PowerNews | null
   selectCompanion: (id: string) => void
   debugCompanions: () => void
   debugCompanionLevel: () => void
@@ -113,6 +130,15 @@ interface GameStore {
   catchTumbleweed: () => Decimal | null
   resolveBossDuel: (outcome: DuelOutcome, bossId: string) => Decimal
   resolveRescue: (allyId: string, outcome: DuelOutcome) => void
+  catchNugget: () => Decimal | null
+  /** Choisit l'allié à rendre mythique (GDD §6.8). */
+  trackAlly: (id: string) => void
+  resolveGrandDuel: (outcome: DuelOutcome) => void
+  slipEscape: (id: string) => void
+  freeAlly: (id: string) => void
+  debugGrandDuel: (id: string) => void
+  debugMythicAllies: (all: boolean) => void
+  debugNugget: () => void
   /** Encaisse le butin de l'attaque du train. */
   resolveHeist: (bags: number) => { gain: Decimal; record: boolean }
   /** Récompenses du siège en coop, une fois par étape ; une répétition (debug) les montre sans les verser. */
@@ -209,6 +235,8 @@ function storage(): KeyValueStore | null {
 
 /** Alliés sauvables au dernier passage ; null au chargement, où l'onglet Alliés suffit à le dire. */
 let ready: string[] | null = null
+/** Allié mythique pour lequel il y a quelque chose à faire ; null au chargement. */
+let calling: string | null = null
 
 /**
  * Toute modification de l'état passe par ici : on vérifie enlèvements et succès, et on notifie l'interface.
@@ -231,6 +259,10 @@ function commit(game: GameState): GameState {
   const back = before ? newlyReady(before, checked, kidnapped) : []
   if (back.length > 0) queueMicrotask(() => useUi.getState().pushReady(back))
   ready = readyAllies(checked)
+  // Le ravisseur de l'allié suivi vient d'arriver en ville.
+  const calls = mythicCalls(checked) ? checked.permanent.trackedAlly : ''
+  if (calling !== null && calls && calls !== calling) queueMicrotask(() => useUi.getState().pushGrandDuel(calls))
+  calling = calls
   const { state: escorted, joined } = checkCompanions(checked, Date.now())
   if (joined.length > 0) queueMicrotask(() => useUi.getState().pushCompanions(joined))
   const work = advanceContracts(escorted, dayNumber(Date.now()))
@@ -275,6 +307,7 @@ export const useGame = create<GameStore>((set, get) => ({
 
   companionShot: null,
   companionFind: null,
+  powerNews: null,
 
   advance: (dtMs, visible) =>
     set((s) => {
@@ -284,10 +317,21 @@ export const useGame = create<GameStore>((set, get) => ({
         const { streak, stats } = s.game.run
         return { game: commitTime({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }, dtMs) }
       }
-      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible }
+      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible, nuggets: hasPower(s.game, 'nugget'), trains: hasPower(s.game, 'trains') ? POWER.trains.weight : 1 }
       const events = advanceEvents(s.events, clock, rng)
       const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false, crowd = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit, crowd })
-      let { companionShot, companionFind } = s
+      let { companionShot, companionFind, powerNews } = s
+      const powers = advancePowers(game, dtMs)
+      game = powers.state
+      const done = newsOf(powers.report)
+      if (done) powerNews = { key: ++newsKey, ...done }
+      // Rosie rattrape au lasso ce que le joueur a laissé filer ; ni duel ni train, il faut y être.
+      const missed = s.events.active && !events.active ? s.events.active.id : null
+      if (missed && hasPower(game, 'lasso') && rng() < POWER.lasso.chance && ['gain', 'buff'].includes(EVENTS_BY_ID[missed].effect.type)) {
+        const caught = catchEvent(game, missed)
+        game = caught.state
+        powerNews = { key: ++newsKey, kind: 'lasso', gain: caught.gain }
+      }
       const step = advanceCompanion(game, dtMs, isNight(game), rng)
       game = step.state
       if (step.report.shot) companionShot = news('shot', step.report.shot.gain, step.report.shot.crit, step.report.shot.crowd)
@@ -298,7 +342,7 @@ export const useGame = create<GameStore>((set, get) => ({
         companionFind = news('tumbleweed', caught.gain)
       }
       if (step.report.levelUp) companionFind = news('level', null)
-      return { game: commitTime(game, dtMs), events, companionShot, companionFind }
+      return { game: commitTime(game, dtMs), events, companionShot, companionFind, powerNews }
     }),
 
   // Il ne manque plus qu'un bandit pour le niveau suivant.
@@ -338,7 +382,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const { active } = get().events
     if (!active) return null
     const result = catchEvent(get().game, active.id)
-    set((s) => ({ game: commit(result.state), events: clearEvent(s.events, rng, mythicValue(s.game, 'eventAgain')) }))
+    set((s) => ({ game: commit(result.state), events: active.id === 'goldenCoach' && !active.encore && hasPower(s.game, 'encore') ? encoreEvent(s.events, rng, eventDurationMultiplier(s.game)) : clearEvent(s.events, rng, mythicValue(s.game, 'eventAgain')) }))
     return { id: active.id, gain: result.gain }
   },
 
@@ -361,6 +405,29 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   resolveRescue: (allyId, outcome) => set((s) => ({ game: commit(resolveRescue(s.game, allyId, outcome)) })),
+
+  catchNugget: () => {
+    if (!get().events.nugget) return null
+    const { state, gain } = catchNugget(get().game)
+    set((s) => ({ game: commit(state), events: clearNugget(s.events) }))
+    return gain
+  },
+  trackAlly: (id) => {
+    set((s) => ({ game: commit(trackAlly(s.game, id)) }))
+    get().save()
+  },
+  resolveGrandDuel: (outcome) => {
+    set((s) => ({ game: commit(resolveGrandDuel(s.game, outcome)) }))
+    get().save()
+  },
+  slipEscape: (id) => set((s) => ({ game: slipEscape(s.game, id) })),
+  freeAlly: (id) => {
+    set((s) => ({ game: commit(freeAlly(s.game, id)) }))
+    get().save()
+  },
+  debugGrandDuel: (id) => set((s) => ({ game: commit(debugGrandDuel(s.game, id)) })),
+  debugMythicAllies: (all) => set((s) => ({ game: commit(debugMythicAllies(s.game, all)) })),
+  debugNugget: () => set((s) => ({ events: spawnNugget(s.events, rng) })),
 
   resolveHeist: (bags) => {
     const { state, gain, record } = resolveHeist(get().game, bags)
@@ -443,7 +510,7 @@ export const useGame = create<GameStore>((set, get) => ({
     const result = clickBandit(get().game, rng, countsForProduction(performance.now()))
     set({ game: commit(result.state) })
     if (result.chest) useUi.getState().pushChest()
-    return { crit: result.crit, bounty: result.bounty, golden: result.golden, chest: result.chest, blast: result.blast, silver: result.silver, volley: result.volley }
+    return { crit: result.crit, bounty: result.bounty, golden: result.golden, chest: result.chest, blast: result.blast, silver: result.silver, volley: result.volley, power: result.power }
   },
 
   buy: (buildingId) =>

@@ -7,7 +7,7 @@ export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests'
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
+  kind: 'achievement' | 'kidnapping' | 'ready' | 'grandDuel' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -25,6 +25,7 @@ interface UiStore {
   /** La partie vient d'un autre appareil. */
   pushSynced: () => void
   pushTown: (name: string) => void
+  pushGrandDuel: (id: string) => void
   pushPoster: (bossId: string) => void
   pushCompanions: (ids: readonly string[]) => void
   /** Un bâtiment vient de gagner un niveau de spécialité. */
@@ -73,6 +74,7 @@ export const useUi = create<UiStore>((set) => ({
   pushKidnappings: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'kidnapping', ids) })),
   pushReady: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'ready', ids) })),
   pushSynced: () => set((s) => ({ toasts: withToasts(s.toasts, 'synced', ['']) })),
+  pushGrandDuel: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'grandDuel', [id]) })),
   pushTown: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'town', [name]) })),
   pushPoster: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'poster', [id]) })),
   pushCompanions: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'companion', ids) })),

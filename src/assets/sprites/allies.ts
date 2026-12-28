@@ -38,14 +38,35 @@ export const ALLY_ART: Record<string, AllyArt> = {
   bountyHunter: { clothes: 'slate', hair: 'black', hat: cowboy('black', 'orange'), bandana: 'orange' },
 }
 
-export function allyCanvas(id: string, tied: boolean): Canvas {
-  const o = ALLY_ART[id]
+/** Portraits des alliés mythiques (GDD §6.8), dans la tenue qu'ils portent dans la rue. */
+const MYTHIC: Record<string, Partial<AllyArt>> = {
+  papyPepite: { clothes: 'brown', hat: cowboy('brown', 'gold') },
+  rosieLasso: { clothes: 'cream', shirt: 'red', hat: cowboy('white', 'red') },
+  luckyLou: { clothes: 'purple', hat: { kind: 'bowler', felt: 'purple', band: 'gold' } },
+  mortimerLapelle: { clothes: 'black', shirt: 'purple', hat: top('black', 'purple') },
+  dynamiteDan: { clothes: 'red', shirt: 'black' },
+  mabelBricABrac: { clothes: 'purple', style: undefined, hat: cowboy('purple', 'gold') },
+  hankSansFrein: { clothes: 'dark', shirt: 'orange', hat: cowboy('black', 'orange') },
+  ebenezerGrosSous: { clothes: 'cream', shirt: 'green', hat: top('cream', 'green') },
+  gedeonBourde: { clothes: 'tan', shirt: 'navy', hat: cowboy('white', 'gold') },
+  baronVapeur: { clothes: 'red', shirt: 'black', hat: top('black', 'red') },
+  gunsmith: { clothes: 'red', apron: 'black', style: undefined, hat: { kind: 'bowler', felt: 'black', band: 'gold' } },
+  sharpshooter: { clothes: 'white', shirt: 'purple', hat: cowboy('white', 'purple') },
+  mayor: { clothes: 'white', shirt: 'navy', hat: top('white', 'navy') },
+  bountyHunter: { clothes: 'red', bandana: 'black', hat: cowboy('black', 'red') },
+}
+
+/** `messy` : la mèche vient de lui sauter au nez. */
+export function allyCanvas(id: string, tied: boolean, mythic = false, messy = false): Canvas {
+  const o: AllyArt = mythic ? { ...ALLY_ART[id], ...MYTHIC[id] } : messy ? { ...ALLY_ART[id], hat: undefined, style: 'singed', skin: 'sooty' } : ALLY_ART[id]
   const skin = o.skin ?? 'skin'
   const s = new Sheet(30, 32)
   if (o.style === 'long') s.spans([[8, 8, 21], [16, 7, 22], [25, 6, 23]], o.hair)
   // Épaules et col
   s.spans([[22, 11, 18], [24, 6, 23], [27, 3, 26], [31, 2, 27]], o.clothes, { shade: 3 })
   if (o.shirt) s.spans([[22, 12, 17], [31, 14, 15]], o.shirt, { shade: 1 })
+  // Revers liserés d'or
+  if (mythic) for (let y = 23; y < 32; y++) s.px(11 - Math.floor((y - 22) / 5), y, tone('gold', y % 3 ? 1 : 0)).px(18 + Math.floor((y - 22) / 5), y, tone('gold', y % 3 ? 2 : 1))
   if (o.apron) s.spans([[25, 9, 20], [31, 8, 21]], o.apron).limb([[10, 24], [9, 23]], 0.6, o.apron, { shade: 0 }).limb([[19, 24], [20, 23]], 0.6, o.apron, { shade: 0 })
   if (o.shirt === 'white' && !o.woman) s.stamp(12, 23, ['kr.rk.', 'krrrk.', '.k.k..'], { k: INK, r: tone(id === 'mortimerLapelle' ? 'purple' : 'red') })
   if (o.star) s.stamp(20, 25, ['..l..', 'lllmm', '.lmm.', '.m.m.'], keys('gold'))

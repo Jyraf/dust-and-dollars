@@ -2,14 +2,15 @@
  * Événements, virevoltants et chefs de gang du joueur simulé (GDD §12.1).
  * Tirages à graine fixe : même profil, même partie. Effets et gains viennent du vrai code de `core/`.
  */
-import { EVENT_TIMING, EVENTS_BY_ID } from '../src/content/events'
-import { catchEvent, resolveHeist, catchTumbleweed, pickEvent } from '../src/core/engine/events'
+import { POWER } from '../src/content/mythicAllies'
+import { EVENT_TIMING, EVENTS, EVENTS_BY_ID } from '../src/content/events'
+import { catchEvent, resolveHeist, catchNugget, catchTumbleweed, pickEvent } from '../src/core/engine/events'
 import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
 import { resolveRaid } from '../src/core/engine/raids'
 import { STAGES } from '../src/content/raid'
 import { MYTHIC } from '../src/content/mythic'
-import { eventDurationMultiplier, eventFrequencyMultiplier, mythicValue } from '../src/core/formulas/modifiers'
+import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, mythicValue } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
 import type { GameState } from '../src/core/state/types'
 
@@ -27,6 +28,7 @@ export class SimEvents {
   /** Délais restants, en ms de jeu à fréquence ×1. */
   private eventMs: number
   private tumbleweedMs: number
+  private nuggetMs: number = POWER.nugget.everyMs
   private raidMs = RAID_EVERY_MS
   private raids = 0
 
@@ -60,9 +62,12 @@ export class SimEvents {
     }
     if (this.eventMs <= 0) {
       let again = false
-      const def = pickEvent(this.rng)
+      const def = pickEvent(this.rng, EVENTS, hasPower(state, 'trains') ? POWER.trains.weight : 1)
       const caught = this.rng() < Math.min(1, this.catchRate * eventDurationMultiplier(state))
       const reactionMs = between(this.rng, REACTION_MS)
+      // Hank fait repasser la diligence ; Rosie rattrape le reste.
+      if (caught && def.id === 'goldenCoach' && hasPower(state, 'encore')) next = catchEvent(next, def.id).state
+      if (!caught && hasPower(state, 'lasso') && this.rng() < POWER.lasso.chance && ['gain', 'buff'].includes(def.effect.type)) next = catchEvent(next, def.id).state
       if (caught) {
         again = mythicValue(state, 'eventAgain') > 0 && this.rng() < mythicValue(state, 'eventAgain')
         next = catchEvent(next, def.id).state
@@ -72,6 +77,13 @@ export class SimEvents {
         }
       }
       this.eventMs = again ? MYTHIC.againMs : between(this.rng, EVENT_TIMING.delayMs)
+    }
+    if (hasPower(state, 'nugget')) {
+      this.nuggetMs -= dtMs
+      if (this.nuggetMs <= 0) {
+        this.nuggetMs += POWER.nugget.everyMs
+        if (this.rng() < this.catchRate) next = catchNugget(next).state
+      }
     }
     if (this.tumbleweedMs <= 0) {
       if (this.rng() < this.catchRate) next = catchTumbleweed(next).state

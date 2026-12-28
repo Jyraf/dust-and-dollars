@@ -1,5 +1,6 @@
 import { BOSS_LOOKS, BOSSES, KIDNAPPER_LOOKS, type BossLook } from '../../content/bosses'
 import { bossGaze } from './gazes'
+import { CINEMA_ART } from './cinema'
 import { Canvas, INK } from './canvas'
 import { keys, Sheet, tone, type Material } from './sheet'
 
@@ -248,6 +249,12 @@ const COLORS: Record<string, Swap> = {
   gunsmith: { navy: 'red', denim: 'white', silver: 'black' }, sharpshooter: { rags: 'olive', silver: 'blond', pale: 'skin' }, mayor: { navy: 'green', silver: 'black', denim: 'tan', skin: 'tawny' }, bountyHunter: { purple: 'navy', ginger: 'hair', black: 'leather', leather: 'dark' },
 }
 
+/** Son retour, en légende (GDD §6.8) : long manteau noir, armes et boucles en or. Le reste garde ses couleurs à lui. */
+const GRAND: Record<BossLook, Swap> = {
+  outlaw: { black: 'black', steel: 'gold', slate: 'dark' }, trapper: { hair: 'black', worn: 'dark', steel: 'gold', rust: 'gold' }, widow: { black: 'black', leather: 'black', slate: 'dark' },
+  colonel: { navy: 'black', steel: 'gold', black: 'dark' }, preacher: { rags: 'black', black: 'red', steel: 'gold', slate: 'orange' },
+}
+
 function recolor(from: Canvas, swap: Swap): Canvas {
   const colors = new Map(Object.entries(swap).flatMap(([a, b]) => ([0, 1, 2] as const).map((i) => [tone(a as Material, i), tone(b, i)] as const)))
   const to = new Canvas(from.width, from.height)
@@ -258,6 +265,14 @@ function recolor(from: Canvas, swap: Swap): Canvas {
 /** Chaque chef de gang, et chaque premier ravisseur (par identifiant d'allié). */
 const CAST = [...BOSSES.map((b) => [b.id, b.look] as const), ...Object.entries(KIDNAPPER_LOOKS)]
 export const BOSS_CAST: Record<string, () => Canvas> = Object.fromEntries(CAST.map(([id, look]) => [id, () => recolor(BOSS_ART[look](), COLORS[id] ?? {})]))
+export const GRAND_CAST: Record<string, () => Canvas> = Object.fromEntries(Object.entries(KIDNAPPER_LOOKS).map(([id, look]) => [`${id}.grand`, () => recolor(BOSS_ART[look](), { ...COLORS[id], ...GRAND[look] })]))
+/** Ses gros plans avant le grand duel : bottes et gants noirs, éperons d'or ; son regard, lui, n'a pas changé. */
+const CLOSE_UP: Swap = { dark: 'black', worn: 'slate', steel: 'gold', leather: 'gold' }, GLOVE: Swap = { rust: 'black', slate: 'dark', cream: 'black', white: 'slate', tawny: 'leather', pale: 'suede', steel: 'gold', dark: 'black' }
+for (const [id, look] of Object.entries(KIDNAPPER_LOOKS)) {
+  for (const part of ['boot', 'spur']) GRAND_CAST[`${id}.grand.${part}`] = () => recolor(CINEMA_ART[`legend.canyon.${part}`](), CLOSE_UP)
+  for (const part of ['hand', 'handTense']) GRAND_CAST[`${id}.grand.${part}`] = () => recolor(CINEMA_ART[`legend.canyon.${part}`](), GLOVE)
+  for (const squint of [false, true]) GRAND_CAST[`${id}.grand.${squint ? 'squint' : 'eyes'}`] = () => recolor(bossGaze(look, squint), COLORS[id] ?? {})
+}
 
 /** Le regard de chacun, yeux ouverts puis plissés (`<id>.eyes`, `<id>.squint`), pour le face-à-face avant un duel. */
 export const BOSS_GAZES: Record<string, () => Canvas> = Object.fromEntries(

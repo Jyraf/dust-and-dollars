@@ -174,6 +174,17 @@ const SOUNDS = {
   coyote: () => { note(420, { dur: 0.5, gain: 0.05, to: 820, attack: 0.1, type: 'sine' }); note(820, { at: 0.48, dur: 1.5, gain: 0.06, to: 500, attack: 0.05, type: 'sine', wobble: 14 }) },
   rooster: () => void sample(crow, 0.2),
   town: () => melody([[392, 0, 0.18], [392, 0.2, 0.1], [523, 0.32, 0.28], [659, 0.62, 0.18], [587, 0.82, 0.18], [784, 1.02, 0.9]], 0.15),
+  /** Libérer un allié (GDD §6.8) : corde qui se démêle, goupilles, molette, ciseaux, explosion. */
+  rope: () => { noise(900 * vary(0.3), { dur: 0.09, gain: 0.22, to: 350, type: 'bandpass', q: 1.5 }); note(330 * vary(0.2), { at: 0.03, dur: 0.07, gain: 0.05, to: 440 }) },
+  pin: () => { noise(3000, { dur: 0.03, gain: 0.22, type: 'bandpass', q: 5 }); note(620, { dur: 0.05, gain: 0.05, type: 'square' }) },
+  pinSet: () => { noise(2200, { dur: 0.04, gain: 0.36, type: 'bandpass', q: 4 }); bell(1320, 0.12, 0.35) },
+  pinMiss: () => { noise(700, { dur: 0.1, gain: 0.3, to: 160 }); note(180, { dur: 0.16, gain: 0.14, to: 95, type: 'square' }) },
+  dial: () => noise(4200 * vary(0.1), { dur: 0.018, gain: 0.14, type: 'bandpass', q: 6 }),
+  click: () => { noise(1500, { dur: 0.05, gain: 0.5, type: 'bandpass', q: 3 }); note(210, { dur: 0.08, gain: 0.22, to: 130 }) },
+  snip: () => { noise(5200, { dur: 0.04, gain: 0.3, type: 'bandpass', q: 3 }); noise(3800, { at: 0.07, dur: 0.05, gain: 0.34, type: 'bandpass', q: 3 }) },
+  boom: () => { note(120, { dur: 0.9, gain: 0.42, to: 26, type: 'sine' }); noise(2600, { dur: 0.9, gain: 0.5, to: 70 }); noise(900, { at: 0.5, dur: 1, gain: 0.1, to: 200, attack: 0.2 }) },
+  /** L'air de Lucky Lou : toujours le même, au piano de saloon. */
+  tune: () => ([[523, 0], [659, 0.13], [784, 0.26], [659, 0.39], [880, 0.52], [784, 0.65], [659, 0.78], [523, 0.91], [587, 1.04], [784, 1.17], [523, 1.36]] as const).forEach(([f, at]) => { note(f, { at, dur: 0.24, gain: 0.07 }); note(f * 2.01, { at, dur: 0.12, gain: 0.025, type: 'square' }) }),
   /** Malles (GDD §5.9) : elle tombe, gronde de plus en plus haut, puis éclate. */
   chestLand: () => { note(130, { dur: 0.3, gain: 0.34, to: 40, type: 'sine' }); noise(700, { dur: 0.16, gain: 0.4, to: 110 }); [0.05, 0.1].forEach((at) => note(1900 * vary(0.3), { at, dur: 0.09, gain: 0.03, type: 'square' })) },
   chestShake1: () => chestShake(1),
@@ -192,7 +203,7 @@ const SOUNDS = {
 export type SoundId = keyof typeof SOUNDS
 
 /** Délai minimal (ms) entre deux sons identiques : le tir rapide ne doit pas saturer. */
-const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 220, buy: 60, coins: 120, achievement: 700, whistle: 5000, loot: 45 }
+const GAPS: Partial<Record<SoundId, number>> = { shot: 45, crit: 70, kill: 220, buy: 60, coins: 120, achievement: 700, whistle: 5000, loot: 45, dial: 25 }
 /** Niveau général à 100 %, réglé pour que le son le plus fort ne sature pas. */
 const LOUDNESS = 2.4
 const last = new Map<SoundId, number>()

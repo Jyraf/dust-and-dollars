@@ -443,6 +443,8 @@ Grille de 14 portraits (silhouette « ??? » tant que l'allié n'a pas été sau
 
 Précisions (étape 5) : une ligne par allié plutôt qu'une grille, pour rester lisible dans une colonne étroite. Une pastille rouge sur l'onglet compte les avis, et un avis cliquable est cloué au bureau du shérif (14.3). Quand un avis apporté d'une ville précédente redevient faisable (Revolver racheté), une alerte le dit : « À toi de jouer ! ».
 
+Tout en haut, dès qu'un allié est au niveau 5 : la carte **« Allié mythique »** (6.8).
+
 ---
 
 ### 6.7 Compagnons
@@ -475,6 +477,46 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 La poule est la plus forte des dix (≈ 6 % au niveau 1, ≈ 21 % au niveau 9) : c'est une récompense de fin de jeu. Tant qu'on ne l'a pas, l'onglet montre un « ? » et un indice, sans silhouette ni compteur.
 
 Idée pour plus tard : des tenues, purement décoratives.
+
+### 6.8 Alliés mythiques (v1.34)
+
+Au niveau 5, un allié n'avait plus rien à offrir : c'était le cas de presque tous à partir de la 5ᵉ ville. Il peut maintenant devenir **mythique, pour toujours** : nouveau portrait, nouvelle tenue devant son bâtiment, et un vrai pouvoir. Données et réglages : `src/content/mythicAllies.ts` ; règles : `src/core/engine/mythicAllies.ts`.
+
+1. **Le choisir** : le joueur suit un allié au niveau 5 (bouton « En faire un mythe »). Il peut changer d'avis tant que le ravisseur n'est pas battu.
+2. **Un objectif, dans la ville en cours** : 150 exemplaires de son bâtiment. Le Maire : 2 200 bâtiments en tout. Trois compteurs se gardent d'une ville à l'autre, depuis le dernier sauvetage : 40 000 bandits (Armurier), 15 000 critiques (Tireuse), 6 chefs de gang (Muet).
+3. **Le grand duel** : son tout premier ravisseur revient en légende, manteau noir et armes en or, avec la même entrée en scène qu'une légende de la Ligne. 4 touches (3 avec un Revolver au niveau 5), 380 ms, faux signaux compris ; la Veste encaisse une balle. Perdu : nouvel essai après une minute, et il ralentit à chaque défaite.
+4. **Le libérer** : un mini-jeu de 10 à 20 secondes. On ne refait jamais le duel, et on peut partir et revenir plus tard.
+5. **Un seul allié mythique par ville.** En simulation : le premier en ville 6, les quatorze vers la ville 19.
+
+| Mini-jeu | Alliés | Règle | Raté |
+|---|---|---|---|
+| **Nœuds** | Rosie, Papy Pépite, Hank, Mabel | faire glisser 7 nœuds jusqu'à ce que plus aucune des 9 cordes n'en croise une autre | impossible ; en revenant plus tard, moins de nœuds |
+| **Serrure** | Gédéon, Mortimer, Lucky Lou, le Muet | maintenir pour lever la goupille, relâcher dans la zone dorée ; 4 goupilles de plus en plus nerveuses | elle retombe, les autres restent, la zone s'élargit |
+| **Coffre-fort** | Ebenezer, le Baron, le Maire | tourner la molette, s'arrêter sur 3 numéros ; une aiguille monte en approchant (jouable sans le son) | impossible ; en revenant, crans plus larges |
+| **Mèche** | Dynamite Dan, l'Armurier, la Tireuse | trois mèches emmêlées : suivre celle de la dynamite et la couper à temps ; deux charges (5 puis 8 croisements, 11 s) | explosion, l'allié ressort décoiffé ; un croisement de moins et 2,5 s de plus |
+
+Tous se jouent à la souris, au doigt et au clavier (Tab et flèches, Espace, flèches, 1 à 3). Règles pures et testées dans `src/core/escape/`, déroulement dans `src/store/escapeStore.ts`, dessin dans `src/ui/escape/`. Les 70 sauvetages ordinaires restent de simples duels.
+
+| Allié | Pouvoir |
+|---|---|
+| Papy Pépite | une pépite dans la rue toutes les 4 min, visible 12 s : 20 s de production + 60 primes |
+| Rosie Lasso | rattrape un tiers des événements manqués (ni les duels, ni les trains) |
+| Lucky Lou | toutes les 5 min, production ×2 pendant 15 s |
+| Mortimer Lapelle | un bandit sur 20 paie deux fois |
+| Dynamite Dan | les 6 premiers bâtiments démarrent à 25 exemplaires dans chaque nouvelle ville |
+| Mabel Bric-à-Brac | une malle de plus par ville |
+| Hank Sans-Frein | la diligence dorée attrapée repasse une fois |
+| Ebenezer Gros-Sous | chaque minute, 1 % de la bourse, au plus 8 s de production |
+| Gédéon Bourde | le premier faux départ de chaque duel ne compte pas |
+| Le Baron Vapeur | attaques de train 3 fois plus fréquentes |
+| L'Armurier | toutes les 20 s, le tir suivant vaut ×15 |
+| La Tireuse d'élite | un critique sur 10 rapporte ×5 |
+| Le Maire | un bâtiment acheté sur 10 est offert |
+| Le Muet | toutes les 3 min, dénonce un bandit en or |
+
+Prochaine étape proposée : trois alliés manquants (Télégraphe, Fabrique de dynamite, Routes) et cinq compagnons (mulet, tortue, serpent à sonnette, castor, grizzly).
+
+---
 
 ## 7. Formules de synthèse
 
@@ -527,7 +569,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
 - « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
 
-### 8.2 Liste (148 succès)
+### 8.2 Liste (150 succès)
 
 | Catégorie | Seuils | Nombre | Notes |
 |---|---|---|---|
@@ -539,7 +581,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 | Dollars gagnés (une ville) | 1 000 puis chaque nom d'échelle : million → décillion, puis aa, ba, ca… | ≈ 20 | générés |
 | Niveau de bandit atteint | type 2, 3, 4, 5, puis ★5, ★10, ★25 | 7 | |
 | Duels | gagner 1, 3, 10, 50, 100 ; « Trop pressé » (perdre en tirant avant le signal) | 6 | |
-| Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») | 6 | |
+| Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») ; 1 allié mythique ; les quatorze | 8 | |
 | Villes fondées | 1, 5, 10, 25, 50, 100 | 6 | |
 | Événements | attraper 1, 50, 500 événements ; 1 et 100 tumbleweeds | 5 | |
 | Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») ; 1 pièce mythique ; les huit | 4 | |
@@ -1419,7 +1461,7 @@ Les raccourcis sont ignorés quand un champ de saisie a le focus ; maintenir une
 - Actif automatiquement en développement (`import.meta.env.DEV`).
 - En production : taper **« yeehaw »** au clavier (code caché), puis confirmer. Débloque le succès secret « Shérif corrompu ».
 - Tir continu en maintenant Espace (20 tirs/s).
-- Panneau : ajouter des $ (×10, ×1 000 ou montant saisi en notation de jeu), ajouter des lingots, vitesse ×1 / ×10 / ×100, avancer de 1 h / 8 h (simule le hors-ligne), tout débloquer, maxer l'équipement, remplir la Forge, donner une pièce mythique partout, vider la Forge, déclencher chaque événement, lancer un duel contre un chef, provoquer l'enlèvement d'un allié au choix, afficher le niveau du bandit et les modificateurs détaillés, réinitialiser.
+- Panneau : ajouter des $ (×10, ×1 000 ou montant saisi en notation de jeu), ajouter des lingots, vitesse ×1 / ×10 / ×100, avancer de 1 h / 8 h (simule le hors-ligne), tout débloquer, maxer l'équipement, remplir la Forge, donner une pièce mythique partout, vider la Forge, déclencher chaque événement, lancer un duel contre un chef, provoquer l'enlèvement d'un allié au choix, lancer le grand duel d'un allié, essayer un mini-jeu, rendre tous les alliés mythiques ou aucun, faire apparaître une pépite, afficher le niveau du bandit et les modificateurs détaillés, réinitialiser.
 
 ### 15.8 Tests
 
@@ -1558,3 +1600,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-24 | **v1.31** : infos accessibles au doigt sur téléphone, pour les bâtiments, l'équipement, le Prestige et les succès (14). |
 | 2026-12-24 | **v1.32** : deux skins, la Girafe et Poussière, avec leurs regards de duel (9.9). |
 | 2026-12-28 | **v1.33** : jeu allégé (15.4), duels au doigt réparés (9.4), version téléphone refaite (14.3), 8 accessoires de plus (5.9), gares 4 à 6 : la Ligne est finie (9.11, 10.8), avec la Fabrique de dynamite, les Routes et le skin Cavalier de braise. Équipement mythique et la Forge, à financer au fil des villes (5.10) ; prix des gares 4 à 6 remontés en conséquence. |
+| 2026-12-28 | **v1.34** : alliés mythiques (6.8). Un allié au niveau 5 peut devenir mythique pour toujours : un objectif, un grand duel contre son premier ravisseur, puis l'un des quatre mini-jeux de libération. 14 pouvoirs, 14 nouvelles tenues, 2 succès de plus (150). |

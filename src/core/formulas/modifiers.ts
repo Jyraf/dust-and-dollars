@@ -5,6 +5,7 @@ import { COMPANION, COMPANIONS_BY_ID, type CompanionDef } from '../../content/co
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { MYTHICS, type MythicDef, type MythicEffect } from '../../content/mythic'
+import { MYTHIC_ALLIES, MYTHIC_STAGE, type AllyPower } from '../../content/mythicAllies'
 import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
 import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectType } from '../../content/trinkets'
@@ -175,6 +176,11 @@ export function allyLevel(state: GameState, allyId: string): number {
   const level = state.permanent.allies[allyId]?.level ?? 0
   return Math.max(0, Math.min(ALLY_MAX_LEVEL, Math.floor(level)))
 }
+
+const POWER_OWNERS = Object.fromEntries(Object.entries(MYTHIC_ALLIES).map(([id, { power }]) => [power, id])) as Record<AllyPower, string>
+export const isMythicAlly = (state: GameState, allyId: string): boolean => state.permanent.allies[allyId]?.mythic === MYTHIC_STAGE.free
+/** L'allié qui a ce pouvoir est-il mythique ? (GDD §6.8) */
+export const hasPower = (state: GameState, power: AllyPower): boolean => isMythicAlly(state, POWER_OWNERS[power])
 
 function multiplyAllies(state: GameState, type: Exclude<AllyDef['effect']['type'], 'buildingMult' | 'critAdd'>): number {
   let result = 1

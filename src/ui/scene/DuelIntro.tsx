@@ -3,6 +3,8 @@ import { Sprite } from '../../assets/sprites'
 import { DUEL } from '../../content/events'
 import { LEGEND, LEGENDS } from '../../content/line'
 import { t } from '../../i18n'
+import { ALLIES_BY_ID } from '../../content/allies'
+import { kidnapperText } from '../shop/allyText'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { reducedMotion } from '../effects/motion'
 import { BillyEyes, DuelLooks } from './DuelLooks'
@@ -23,10 +25,11 @@ export function DuelIntro({ duel }: { duel: Duel }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
       {intro === 'looks' && <DuelLooks foe={target.sprite} from={0} until={DUEL.intro.fullMs} second={DUEL.intro.secondMs} squint={DUEL.intro.squintMs} answer={DUEL.intro.answerMs} />}
-      {intro === 'full' && <LegendShots foe={target.kind === 'legend' ? `legend.${target.stationId}` : target.sprite} station={target.kind === 'legend' ? target.stationId : ''} />}
+      {intro === 'full' && <LegendShots foe={target.kind === 'legend' ? `legend.${target.stationId}` : target.sprite} station={target.kind === 'legend' ? target.stationId : 'canyon'} />}
       <div className="fx-legend-bar absolute inset-x-0 top-0 h-[13%] bg-black [--from:-100%]" />
       <div className="fx-legend-bar absolute inset-x-0 bottom-0 h-[13%] bg-black [--from:100%]" />
-      {target.kind === 'legend' && <LegendName stationId={target.stationId} from={intro === 'full' ? LEGEND.intro.nameMs : 0} />}
+      {target.kind === 'legend' && <LegendName name={t(`line.stations.${target.stationId}.legend`)} nickname={t(`line.stations.${target.stationId}.nickname`)} from={intro === 'full' ? LEGEND.intro.nameMs : 0} />}
+      {target.kind === 'mythic' && <LegendName name={kidnapperText(ALLIES_BY_ID[target.allyId], 1).name} nickname={t(`mythicAllies.${target.allyId}.comeback`)} from={intro === 'full' ? LEGEND.intro.nameMs : 0} />}
       <p className="absolute bottom-[4%] right-4 text-xs text-paper/70">{t('line.skip')}</p>
     </div>
   )
@@ -99,12 +102,12 @@ function LegendShots({ foe, station }: { foe: string; station: string }) {
 }
 
 /** Son nom claque, criblé de trois balles. */
-function LegendName({ stationId, from }: { stationId: string; from: number }) {
+function LegendName({ name, nickname, from }: { name: string; nickname: string; from: number }) {
   return (
     <>
       <div className="fx-legend-name absolute inset-x-0 top-[17%] border-y-4 border-gold bg-black/85 py-3 text-center [text-shadow:4px_4px_0_#2a1614]" style={delay(from)}>
-        <p className="font-western text-6xl font-bold uppercase text-gold max-sm:text-5xl">{t(`line.stations.${stationId}.legend`)}</p>
-        <p className="mt-1 font-western text-xl italic text-paper max-sm:text-base">{t(`line.stations.${stationId}.nickname`)}</p>
+        <p className="font-western text-6xl font-bold uppercase text-gold max-sm:text-5xl">{name}</p>
+        <p className="mt-1 font-western text-xl italic text-paper max-sm:text-base">{nickname}</p>
       </div>
       {LEGEND.intro.holesMs.map((ms, i) => (
         <div key={ms} className="fx-legend-squint absolute w-[19%] max-w-40" style={{ ...delay(from + ms), left: `${[4, 77, 60][i]}%`, top: `${[12, 24, 45][i]}%`, rotate: `${i * 40}deg` }}><Sprite id="cinema.hole" className="w-full" /></div>

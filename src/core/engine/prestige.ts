@@ -1,8 +1,10 @@
 import { PRESTIGE_NODES_BY_ID } from '../../content/prestigeNodes'
+import { BUILDINGS } from '../../content/buildings'
+import { POWER } from '../../content/mythicAllies'
 import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { banditLevel, spawnBandit } from '../formulas/combat'
-import { mythicLevel } from '../formulas/modifiers'
+import { hasPower, mythicLevel } from '../formulas/modifiers'
 import { ingotBonus, ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
 import { addChests } from './trinkets'
@@ -56,6 +58,8 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
   const fresh = createRunState(now, rng)
   // Une pièce mythique ne se rachète pas : Billy la porte dès son arrivée.
   for (const id of Object.keys(fresh.equipment)) if (mythicLevel(state, id) > 0) fresh.equipment[id] = EQUIPMENT_MAX_LEVEL
+  // Dynamite Dan mythique a déjà déblayé le terrain.
+  if (hasPower(state, 'groundwork')) for (const { id } of BUILDINGS.slice(0, POWER.groundwork.kinds)) fresh.buildings[id] = POWER.groundwork.count
   const history = [
     ...layer1.history,
     {
@@ -79,7 +83,7 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
         townName: generateTownName(rng, history.map((town) => town.name)),
         history,
       },
-    }, 1),
+    }, hasPower(state, 'townChest') ? 2 : 1),
     rng,
   )
 }

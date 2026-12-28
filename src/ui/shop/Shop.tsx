@@ -12,6 +12,7 @@ import {
 import { formatNumber } from '../../core/numbers/format'
 import { specialtyLevel } from '../../core/formulas/modifiers'
 import { rescueReady } from '../../core/engine/allies'
+import { mythicCalls } from '../../core/engine/mythicAllies'
 import { tutorialStep } from '../../core/engine/tutorial'
 import type { BuyMode } from '../../core/state/types'
 import { t } from '../../i18n'
@@ -41,7 +42,7 @@ export function Shop() {
   const openTab = useUi((s) => s.openTab)
   const tip = useGame((s) => tutorialStep(s.game)?.target)
   const pointed: ShopTab | null = tip === 'building' ? 'buildings' : tip === 'equipment' || tip === 'allies' ? tip : null
-  const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length)
+  const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length + Number(mythicCalls(s.game)))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="ui-tabs flex border-b-2 border-line max-sm:hidden">

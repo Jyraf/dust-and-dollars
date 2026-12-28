@@ -4,6 +4,8 @@ import { BANDIT_TYPES } from './bandits'
 import { BUILDINGS } from './buildings'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL } from './equipment'
 import { MYTHICS } from './mythic'
+import { ALLIES } from './allies'
+import { MYTHIC_STAGE } from './mythicAllies'
 
 /**
  * Succès (GDD §8). Chaque succès obtenu donne +1 % de production.
@@ -63,6 +65,8 @@ const series = (
   }))
 
 const totalBuildings = (s: GameState) => Object.values(s.run.buildings).reduce((a, b) => a + b, 0)
+
+const isMythic = (s: GameState, id: string) => (s.permanent.allies[id]?.mythic ?? 0) >= MYTHIC_STAGE.free
 
 /** Paliers de dollars gagnés dans une ville : 10^3, chaque nom d'échelle (10^6 → 10^60), puis aa, ba, ca. */
 const EARNED_EXPONENTS = [3, ...Array.from({ length: 19 }, (_, i) => 6 + 3 * i), 63, 141, 219]
@@ -163,6 +167,20 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     name: { key: 'achievements.names.rescuesFlawless' },
     description: { key: 'achievements.desc.rescuesFlawless' },
     condition: (s) => s.permanent.stats.flawlessRescues >= 1,
+  },
+  {
+    id: 'mythicAlly-one',
+    category: 'rescues',
+    name: { key: 'achievements.names.mythicAlly.0' },
+    description: { key: 'achievements.desc.mythicAllyOne' },
+    condition: (s) => ALLIES.some((a) => isMythic(s, a.id)),
+  },
+  {
+    id: 'mythicAlly-all',
+    category: 'rescues',
+    name: { key: 'achievements.names.mythicAlly.1' },
+    description: { key: 'achievements.desc.mythicAllyAll' },
+    condition: (s) => ALLIES.every((a) => isMythic(s, a.id)),
   },
 
   ...series('towns', [1, 5, 10, 25, 50, 100], (s) => s.layer1.townsFounded),

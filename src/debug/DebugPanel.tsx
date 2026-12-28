@@ -18,6 +18,8 @@ import { t } from '../i18n'
 import { DAY_MS } from '../content/daylight'
 import { useRaid } from '../store/raidStore'
 import { useDuel } from '../store/duelStore'
+import { useEscape } from '../store/escapeStore'
+import { MYTHIC_ALLIES } from '../content/mythicAllies'
 import { useUi } from '../store/uiStore'
 import { useCalmGame } from '../store/calm'
 import { useGame } from '../store/gameStore'
@@ -192,6 +194,15 @@ export function DebugPanel() {
         options={[...EVENTS.map((e) => ({ id: e.id as string, name: t(`events.${e.id}.name`) })), { id: TUMBLEWEED, name: t('events.tumbleweed') }]}
         onPick={(id) => (id === TUMBLEWEED ? actions.debugSpawnTumbleweed() : actions.debugSpawnEvent(id as EventId))}
       />
+      <Row>
+        <DebugSelect label={t('debug.grandDuel')} options={ALLIES.map((a) => ({ id: a.id, name: t(`${a.i18nKey}.name`) }))} onPick={(id) => { actions.debugGrandDuel(id); useDuel.getState().startGrandDuel() }} />
+        <DebugSelect label={t('debug.escape')} options={(['rosieLasso', 'gedeonBourde', 'ebenezerGrosSous', 'dynamiteDan'] as const).map((id) => ({ id, name: t(`escape.${MYTHIC_ALLIES[id].escape}.title`) }))} onPick={(id) => useEscape.getState().start(id, true)} />
+      </Row>
+      <Row>
+        <Button onClick={() => actions.debugMythicAllies(true)}>{t('debug.mythicAll')}</Button>
+        <Button onClick={() => actions.debugMythicAllies(false)}>{t('debug.mythicNone')}</Button>
+        <Button onClick={actions.debugNugget}>{t('debug.nugget')}</Button>
+      </Row>
       <DebugSelect label={t('debug.kidnap')} options={ALLIES.map((a) => ({ id: a.id, name: t(`${a.i18nKey}.name`) }))} onPick={actions.debugKidnap} />
       <Row>
         <Button onClick={() => useUi.getState().shiftTime(DAY_MS / 4)}>{t('debug.time')}</Button>

@@ -2,10 +2,12 @@ import { create } from 'zustand'
 import { kidnapperSprite } from '../content/bosses'
 import { DUEL } from '../content/events'
 import { LEGEND, LEGENDS, shooterOf, type Gesture } from '../content/line'
+import { GRAND_DUEL } from '../content/mythicAllies'
 import { bossReactionMs, canRescue, heatedReactionMs, rescueReactionMs, rescueRules, type DuelOutcome } from '../core/engine/duels'
 import { canFaceLegend, legendReactionMs } from '../core/engine/line'
 import { pickBoss } from '../core/engine/wall'
-import { equipmentLevel } from '../core/formulas/modifiers'
+import { canGrandDuel, grandDuelMs, grandDuelRules } from '../core/engine/mythicAllies'
+import { equipmentLevel, hasPower } from '../core/formulas/modifiers'
 import type { Decimal } from '../core/numbers/decimal'
 import { useGame } from './gameStore'
 import { useUi } from './uiStore'
@@ -14,7 +16,7 @@ import { useUi } from './uiStore'
  * Chronométrage des duels (GDD §9.4 et §9.5), en temps réel et hors de la sauvegarde.
  * Le résultat est appliqué par core/engine/duels.ts.
  */
-export type DuelTarget = { sprite: string } & ({ kind: 'boss'; bossId: string } | { kind: 'rescue'; allyId: string; targetLevel: number } | { kind: 'legend'; stationId: string })
+export type DuelTarget = { sprite: string } & ({ kind: 'boss'; bossId: string } | { kind: 'rescue'; allyId: string; targetLevel: number } | { kind: 'legend'; stationId: string } | { kind: 'mythic'; allyId: string })
 
 export interface Duel {
   target: DuelTarget
@@ -38,7 +40,9 @@ export interface Duel {
   /** La Dynamiteuse : chemin de l'étincelle, en [ms depuis le début de l'attente, part de la mèche brûlée]. */
   fuse?: readonly (readonly [ms: number, burnt: number])[]
   /** Ce qui vient de se passer, pendant la pause. */
-  round?: 'hit' | 'shot' | 'early'
+  round?: 'hit' | 'shot' | 'early' | 'forgiven'
+  /** Gédéon, allié mythique : le premier faux départ de ce duel ne comptera pas. */
+  pardon: boolean
   outcome?: DuelOutcome
   gain?: Decimal
   /** Regards seuls (duel ordinaire), grande scène d'une légende, ou son nom seul pour une revanche. */
@@ -51,6 +55,8 @@ interface DuelStore {
   startBossDuel: (bossId?: string) => void
   startRescue: (allyId: string) => void
   startLegend: (stationId: string) => void
+  /** Le premier ravisseur de l'allié suivi revient (GDD §6.8). */
+  startGrandDuel: () => void
   /**
    * Clic, doigt posé ou Espace : dégaine (trop tôt = défaite). Sans effet une fois le duel fini.
    * `at` : l'instant du geste (`event.timeStamp`), que l'appareil le transmette tout de suite ou avec du retard.
@@ -91,7 +97,7 @@ export const useDuel = create<DuelStore>((set, get) => {
     useUi.getState().closePanel()
     bestMs = Infinity
     baseMs = opponentMs
-    const duel: Duel = { target, opponentMs: opponentMs + touchDelay(), phase: 'waiting', rounds, hits: 0, shields, intro }
+    const duel: Duel = { target, opponentMs: opponentMs + touchDelay(), phase: 'waiting', rounds, hits: 0, shields, intro, pardon: hasPower(useGame.getState().game, 'forgiven') }
     startedAt = performance.now()
     set({ duel: { ...duel, phase: 'intro' } })
     firstWaitMs = waitMs
@@ -125,7 +131,7 @@ export const useDuel = create<DuelStore>((set, get) => {
     // Le faux signal laisse au moins une demi-seconde avant le vrai.
     const room = delay - GRACE_MS - DUEL.feintMs - 500
     if (target.kind === 'legend') fidget(startedAt + delay, target.stationId, duel.hits)
-    if (target.kind === 'rescue' && target.targetLevel >= DUEL.feintFromLevel && room > 0 && Math.random() < DUEL.feintChance) {
+    if ((target.kind === 'mythic' || (target.kind === 'rescue' && target.targetLevel >= DUEL.feintFromLevel)) && room > 0 && Math.random() < DUEL.feintChance) {
       feintTimer = window.setTimeout(() => {
         show({ feint: anyFeint() })
         feintTimer = window.setTimeout(() => show({ feint: undefined }), DUEL.feintMs)
@@ -206,7 +212,8 @@ export const useDuel = create<DuelStore>((set, get) => {
   const shot = (early: boolean) => {
     const { duel } = get()
     if (!duel) return
-    if (duel.shields > 0) pause({ shields: duel.shields - 1, round: early ? 'early' : 'shot' })
+    if (early && duel.pardon) pause({ pardon: false, round: 'forgiven' })
+    else if (duel.shields > 0) pause({ shields: duel.shields - 1, round: early ? 'early' : 'shot' })
     else finish({ type: early ? 'falseStart' : 'lose' })
   }
 
@@ -235,6 +242,7 @@ export const useDuel = create<DuelStore>((set, get) => {
     let gain: Decimal | undefined
     if (duel.target.kind === 'boss') gain = game.resolveBossDuel(outcome, duel.target.bossId)
     else if (duel.target.kind === 'legend') game.resolveLegend(duel.target.stationId, outcome)
+    else if (duel.target.kind === 'mythic') game.resolveGrandDuel(outcome)
     else game.resolveRescue(duel.target.allyId, outcome)
     set({ duel: { ...duel, phase: 'over', hidden: false, outcome, gain } })
   }
@@ -261,6 +269,13 @@ export const useDuel = create<DuelStore>((set, get) => {
       // La Veste encaisse une balle, comme lors d'un sauvetage.
       const shields = equipmentLevel(game, 'vest') >= DUEL.vestShieldLevel ? 1 : 0
       begin({ kind: 'legend', sprite: `legend.${stationId}`, stationId }, legendReactionMs(game, stationId), LEGEND.rounds, shields, shooterOf(stationId, 0).waitMs, game.permanent.line[stationId].defeats > 0 ? 'short' : 'full')
+    },
+
+    startGrandDuel: () => {
+      const { game, eventsPaused } = useGame.getState()
+      if (get().duel || eventsPaused || !canGrandDuel(game)) return
+      const allyId = game.permanent.trackedAlly, { rounds, shields } = grandDuelRules(game)
+      begin({ kind: 'mythic', sprite: `boss.${allyId}.grand`, allyId }, grandDuelMs(game, allyId), rounds, shields, GRAND_DUEL.waitMs, game.permanent.allies[allyId].defeats > 0 ? 'short' : 'full')
     },
 
     draw: (at = performance.now()) => {

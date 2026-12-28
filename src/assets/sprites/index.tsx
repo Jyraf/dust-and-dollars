@@ -3,7 +3,7 @@ import { BADGE_ART } from './badges'
 import { BANDIT_SPRITE_IDS, banditCanvas, banditFor } from './bandits'
 import { COSTUMES, type Costume } from './costumes'
 import { BILLY_HEIGHT, BILLY_LAYERS, billyCanvas, iconCanvas, MYTHIC_LOOK, type BillyLayer } from './billy'
-import { BOSS_ART, BOSS_CAST, BOSS_GAZES } from './boss'
+import { BOSS_ART, BOSS_CAST, BOSS_GAZES, GRAND_CAST } from './boss'
 import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
 import { CINEMA_ART } from './cinema'
@@ -38,7 +38,8 @@ const WHITE = { k: '#2a1614', w: '#f1e0c5', r: '#e0523c' }
 registry['ui.sound'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 2, ['...w', '.w..w', '..w.w', '..w.w', '..w.w', '..w.w', '.w..w', '...w'], WHITE)
 registry['ui.muted'] = () => new Canvas(16, 12).stamp(0, 0, SPEAKER, WHITE).stamp(9, 3, ['r....r', '.r..r.', '..rr..', '..rr..', '.r..r.', 'r....r'], WHITE)
 registry['fx.hammer'] = () => new Sheet(13, 13).stamp(0, 0, ['.....kkkkkk..', '....klllmmdk.', '....klmmmddk.', '.....kkkkkk..', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kwk....', '......kkk....'], keys('steel', { w: '#c98f58' }))
-for (const [look, draw] of Object.entries({ ...BOSS_ART, ...BOSS_CAST, ...BOSS_GAZES })) registry[`boss.${look}`] = draw
+for (const [look, draw] of Object.entries({ ...BOSS_ART, ...BOSS_CAST, ...GRAND_CAST, ...BOSS_GAZES })) registry[`boss.${look}`] = draw
+registry['event.nugget'] = () => new Sheet(20, 16).spans([[2, 6, 13], [5, 3, 16], [10, 1, 18], [14, 4, 15]], 'gold', { shade: 4 }).stamp(5, 4, ['.ww...', 'ww..d.', '....dd', '.d....', '..d...'], { w: '#fff6d0', d: tone('gold', 2) })
 registry['event.gangBoss'] = BOSS_ART.outlaw
 
 for (const id of BANDIT_SPRITE_IDS) registry[`bandit.${id}`] = () => banditCanvas(id)
@@ -63,6 +64,8 @@ for (let level = 0; level <= MYTHIC_LOOK; level++) {
 for (const id of Object.keys(ALLY_ART)) {
   registry[`ally.${id}`] = () => allyCanvas(id, false)
   registry[`ally.${id}.tied`] = () => allyCanvas(id, true)
+  registry[`ally.${id}.mythic`] = () => allyCanvas(id, false, true)
+  registry[`ally.${id}.messy`] = () => allyCanvas(id, true, false, true)
 }
 
 export const SPRITE_IDS = Object.keys(registry)

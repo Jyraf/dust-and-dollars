@@ -2,7 +2,7 @@
  * Événements aléatoires et bonus temporaires (GDD §9). Tous positifs.
  * Ajouter un événement = une ligne ici, ses textes (`events.<id>`) et son sprite (`event.<id>`).
  */
-export type BuffId = 'goldRush' | 'coffee' | 'elixir' | 'triggerHappy' | 'wanted' | 'glory'
+export type BuffId = 'goldRush' | 'coffee' | 'elixir' | 'triggerHappy' | 'wanted' | 'glory' | 'tune'
 
 export interface BuffDef {
   id: BuffId
@@ -19,6 +19,8 @@ export const BUFFS: readonly BuffDef[] = [
   { id: 'wanted', unit: 'kills', effect: { type: 'bountyMult', value: 25 } },
   // Lancé par le joueur, avec l'Étoile du shérif (GDD §5.9).
   { id: 'glory', unit: 'time', effect: { type: 'prodMult', value: 3 } },
+  // Le piano de Lucky Lou, allié mythique (GDD §6.8).
+  { id: 'tune', unit: 'time', effect: { type: 'prodMult', value: 2 } },
 ]
 
 export type EventId = 'goldenCoach' | 'giantNugget' | 'coffee' | 'elixir' | 'whisky' | 'wantedPoster' | 'gangBoss' | 'trainHeist'

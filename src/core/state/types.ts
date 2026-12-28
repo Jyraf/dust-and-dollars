@@ -56,6 +56,8 @@ export interface RunState {
   gloryWaitMs: number
   /** Alliés déjà sauvés dans cette ville (1 = oui) : un seul sauvetage par allié et par ville. */
   rescued: Record<string, number>
+  /** Allié dont le grand duel a été gagné dans cette ville ; vide = aucun (un seul par ville). */
+  mythicAlly: string
   stats: RunStats
   startedAt: number
 }
@@ -132,6 +134,10 @@ export interface AllyState {
   retryAt: number
   /** Compteurs cumulés (bandits, critiques, duels) : valeur à partir de laquelle on compte vers le prochain enlèvement. */
   base: number
+  /** Allié mythique (GDD §6.8) : 0 non, 1 ravisseur battu mais encore attaché, 2 oui. */
+  mythic: number
+  /** Essais ratés pour le détacher. */
+  slips: number
 }
 
 export interface CompanionState {
@@ -231,6 +237,10 @@ export interface PermanentState {
     flawlessRescues: number
   }
   allies: Record<string, AllyState>
+  /** Allié que le joueur cherche à rendre mythique ; vide = aucun. */
+  trackedAlly: string
+  /** Minuteries des pouvoirs mythiques (ms). */
+  powers: Record<string, number>
   companion: CompanionState
   trinkets: TrinketsState
   /** Équipement mythique (GDD §5.10) : 0 = pas forgé, 1 = forgé, puis une étoile par niveau. */

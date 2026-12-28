@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import { ALLIES } from '../../content/allies'
+import { BUILDINGS } from '../../content/buildings'
+import { GRAND_DUEL, MYTHIC_ALLIES, POWER } from '../../content/mythicAllies'
+import { lookupForTest } from '../../i18n/lookup.testutil'
+import { Decimal } from '../numbers/decimal'
+import { createRng } from '../rng'
+import { createInitialState } from '../state/initialState'
+import type { GameState } from '../state/types'
+import { buyBuilding, clickBandit } from './actions'
+import { withAlly } from './allies'
+import { advanceEvents, catchNugget, createEvents, encoreEvent, pickEvent } from './events'
+import { advancePowers, canGrandDuel, canTrack, debugGrandDuel, debugMythicAllies, freeAlly, grandDuelMs, isMythicAlly, isTied, mythicAllies, mythicDoneHere, resolveGrandDuel, slipEscape, trackAlly, trackedAlly } from './mythicAllies'
+
+const fresh = (): GameState => createInitialState(0, createRng(1))
+const WIN = { type: 'win', reactionMs: 200 } as const
+const mythic = (id: string, state = fresh()) => withAlly(state, id, { level: 5, mythic: 2 })
+
+describe('devenir mythique', () => {
+  it('chaque allié a un pouvoir à lui, un mini-jeu et ses textes', () => {
+    expect(Object.keys(MYTHIC_ALLIES).sort()).toEqual(ALLIES.map((a) => a.id).sort())
+    expect(new Set(Object.values(MYTHIC_ALLIES).map((m) => m.power)).size).toBe(ALLIES.length)
+    for (const { id } of ALLIES) for (const key of ['title', 'power', 'plea', 'comeback', 'free']) expect(lookupForTest(`mythicAllies.${id}.${key}`), `${id}.${key}`).toBeTypeOf('string')
+  })
+
+  it('on suit un allié au niveau 5, un seul à la fois', () => {
+    const state = withAlly(withAlly(fresh(), 'rosieLasso', { level: 5 }), 'papyPepite', { level: 4 })
+    expect(canTrack(state, 'papyPepite')).toBe(false)
+    expect(trackedAlly(trackAlly(state, 'papyPepite'))).toBeNull()
+    expect(trackedAlly(trackAlly(state, 'rosieLasso'))).toBe('rosieLasso')
+  })
+
+  it("le ravisseur attend l'objectif, puis on libère l'allié", () => {
+    const tracked = trackAlly(withAlly(fresh(), 'rosieLasso', { level: 5 }), 'rosieLasso')
+    expect(canGrandDuel(tracked)).toBe(false)
+    const ready = { ...tracked, run: { ...tracked.run, buildings: { ...tracked.run.buildings, ranch: 150 } } }
+    expect(canGrandDuel(ready)).toBe(true)
+    const beaten = resolveGrandDuel(ready, WIN)
+    expect(isTied(beaten, 'rosieLasso')).toBe(true)
+    expect(isMythicAlly(beaten, 'rosieLasso')).toBe(false)
+    // On ne change plus d'avis, et le duel ne se rejoue pas.
+    expect(canGrandDuel(beaten)).toBe(false)
+    expect(canTrack(withAlly(beaten, 'papyPepite', { level: 5 }), 'papyPepite')).toBe(false)
+    const slipped = slipEscape(beaten, 'rosieLasso')
+    expect(slipped.permanent.allies.rosieLasso!.slips).toBe(1)
+    const free = freeAlly(slipped, 'rosieLasso')
+    expect(mythicAllies(free)).toEqual(['rosieLasso'])
+    expect(trackedAlly(free)).toBeNull()
+  })
+
+  it('un seul par ville', () => {
+    const free = freeAlly(resolveGrandDuel(debugGrandDuel(fresh(), 'rosieLasso'), WIN), 'rosieLasso')
+    expect(mythicDoneHere(free)).toBe(true)
+    const next = debugGrandDuel(free, 'papyPepite')
+    expect(canGrandDuel({ ...next, run: { ...next.run, mythicAlly: 'rosieLasso' } })).toBe(false)
+  })
+
+  it('perdu : une minute à attendre, et un ravisseur plus lent', () => {
+    const ready = debugGrandDuel(fresh(), 'rosieLasso')
+    expect(grandDuelMs(ready, 'rosieLasso')).toBe(GRAND_DUEL.reactionMs)
+    const lost = resolveGrandDuel(ready, { type: 'lose' })
+    expect(canGrandDuel(lost)).toBe(false)
+    expect(grandDuelMs(lost, 'rosieLasso')).toBeGreaterThan(GRAND_DUEL.reactionMs)
+    const later = { ...lost, permanent: { ...lost.permanent, stats: { ...lost.permanent.stats, playTimeMs: lost.permanent.stats.playTimeMs + 61_000 } } }
+    expect(canGrandDuel(later)).toBe(true)
+  })
+})
+
+describe('pouvoirs', () => {
+  it('sans allié mythique, rien ne tourne', () => {
+    const state = fresh()
+    expect(advancePowers(state, 1e6).state).toBe(state)
+  })
+
+  it('Lucky Lou joue son air, le Muet dénonce un bandit, Ebenezer touche ses intérêts', () => {
+    const tune = advancePowers(mythic('luckyLou'), POWER.tune.everyMs)
+    expect(tune.report.tune).toBe(true)
+    expect(tune.state.run.buffs.tune).toBeGreaterThanOrEqual(POWER.tune.forMs)
+    expect(advancePowers(mythic('bountyHunter'), POWER.informer.everyMs).state.run.bandit.golden).toBe(true)
+    const rich = mythic('ebenezerGrosSous')
+    const paid = advancePowers({ ...rich, run: { ...rich.run, dollars: new Decimal(1e9), buildings: { ...rich.run.buildings, prospector: 100 } } }, POWER.interest.everyMs)
+    expect(paid.report.interest!.gt(0)).toBe(true)
+    expect(paid.report.interest!.lte(1e7)).toBe(true)
+  })
+
+  it("la balle de l'Armurier part une fois, puis se recharge", () => {
+    const loaded = advancePowers(mythic('gunsmith'), POWER.bullet.everyMs).state
+    const never = () => 0.999
+    const first = clickBandit(loaded, never), second = clickBandit(first.state, never)
+    expect(first.power).toBe('bullet')
+    expect(second.power).toBeNull()
+    expect(first.bounty.gt(second.bounty.mul(10))).toBe(true)
+  })
+
+  it('Mortimer fait payer un bandit deux fois', () => {
+    let twice = 0
+    const rng = createRng(4)
+    let state = mythic('mortimerLapelle')
+    for (let i = 0; i < 2_000; i++) {
+      const shot = clickBandit(state, rng)
+      state = shot.state
+      if (shot.power === 'twice') twice++
+    }
+    expect(twice).toBeGreaterThan(50)
+    expect(twice).toBeLessThan(160)
+  })
+
+  it('le Maire offre un bâtiment sur dix, sans le faire payer', () => {
+    const rich = (state: GameState): GameState => ({ ...state, run: { ...state.run, dollars: new Decimal(1e30) } })
+    const def = BUILDINGS[0]!.id, plain = buyBuilding(rich(fresh()), def, 100), bribed = buyBuilding(rich(mythic('mayor')), def, 100)
+    expect(bribed.run.buildings[def]! - plain.run.buildings[def]!).toBe(10)
+    expect(bribed.run.dollars.eq(plain.run.dollars)).toBe(true)
+  })
+
+  it('les pépites de Papy, les trains du Baron, la diligence de Hank', () => {
+    const rng = createRng(2), clock = { gameMs: POWER.nugget.everyMs, realMs: 100, frequency: 1, duration: 1, visible: true }
+    expect(advanceEvents(createEvents(rng), clock, rng).nugget).toBeNull()
+    expect(advanceEvents(createEvents(rng), { ...clock, nuggets: true }, rng).nugget).not.toBeNull()
+    expect(catchNugget(fresh()).gain.gt(0)).toBe(true)
+    const trains = (weight: number) => { const r = createRng(9); return Array.from({ length: 5_000 }, () => pickEvent(r, undefined, weight)).filter((e) => e.id === 'trainHeist').length }
+    expect(trains(3)).toBeGreaterThan(trains(1) * 2)
+    expect(encoreEvent(createEvents(rng), rng).active).toMatchObject({ id: 'goldenCoach', encore: true })
+  })
+
+  it('debug : tous, puis aucun', () => {
+    expect(mythicAllies(debugMythicAllies(fresh(), true))).toHaveLength(14)
+    expect(mythicAllies(debugMythicAllies(debugMythicAllies(fresh(), true), false))).toHaveLength(0)
+  })
+})

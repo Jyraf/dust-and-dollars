@@ -5,12 +5,14 @@ import { isDebugEnabled, useGame } from '../store/gameStore'
 import { startGameLoop } from '../store/loop'
 import { t } from '../i18n'
 import { useDuel } from '../store/duelStore'
+import { useEscape } from '../store/escapeStore'
 import { useHeist } from '../store/heistStore'
 import { startRaids, useRaid } from '../store/raidStore'
 import { useUi } from '../store/uiStore'
 import { startLeague } from '../store/leagueStore'
 import { startSync } from '../store/syncStore'
 import { Toasts } from './achievements/Toasts'
+import { EscapeOverlay } from './escape/EscapeOverlay'
 import { DuelOverlay } from './scene/DuelOverlay'
 import { EventsLayer } from './scene/EventsLayer'
 import { HeistOverlay } from './scene/HeistOverlay'
@@ -48,7 +50,8 @@ export function App() {
   const closeDrawer = useUi((s) => s.closeDrawer)
   // Un combat prend tout l'écran du téléphone ; le tiroir revient après.
   const dueling = useDuel((s) => s.duel !== null), robbing = useHeist((s) => s.heist !== null), sieging = useRaid((s) => s.fighting)
-  const fighting = dueling || robbing || sieging
+  const escaping = useEscape((s) => s.escape !== null)
+  const fighting = escaping || dueling || robbing || sieging
   useReducedMotion()
   useTheme()
   useKeyboard(() => shootRef.current(), debug)
@@ -64,6 +67,7 @@ export function App() {
         <RaidBanner />
         <PanelOverlay />
         <DuelOverlay />
+        <EscapeOverlay />
         <HeistOverlay />
         <RaidOverlay />
       </section>

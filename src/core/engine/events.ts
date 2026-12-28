@@ -11,6 +11,7 @@ import {
   type GainDef,
 } from '../../content/events'
 import { MYTHIC } from '../../content/mythic'
+import { POWER } from '../../content/mythicAllies'
 import { totalProduction } from '../formulas/buildings'
 import { bountyFor } from '../formulas/combat'
 import { buffDurationMultiplier, heistGainMultiplier } from '../formulas/modifiers'
@@ -31,6 +32,8 @@ export interface ActiveEvent {
   /** Position dans la scène, de 0 à 1. */
   x: number
   y: number
+  /** Second passage de la diligence de Hank : il n'y en aura pas de troisième. */
+  encore?: boolean
 }
 
 export interface EventsState {
@@ -39,6 +42,9 @@ export interface EventsState {
   active: ActiveEvent | null
   nextTumbleweedMs: number
   tumbleweed: { key: number; leftMs: number; y: number } | null
+  /** Pépite de Papy, allié mythique : elle ne compte le temps que s'il l'est. */
+  nextNuggetMs: number
+  nugget: { key: number; leftMs: number; x: number } | null
 }
 
 const between = (rng: Rng, [min, max]: readonly [number, number]) => min + rng() * (max - min)
@@ -50,13 +56,17 @@ export function createEvents(rng: Rng): EventsState {
     active: null,
     nextTumbleweedMs: between(rng, EVENT_TIMING.tumbleweedDelayMs),
     tumbleweed: null,
+    nextNuggetMs: POWER.nugget.everyMs,
+    nugget: null,
   }
 }
 
-export function pickEvent(rng: Rng, events: readonly EventDef[] = EVENTS): EventDef {
-  let roll = rng() * events.reduce((sum, e) => sum + e.weight, 0)
+/** `trains` : combien de fois l'attaque du train est plus fréquente (Baron Vapeur mythique). */
+export function pickEvent(rng: Rng, events: readonly EventDef[] = EVENTS, trains = 1): EventDef {
+  const weight = (e: EventDef) => e.weight * (e.effect.type === 'heist' ? trains : 1)
+  let roll = rng() * events.reduce((sum, e) => sum + weight(e), 0)
   for (const event of events) {
-    roll -= event.weight
+    roll -= weight(event)
     if (roll < 0) return event
   }
   return events[events.length - 1]
@@ -84,6 +94,15 @@ export function clearEvent(events: EventsState, rng: Rng, again = 0): EventsStat
   return { ...events, active: null, nextEventMs: again > 0 && rng() < again ? MYTHIC.againMs : between(rng, EVENT_TIMING.delayMs) }
 }
 
+/** La diligence attrapée fait demi-tour et repasse, une seule fois. */
+export function encoreEvent(events: EventsState, rng: Rng, duration = 1): EventsState {
+  const next = spawnEvent(events, 'goldenCoach', rng, duration)
+  return { ...next, active: { ...next.active!, encore: true } }
+}
+
+export const clearNugget = (events: EventsState): EventsState => ({ ...events, nugget: null, nextNuggetMs: POWER.nugget.everyMs })
+export const spawnNugget = (events: EventsState, rng: Rng): EventsState => ({ ...events, nextKey: events.nextKey + 1, nugget: { key: events.nextKey, leftMs: POWER.nugget.visibleMs, x: rng() } })
+
 export function clearTumbleweed(events: EventsState, rng: Rng): EventsState {
   return { ...events, tumbleweed: null, nextTumbleweedMs: between(rng, EVENT_TIMING.tumbleweedDelayMs) }
 }
@@ -97,6 +116,9 @@ export interface EventsClock {
   frequency: number
   /** Multiplicateur de la durée à l'écran (nœud Q5). N'agit pas sur les virevoltants. */
   duration?: number
+  /** Papy Pépite est mythique : des pépites apparaissent. */
+  nuggets?: boolean
+  trains?: number
   /** Onglet affiché. Masqué : les délais courent, mais rien n'apparaît ni n'expire. */
   visible: boolean
 }
@@ -110,7 +132,7 @@ export function advanceEvents(events: EventsState, clock: EventsClock, rng: Rng)
     }
   } else {
     next = { ...next, nextEventMs: Math.max(0, next.nextEventMs - clock.gameMs * clock.frequency) }
-    if (next.nextEventMs === 0 && clock.visible) next = spawnEvent(next, pickEvent(rng).id, rng, clock.duration)
+    if (next.nextEventMs === 0 && clock.visible) next = spawnEvent(next, pickEvent(rng, EVENTS, clock.trains).id, rng, clock.duration)
   }
   if (next.tumbleweed) {
     if (clock.visible) {
@@ -120,6 +142,15 @@ export function advanceEvents(events: EventsState, clock: EventsClock, rng: Rng)
   } else {
     next = { ...next, nextTumbleweedMs: Math.max(0, next.nextTumbleweedMs - clock.gameMs) }
     if (next.nextTumbleweedMs === 0 && clock.visible) next = spawnTumbleweed(next, rng)
+  }
+  if (next.nugget) {
+    if (clock.visible) {
+      const leftMs = next.nugget.leftMs - clock.realMs
+      next = leftMs > 0 ? { ...next, nugget: { ...next.nugget, leftMs } } : clearNugget(next)
+    }
+  } else if (clock.nuggets) {
+    next = { ...next, nextNuggetMs: Math.max(0, next.nextNuggetMs - clock.gameMs) }
+    if (next.nextNuggetMs === 0 && clock.visible) next = spawnNugget(next, rng)
   }
   return next
 }
@@ -196,6 +227,12 @@ export function resolveHeist(state: GameState, bags: number): { state: GameState
     permanent: { ...state.permanent, stats: { ...stats, trainsRobbed: stats.trainsRobbed + 1, bestHeist: Math.max(stats.bestHeist, bags) } },
   }
   return { state: creditEventGain(counted, gain), gain, record: bags > stats.bestHeist }
+}
+
+/** Pépite de Papy ramassée dans la rue. */
+export function catchNugget(state: GameState): { state: GameState; gain: Decimal } {
+  const gain = eventGain(state, POWER.nugget.gain)
+  return { state: creditEventGain(state, gain), gain }
 }
 
 export function catchTumbleweed(state: GameState): { state: GameState; gain: Decimal } {

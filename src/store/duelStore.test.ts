@@ -20,7 +20,7 @@ function start(level: number, equipment: Record<string, number>) {
   const state = {
     ...game,
     run: { ...game.run, rescued: {}, equipment: { ...game.run.equipment, ...ready.equipment } },
-    permanent: { ...game.permanent, allies: { ...game.permanent.allies, mayor: { level: ready.level, notice: 0, defeats: 0, retryAt: 0, base: 0 } } },
+    permanent: { ...game.permanent, allies: { ...game.permanent.allies, mayor: { level: ready.level, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 0, slips: 0 } } },
   }
   useGame.setState({ game: kidnap(state, 'mayor') })
   useDuel.getState().startRescue('mayor')

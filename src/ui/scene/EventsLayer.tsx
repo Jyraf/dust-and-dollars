@@ -1,11 +1,13 @@
 import { useRef, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { play } from '../../audio/sound'
 import { Sprite } from '../../assets/sprites'
 import { EVENT_TIMING } from '../../content/events'
 import { pickBoss } from '../../core/engine/wall'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
+import { useEscape } from '../../store/escapeStore'
 import { useHeist } from '../../store/heistStore'
 import { useRaid } from '../../store/raidStore'
 import { useGame } from '../../store/gameStore'
@@ -22,7 +24,9 @@ export function EventsLayer() {
   const duel = useDuel((s) => s.duel !== null)
   const heist = useHeist((s) => s.heist !== null)
   const raid = useRaid((s) => s.fighting)
-  const duelling = duel || heist || raid
+  const nugget = useGame((s) => s.events.nugget)
+  const escaping = useEscape((s) => s.escape !== null)
+  const duelling = duel || heist || raid || escaping
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const ref = useRef<HTMLDivElement>(null)
 
@@ -65,6 +69,16 @@ export function EventsLayer() {
     dropBills(x, y, 3)
   }
 
+  const pickNugget = (e: MouseEvent) => {
+    e.preventDefault()
+    const { x, y } = position(e)
+    const gain = useGame.getState().catchNugget()
+    if (!gain) return
+    play('coins')
+    floatText(x, y, `+${formatNumber(gain)} $`, 'jackpot')
+    dropBills(x, y, 8)
+  }
+
   const lane = document.getElementById(COACH_LANE)
 
   return (
@@ -79,6 +93,21 @@ export function EventsLayer() {
           style={{ top: `${84 + tumbleweed.y * 7}%`, animationDuration: `${EVENT_TIMING.tumbleweedVisibleMs}ms` }}
         >
           <Sprite id="fx.tumbleweed" className="fx-tumble w-full" />
+        </button>
+      )}
+
+      {/* Posée par terre, au bord du chemin. */}
+      {!duelling && nugget && (
+        <button
+          key={nugget.key}
+          type="button"
+          title={t('mythicAllies.nugget')}
+          aria-label={t('mythicAllies.nugget')}
+          onPointerDown={pickNugget}
+          className="fx-pop-in pointer-events-auto absolute w-14 cursor-pointer p-2 drop-shadow-[0_0_8px_#ffe29a]"
+          style={{ left: `${10 + nugget.x * 26}%`, top: '80%', opacity: nugget.leftMs < 1500 ? 0.5 : 1 }}
+        >
+          <Sprite id="event.nugget" className="fx-wiggle w-full" />
         </button>
       )}
 

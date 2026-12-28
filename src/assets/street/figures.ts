@@ -26,6 +26,8 @@ interface FigureArt {
   /** Bras gauche et droit (vus de face) : épaule, coude, main. */
   arms?: readonly [Points, Points]
   belly?: boolean
+  /** Tenue de mythe (GDD §6.8) : liseré d'or. */
+  trim?: boolean
 }
 
 const AXIS = 51
@@ -60,17 +62,39 @@ const ART: Record<string, FigureArt> = {
   folkShopper: { outfit: 'dress', cloth: 'blue', shirt: 'blue', pants: 'blue', boots: 'dark', hair: 'hair', hairStyle: 'bun', woman: true },
 }
 
+/** Tenue des alliés mythiques (GDD §6.8) : ce qui change par rapport à leur tenue de tous les jours. */
+const cowboy = (felt: Material, band: Material, brim = 14) => ({ kind: 'cowboy', felt, band, brim }) as const
+const top = (felt: Material, band: Material) => ({ kind: 'top', felt, band }) as const
+const MYTHIC: Record<string, Partial<FigureArt>> = {
+  papyPepite: { outfit: 'duster', cloth: 'brown', pants: 'dark', boots: 'leather', hat: cowboy('brown', 'gold') },
+  rosieLasso: { outfit: 'fringe', cloth: 'cream', shirt: 'red', sleeve: 'cream', bandana: { cloth: 'red' }, hat: cowboy('white', 'red', 16) },
+  luckyLou: { outfit: 'frock', cloth: 'purple', shirt: 'white', pants: 'black', hat: { kind: 'bowler', felt: 'purple', band: 'gold' }, tie: 'gold' },
+  mortimerLapelle: { outfit: 'duster', cloth: 'black', shirt: 'purple', pants: 'black', tie: 'white', hat: top('black', 'purple') },
+  dynamiteDan: { outfit: 'duster', cloth: 'red', shirt: 'black', pants: 'dark', boots: 'black' },
+  mabelBricABrac: { cloth: 'purple', shirt: 'purple', hairStyle: 'short', hat: cowboy('purple', 'gold', 13) },
+  hankSansFrein: { cloth: 'dark', shirt: 'cream', pants: 'black', boots: 'leather', bandana: { cloth: 'orange' }, hat: cowboy('black', 'orange', 13) },
+  ebenezerGrosSous: { cloth: 'cream', shirt: 'green', pants: 'cream', hat: top('cream', 'green'), tie: 'green' },
+  gedeonBourde: { outfit: 'duster', cloth: 'tan', shirt: 'navy', pants: 'dark', bandana: { cloth: 'navy' }, hat: cowboy('white', 'gold', 15) },
+  baronVapeur: { cloth: 'red', shirt: 'black', pants: 'black', hat: top('black', 'red') },
+  gunsmith: { cloth: 'black', shirt: 'red', pants: 'dark', hat: { kind: 'bowler', felt: 'black', band: 'gold' } },
+  sharpshooter: { cloth: 'white', shirt: 'purple', pants: 'black', boots: 'purple', hat: cowboy('white', 'purple', 15) },
+  mayor: { cloth: 'white', shirt: 'navy', pants: 'white', tie: 'red', hat: top('white', 'navy') },
+  bountyHunter: { cloth: 'red', pants: 'black', bandana: { cloth: 'black', up: true }, hat: cowboy('black', 'red', 14) },
+}
+for (const [id, look] of Object.entries(MYTHIC)) ART[`${id}.mythic`] = { ...ART[id], ...look, trim: true }
+
 const drawn = new Map<string, Canvas>()
 const cached = (key: string, paint: () => Canvas): Canvas => {
   const known = drawn.get(key) ?? paint()
   drawn.set(key, known)
   return known
 }
-export const figure = (id: string): Canvas => cached(id, () => draw(id, ART[id]))
+const baseOf = (id: string): string => id.replace('.mythic', '')
+export const figure = (id: string): Canvas => cached(id, () => draw(baseOf(id), ART[id]))
 /** Un habitant qui salue, ou qui respire. */
 export const FOLK_POSES = ['dip', 'look', 'wave1', 'wave2'] as const
 export const folkPose = (id: string, pose: (typeof FOLK_POSES)[number]): Canvas => cached(`${id}:${pose}`, () => (
-  pose === 'dip' ? breathe(figure(id), 38) : pose === 'look' ? nod(figure(id), 21, 1) : draw(id, { ...ART[id], arms: [DOWN, pose === 'wave1' ? UP_R : [[33, 27], [41, 28], [46, 20]]] })
+  pose === 'dip' ? breathe(figure(id), 38) : pose === 'look' ? nod(figure(id), 21, 1) : draw(baseOf(id), { ...ART[id], arms: [DOWN, pose === 'wave1' ? UP_R : [[33, 27], [41, 28], [46, 20]]] })
 ))
 /** L'otage : bras le long du corps, cordes et bâillon, sans ses objets. */
 export const tiedFigure = (id: string): Canvas => cached(`${id}:tied`, () => bind(draw(id, { ...ART[id], arms: [TIED, TIED_R] }, true)))
@@ -127,6 +151,7 @@ function draw(id: string, o: FigureArt, tied = false): Sheet {
   } else if (outfit === 'frock' || outfit === 'duster') {
     const long: readonly Span[] = outfit === 'frock' ? [[23, 20, 22], [25, 17, 22], [33, 18 - w, 23 - w], [38, 18 - w, 22 - w], [48, 16, 21], [57, 15, 19]] : [[23, 20, 22], [25, 17, 22], [36, 18, 22], [48, 15, 20], [64, 11, 17]]
     s.both(AXIS, long, cloth)
+    if (o.trim) edge(s, long)
     s.stamp(19, 23, ['.ll.', '..ll', '..ll', '..l.', '.ll.', '.l..', 'l...'], keys(cloth)).stamp(29, 23, ['.dd.', 'dd..', 'dd..', '.d..', '.dd.', '..d.', '...d'], keys(cloth))
     if (outfit === 'frock') for (const y of [31, 34, 37]) s.px(22 - w, y, tone('gold', 0)).px(29 + w, y, tone('gold', 1))
   } else if (outfit === 'fringe') {
@@ -172,9 +197,20 @@ function draw(id: string, o: FigureArt, tied = false): Sheet {
     if (outfit === 'fringe') for (let i = 0; i < 4; i++) s.rect(side ? 36 : 12 + i, side ? 30 + i * 2 : 34, 1, 2, tone(cloth, 2))
   }
 
+  if (o.trim && (outfit === 'dress' || outfit === 'apron')) for (let x = outfit === 'dress' ? 13 : 18; x <= (outfit === 'dress' ? 38 : 33); x++) s.px(x, outfit === 'dress' ? 65 : 56, tone('gold', x % 3 ? 1 : 0))
   head(s, o)
   if (!tied) props(s, id)
   return s
+}
+
+/** Liseré d'or le long des deux pans, puis au bas du manteau. */
+function edge(s: Sheet, rows: readonly Span[]): void {
+  const gold = (x: number, y: number) => s.px(x, y, tone('gold', y % 3 ? 1 : 0)).px(AXIS - x, y, tone('gold', y % 3 ? 2 : 1))
+  rows.slice(1).forEach(([y1, l1, r1], i) => {
+    const [y0, l0, r0] = rows[i]!
+    for (let y = Math.max(27, y0); y <= y1; y++) gold(Math.round(r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)), y)
+    if (i === rows.length - 2) for (let x = Math.round(l0 + (l1 - l0)); x <= r1; x++) gold(x, y1)
+  })
 }
 
 function bind(s: Sheet): Canvas {

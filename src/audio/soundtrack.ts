@@ -2,6 +2,7 @@ import { DUEL } from '../content/events'
 import { isAlone, isSilent, LEGEND, LEGENDS } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
+import { useEscape } from '../store/escapeStore'
 import { useHeist } from '../store/heistStore'
 import { friendsHere, useRaid } from '../store/raidStore'
 import { useGame } from '../store/gameStore'
@@ -73,7 +74,7 @@ export function startSoundtrack(): () => void {
     if (now?.phase === 'draw' && !silent) play('signal')
     // Entre deux manches : la balle de Billy a porté, ou il vient d'en encaisser une.
     if (now?.phase === 'round') play(now.round === 'hit' ? 'crit' : 'ricochet')
-    if (now?.phase === 'over' && legend && now.outcome?.type === 'win') {
+    if (now?.phase === 'over' && (legend || now.target.kind === 'mythic') && now.outcome?.type === 'win') {
       // La balle part, file au ralenti, puis touche
       play('crit')
       if (reducedMotion()) play('win')
@@ -82,6 +83,13 @@ export function startSoundtrack(): () => void {
         cues = [window.setTimeout(() => play('win'), LEGEND.bulletMs), window.setTimeout(() => play('stomp'), LEGEND.bulletMs + 1_350)]
       }
     } else if (now?.phase === 'over') play(now.outcome?.type === 'win' ? 'win' : 'lose')
+  })
+
+  const stopEscape = useEscape.subscribe(({ escape: now }, { escape: before }) => {
+    if (now?.phase === before?.phase) return
+    if (now?.phase === 'boom') play('boom')
+    if (now?.phase === 'opening') play('rope')
+    if (now?.phase === 'free') play('chestLegendary')
   })
 
   const stopHeist = useHeist.subscribe(({ heist: now }, { heist: before }) => {
@@ -113,6 +121,7 @@ export function startSoundtrack(): () => void {
       if (seen.has(toast.id)) continue
       if (toast.kind === 'achievement' || toast.kind === 'contract' || toast.kind === 'line') play('achievement')
       if (toast.kind === 'kidnapping' || toast.kind === 'ready') play('kidnapping')
+      if (toast.kind === 'grandDuel') play('challenge')
       if (toast.kind === 'poster') play('poster')
     }
   })
@@ -125,6 +134,7 @@ export function startSoundtrack(): () => void {
     stopGame()
     stopDuel()
     stopHeist()
+    stopEscape()
     stopRaid()
     stopUi()
   }

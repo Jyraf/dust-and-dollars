@@ -4,6 +4,7 @@ import { ALLIES_BY_ID } from '../../content/allies'
 import { DUEL } from '../../content/events'
 import { isAlone, isSilent, LEGEND, LEGENDS, STATIONS_BY_ID } from '../../content/line'
 import { formatNumber } from '../../core/numbers/format'
+import { MYTHIC_ALLIES } from '../../content/mythicAllies'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { BulletShot, DuelIntro } from './DuelIntro'
@@ -16,12 +17,13 @@ export function DuelOverlay() {
   const { target, phase, round } = duel
   const rescue = target.kind === 'rescue'
   const legend = target.kind === 'legend'
+  const grand = target.kind === 'mythic'
   /** Aucun signal : l'écran ne change pas au moment de tirer, tout est dans son geste. */
   const quiet = legend && isSilent(target.stationId, duel.hits)
   /** Celui qui tire à cette manche, quand ils sont plusieurs. */
   const shooter = legend && LEGENDS[target.stationId].shooters.length > 1 && phase !== 'over' ? tList(`line.stations.${target.stationId}.shooters`)[duel.hits] : undefined
-  const title = t(rescue ? 'duel.rescueTitle' : legend ? 'duel.legendTitle' : 'duel.title')
-  const name = legend ? t(`line.stations.${target.stationId}.legend`) : rescue ? kidnapperText(ALLIES_BY_ID[target.allyId], target.targetLevel).name : t(`bosses.${target.bossId}.name`)
+  const title = t(grand ? 'duel.grandTitle' : rescue ? 'duel.rescueTitle' : legend ? 'duel.legendTitle' : 'duel.title')
+  const name = legend ? t(`line.stations.${target.stationId}.legend`) : grand ? kidnapperText(ALLIES_BY_ID[target.allyId], 1).name : rescue ? kidnapperText(ALLIES_BY_ID[target.allyId], target.targetLevel).name : t(`bosses.${target.bossId}.name`)
 
   return (
     <div
@@ -35,14 +37,14 @@ export function DuelOverlay() {
       className="absolute inset-0 z-50 flex cursor-crosshair touch-none select-none flex-col overflow-hidden"
     >
       {phase === 'intro' && <DuelIntro duel={duel} />}
-      {legend && phase === 'over' && duel.outcome?.type === 'win' && <BulletShot />}
+      {(legend || grand) && phase === 'over' && duel.outcome?.type === 'win' && <BulletShot />}
       {/* Une touche contre une légende : l'écran flashe. */}
-      {legend && duel.hits > 0 && <div key={duel.hits} className="fx-legend-flash pointer-events-none absolute inset-0 z-30 bg-white" />}
+      {(legend || grand) && duel.hits > 0 && <div key={duel.hits} className="fx-legend-flash pointer-events-none absolute inset-0 z-30 bg-white" />}
       <header className={`${phase === 'intro' ? 'invisible' : ''} relative z-20 bg-bar px-3 py-2 text-center text-paper`}>
         <h2 className="font-western text-lg tracking-widest text-gold">{title}</h2>
         <p className="font-western">{name}{shooter && ` : ${shooter}`}</p>
         <p className="text-xs text-paper/70">{t('duel.opponentSpeed', { ms: duel.opponentMs })}</p>
-        {(rescue || legend) && <Score duel={duel} />}
+        {(rescue || legend || grand) && <Score duel={duel} />}
       </header>
 
       <div className="relative min-h-0 flex-1">
@@ -58,7 +60,7 @@ export function DuelOverlay() {
         {!quiet && phase === 'waiting' && duel.feint === undefined && (
           <div>
             <p className="fx-wiggle font-western text-6xl font-bold text-paper">{t('duel.waiting')}</p>
-            <p className="mt-4 rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(legend ? `line.stations.${target.stationId}.instruction` : rescue && target.targetLevel >= DUEL.feintFromLevel ? 'duel.instructionFeints' : 'duel.instruction')}</p>
+            <p className="mt-4 rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(legend ? `line.stations.${target.stationId}.instruction` : grand || (rescue && target.targetLevel >= DUEL.feintFromLevel) ? 'duel.instructionFeints' : 'duel.instruction')}</p>
           </div>
         )}
         {!quiet && phase === 'draw' && <p className="fx-pop-in font-western text-4xl font-bold text-gold">{t('duel.signal')}</p>}
@@ -66,7 +68,7 @@ export function DuelOverlay() {
           <div className="fx-pop-in">
             <p className={`font-western text-4xl font-bold ${round === 'hit' ? 'text-gold' : 'text-paper'}`}>{t(`duel.round.${round}`)}</p>
             <p className="mt-3 rounded bg-wood/85 px-3 py-1 text-sm text-paper">
-              {round === 'hit' && shooter ? t(legend && isAlone(target.stationId) ? 'duel.nextTrick' : 'duel.nextShooter', { name: shooter }) : round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t('duel.shieldUsed')}
+              {round === 'hit' && shooter ? t(legend && isAlone(target.stationId) ? 'duel.nextTrick' : 'duel.nextShooter', { name: shooter }) : round === 'hit' ? t('duel.hitsLeft', { count: duel.rounds - duel.hits }) : t(round === 'forgiven' ? 'duel.forgiven' : 'duel.shieldUsed')}
             </p>
           </div>
         )}
@@ -119,10 +121,10 @@ function Result({ duel }: { duel: Duel }) {
     return lines[Math.floor(Math.random() * lines.length)]
   }, [])
   if (!outcome) return null
-  const ally = target.kind === 'rescue' ? ALLIES_BY_ID[target.allyId] : null
+  const ally = target.kind === 'rescue' || target.kind === 'mythic' ? ALLIES_BY_ID[target.allyId] : null
 
   return (
-    <div className={`paper ui-tip ${target.kind === 'legend' && outcome.type === 'win' ? 'fx-legend-result' : 'fx-pop-in'} max-w-full rounded [text-shadow:none] border-2 border-line p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]`}>
+    <div className={`paper ui-tip ${(target.kind === 'legend' || target.kind === 'mythic') && outcome.type === 'win' ? 'fx-legend-result' : 'fx-pop-in'} max-w-full rounded [text-shadow:none] border-2 border-line p-4 shadow-[4px_4px_0_rgba(59,36,22,0.6)]`}>
       <p className={`font-western text-3xl font-bold ${outcome.type === 'win' ? 'text-good' : 'text-alert'}`}>
         {t(`duel.${outcome.type}`)}
       </p>
@@ -138,6 +140,7 @@ function Result({ duel }: { duel: Duel }) {
               <p className="italic">« {t(`line.stations.${target.stationId}.farewell`)} »</p>
             </>
           )}
+          {ally && target.kind === 'mythic' && <p className="font-bold">{t('duel.beaten', { name: kidnapperText(ally, 1).name, ally: allyName(ally) })}</p>}
           {ally && target.kind === 'rescue' && (
             <>
               <p className="font-western text-lg font-bold text-accent">
@@ -168,7 +171,7 @@ function Result({ duel }: { duel: Duel }) {
         onClick={() => { if (performance.now() - shownAt.current > 350) useDuel.getState().close() }}
         className="mt-3 rounded bg-bar px-4 py-1 font-western text-gold hover:brightness-125"
       >
-        {t('duel.continue')}
+        {t(target.kind === 'mythic' && outcome.type === 'win' ? `duel.toEscape.${MYTHIC_ALLIES[target.allyId].escape}` : 'duel.continue')}
       </button>
     </div>
   )

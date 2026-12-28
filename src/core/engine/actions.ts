@@ -1,10 +1,11 @@
 import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { MYTHIC } from '../../content/mythic'
+import { POWER } from '../../content/mythicAllies'
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { isForSale, quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
-import { critMultiplier, goldenSecondsBonus, mythicValue, trinketValue } from '../formulas/modifiers'
+import { critMultiplier, goldenSecondsBonus, hasPower, mythicValue, trinketValue } from '../formulas/modifiers'
 import { CHESTS } from '../../content/trinkets'
 import { eventGain } from './events'
 import { addChests } from './trinkets'
@@ -28,6 +29,8 @@ export interface ClickResult {
   silver: boolean
   /** Bandits abattus d'un coup par la rafale de l'Arme mythique ; 1 = tir ordinaire. */
   volley: number
+  /** Un allié mythique y a mis du sien (GDD §6.8) : le plus gros effet du tir. */
+  power: 'bullet' | 'superCrit' | 'twice' | null
 }
 
 /** Gros lot d'un bandit en or, hors bonus temporaires (GDD §3.7). */
@@ -52,7 +55,12 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
   // Balle en argent : un critique, parfois, en vaut dix.
   const silverChance = crit && withProduction ? trinketValue(state, 'silverBullet') : 0
   const silver = silverChance > 0 && rng() < silverChance
-  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).add(golden ?? 0).add(blast ?? 0)
+  // Alliés mythiques : comme la part de production, réservé aux tirs sous la limite des autoclickers.
+  const superCrit = crit && withProduction && hasPower(state, 'superCrit') && (state.permanent.stats.crits + 1) % POWER.superCrit.every === 0
+  const bullet = withProduction && hasPower(state, 'bullet') && (state.permanent.powers.bullet ?? 0) >= POWER.bullet.everyMs
+  const twice = withProduction && hasPower(state, 'twice') && rng() < POWER.twice.chance
+  const boost = (superCrit ? POWER.superCrit.mult : 1) * (bullet ? POWER.bullet.mult : 1) * (twice ? 2 : 1)
+  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(blast ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
@@ -78,6 +86,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
       },
       permanent: {
         ...state.permanent,
+        powers: bullet ? { ...state.permanent.powers, bullet: 0 } : state.permanent.powers,
         stats: {
           ...perm,
           clicks: perm.clicks + 1,
@@ -89,7 +98,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
         },
       },
   }
-  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast, silver, volley }
+  return { state: chest ? addChests(next, 1) : next, crit, bounty, golden, chest, blast, silver, volley, power: bullet ? 'bullet' : superCrit ? 'superCrit' : twice ? 'twice' : null }
 }
 
 /** Achat de bâtiments selon le mode ×1 / ×10 / ×100 / Max. Renvoie l'état inchangé si inabordable. */
@@ -102,13 +111,16 @@ export function buyBuilding(state: GameState, buildingId: string, mode: BuyMode)
   const revealed = state.permanent.revealedBuildings.includes(def.id)
     ? state.permanent.revealedBuildings
     : [...state.permanent.revealedBuildings, def.id]
+  // Le Maire mythique : un bâtiment acheté sur dix est offert.
+  const bought = state.run.stats.buildingsBought
+  const gift = hasPower(state, 'bribe') ? Math.floor((bought + quote.amount) / POWER.bribe.every) - Math.floor(bought / POWER.bribe.every) : 0
   const spent = recordSpending(state, quote.cost, quote.amount)
   return {
     ...spent,
     run: {
       ...spent.run,
       dollars: state.run.dollars.sub(quote.cost),
-      buildings: { ...state.run.buildings, [def.id]: owned + quote.amount },
+      buildings: { ...state.run.buildings, [def.id]: owned + quote.amount + gift },
     },
     permanent: { ...spent.permanent, revealedBuildings: revealed },
   }

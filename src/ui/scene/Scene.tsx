@@ -178,6 +178,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       }
       if (result.chest) floatText(Math.min(middle, stageBox.width - 130), y - 70, t('bandit.chest'), 'jackpot')
       if (result.silver) floatText(Math.min(middle, stageBox.width - 130), y - 70, t('bandit.silver'), 'jackpot')
+      if (result.power) floatText(Math.min(middle, stageBox.width - 130), y - 95, t(`mythicAllies.shot.${result.power}`), 'jackpot')
       if (result.volley > 1) {
         for (const ms of [70, 140]) window.setTimeout(() => play('shot'), ms)
         floatText(Math.min(middle, stageBox.width - 130), y - 95, t('forge.volley', { count: result.volley }), 'jackpot')
@@ -241,6 +242,16 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
     floatText(x, place.y, `+${formatNumber(find.gain)} $`, 'money')
     dropBills(x, place.y, 4)
   }, [find])
+  // Un allié mythique vient d'agir tout seul.
+  const news = useGame((s) => s.powerNews), told = useRef(news?.key)
+  useEffect(() => {
+    if (!news || told.current === news.key) return
+    told.current = news.key
+    const x = stageBox.width * 0.3, y = stageBox.height * 0.6
+    if (news.kind === 'tune') play('tune')
+    if (news.kind !== 'interest') floatText(x, y - 24, t(`mythicAllies.news.${news.kind}`), 'crit')
+    if (news.gain) floatText(x, y, `${news.kind === 'interest' ? `${t('mythicAllies.news.interest')} ` : ''}+${formatNumber(news.gain)} $`, 'money')
+  }, [news])
   useEffect(() => {
     facing.current = look
   }, [look])
@@ -287,14 +298,14 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
       {pixels && <div className="fx-daylight fx-stars absolute inset-x-0 top-0" style={{ height: SKY, opacity: night }} />}
       {pixels && duskTint(night) > 0 && <div className="fx-daylight absolute inset-x-0 top-0 bg-[#ff8a4a] mix-blend-multiply" style={{ height: SKY, opacity: duskTint(night) }} />}
       <div
-        className={`${night > 0 ? 'fx-dusk' : ''} stage absolute bottom-0 left-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : duel?.target.kind === 'legend' && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
+        className={`${night > 0 ? 'fx-dusk' : ''} stage absolute bottom-0 left-1/2 ${duel?.phase === 'intro' ? (duel.intro === 'full' ? 'fx-legend-cam' : '') : (duel?.target.kind === 'legend' || duel?.target.kind === 'mythic') && duel.hits > 0 ? `fx-legend-quake-${duel.hits % 2}` : ''}`}
         style={{ '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
         {pixels && <StreetView pixels={pixels} railTier={raid ? 0 : visible.railroad ?? 0} night={night} />}
         {!raid && <Labels tiers={visible} />}
         {!raid && <TownAir tiers={visible} dark={night > 0.5} />}
         {/* Face à une légende, les passants courent se cacher. */}
-        {!raid && <div className={duel?.target.kind === 'legend' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /><TownLife tiers={visible} dark={night > 0.5} town={town} startled={startled} /></div>}
+        {!raid && <div className={duel?.target.kind === 'legend' || duel?.target.kind === 'mythic' ? 'fx-legend-flee pointer-events-none absolute inset-0' : ''}><Townsfolk tiers={visible} /><TownLife tiers={visible} dark={night > 0.5} town={town} startled={startled} /></div>}
         {/* La diligence dorée roule ici : devant les bâtiments, derrière Billy et le bandit (EventsLayer). */}
         <div id={COACH_LANE} />
         {!raid && works.map((id) => <WorkSite key={id} id={id} />)}
@@ -459,14 +470,14 @@ function LegendCast({ duel, stationId }: { duel: Duel; stationId: string }) {
 function DuelCast({ duel }: { duel: Duel }) {
   const { target, phase, outcome, round } = duel
   const won = outcome?.type === 'win'
-  const rescue = target.kind === 'rescue'
+  const rescue = target.kind === 'rescue' || target.kind === 'mythic'
   return (
     <>
       {/* Chefs et ravisseurs sont bien plus grands que les bandits ; le ravisseur laisse de la place à l'otage. */}
       {target.kind === 'legend' ? <LegendCast duel={duel} stationId={target.stationId} /> : (
       <div className="absolute" style={at(rescue ? 284 : 274, H - 142, 72)}>
         <Shadow />
-        <div className={`relative ${won ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : 'fx-walk-in'}`}>
+        <div className={`relative ${won ? `fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1] ${target.kind === 'mythic' ? 'fx-legend-fall' : ''}` : phase === 'intro' && duel.intro === 'full' ? 'fx-legend-in' : target.kind === 'mythic' ? '' : 'fx-walk-in'}`}>
           {/* Touché mais encore debout : il accuse le coup. */}
           <div key={duel.hits} className={phase === 'round' && round === 'hit' ? 'fx-crit' : ''}>
             <Sprite id={target.sprite} className="w-full" />
@@ -475,7 +486,7 @@ function DuelCast({ duel }: { duel: Duel }) {
       </div>
       )}
       {phase === 'intro' && duel.intro === 'full' && <div className="fx-cross absolute z-10" style={{ top: '80%', width: u(20), animationDuration: `${LEGEND.intro.sunMs + 900}ms` }}><Sprite id="fx.tumbleweed" className="fx-tumble w-full" /></div>}
-      {rescue && <Hostage id={target.allyId} free={won} struggling={phase !== 'over'} />}
+      {rescue && <Hostage id={target.allyId} free={won && target.kind === 'rescue'} struggling={phase !== 'over'} />}
     </>
   )
 }

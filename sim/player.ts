@@ -10,27 +10,29 @@
  * Il ouvre ses malles aussitôt et porte les trois accessoires qui rapportent le plus (GDD §5.9).
  * Les clics sont comptés en moyenne (cps × revenu moyen d'un clic), sans tirage aléatoire.
  */
-import { ALLIES } from '../src/content/allies'
+import { ALLIES, ALLIES_BY_ID } from '../src/content/allies'
 import { BUILDINGS } from '../src/content/buildings'
 import { EQUIPMENT } from '../src/content/equipment'
 import { CHESTS, TRINKET_SLOTS, TRINKETS } from '../src/content/trinkets'
 import { addChests, gloryReady, openChest, startGlory, wearTrinket } from '../src/core/engine/trinkets'
 import { MYTHIC, MYTHICS } from '../src/content/mythic'
 import { forgeLock, forgeMissing, forgeReady } from '../src/core/formulas/mythic'
+import { advancePowers, canGrandDuel, freeAlly, resolveGrandDuel, trackAlly, trackedAlly } from '../src/core/engine/mythicAllies'
+import { MYTHIC_ALLIES, POWER } from '../src/content/mythicAllies'
 import { forgeMythic, payForge } from '../src/core/engine/forge'
 import { buyBuilding, buyEquipment, dynamiteGain, goldenGain } from '../src/core/engine/actions'
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
 import type { CompanionDef } from '../src/content/companions'
 import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
-import { checkKidnappings } from '../src/core/engine/allies'
+import { checkKidnappings, conditionValue } from '../src/core/engine/allies'
 import { canFaceLegend, currentStation, deposit, isLineOpen, missing, resolveLegend } from '../src/core/engine/line'
 import { foundTown } from '../src/core/engine/prestige'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
 import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
-import { buffDurationMultiplier, companionSpeed, costModifier, critMultiplier, duelGainMultiplier, mythicValue, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
+import { buffDurationMultiplier, companionSpeed, costModifier, critMultiplier, duelGainMultiplier, hasPower, mythicValue, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
 import { SimEvents } from './events'
@@ -112,7 +114,8 @@ export interface SimResult {
   towns: TownResult[]
   /** Instantanés toutes les 10 minutes. */
   snapshots: { atMs: number; earned: Decimal; production: Decimal; clickIncome: Decimal }[]
-  /** Ouverture de la gare du Grand Canyon (ms) ; 0 = pas ouverte. */
+  /** Date de libération de chaque allié mythique, et rang de la ville. */
+  mythicAlliesMs: Record<string, { atMs: number; town: number }>
   /** Ouverture de chaque gare de la Ligne. */
   stationsMs: Record<string, number>
 }
@@ -131,23 +134,31 @@ const extraPerShot = (state: GameState): Decimal => goldenGain(state).mul(golden
 /** Un tir sur vingt vaut plusieurs bandits avec l'Arme mythique. */
 const volleys = (state: GameState): number => 1 + Math.max(0, mythicValue(state, 'volley') - 1) / MYTHIC.volleyEvery
 
+/** Coups de pouce des alliés mythiques : tir payé deux fois, super critiques, balle de l'Armurier. */
+const powersPerShot = (state: GameState, cps: number): number => {
+  const c = critChance(state) * critMultiplier(state), critShare = c / (c + 1 - critChance(state))
+  return (1 + (hasPower(state, 'twice') ? POWER.twice.chance : 0)) *
+    (1 + (hasPower(state, 'superCrit') ? (critShare * (POWER.superCrit.mult - 1)) / POWER.superCrit.every : 0)) *
+    (1 + (hasPower(state, 'bullet') ? (POWER.bullet.mult - 1) / Math.max(1, (cps * POWER.bullet.everyMs) / 1000) : 0))
+}
+
 /** Revenu moyen des tirs, bandits en or et dynamite compris. */
 export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
-  return expectedIncomePerClick(state).mul(cps * volleys(state)).add(extraPerShot(state).mul(cps))
+  return expectedIncomePerClick(state).mul(cps * volleys(state) * powersPerShot(state, cps)).add(extraPerShot(state).mul(cps))
 }
 
 /**
  * Crédite les effets moyens de `clicks` tirs (équivalent de N appels à clickBandit) :
  * gains, et compteurs utiles aux succès (tirs, bandits abattus, critiques, niveau max).
  */
-function creditClicks(state: GameState, clicks: number, dtMs: number): GameState {
+function creditClicks(state: GameState, clicks: number, dtMs: number, cps: number): GameState {
   if (clicks <= 0) return state
   const level = banditLevel(state)
   // L'avis de recherche ne vaut que pour quelques bandits : compté à part, bandit par bandit.
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
   const boosted = Math.min(clicks, wanted)
-  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).mul(volleys(state)).add(extraPerShot(state).mul(clicks))
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).mul(volleys(state) * powersPerShot(state, cps)).add(extraPerShot(state).mul(clicks))
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -209,8 +220,9 @@ function creditCompanion(state: GameState, dtMs: number): GameState {
 
 function advance(state: GameState, dtMs: number, cps: number, withAchievements: boolean, events: SimEvents | null): GameState {
   // Les clics d'abord : les bonus temporaires actifs pendant ce pas comptent, puis `tick` les fait expirer.
-  const played = tick(creditCompanion(creditClicks(withStreak(state, cps), (cps * dtMs) / 1000, dtMs), dtMs), dtMs)
-  const next = events ? events.advance(played, dtMs) : played
+  const played = tick(creditCompanion(creditClicks(withStreak(state, cps), (cps * dtMs) / 1000, dtMs, cps), dtMs), dtMs)
+  const powered = advancePowers(played, dtMs).state
+  const next = events ? events.advance(powered, dtMs) : powered
   return withAchievements ? checkAchievements(next, 0).state : next
 }
 
@@ -221,6 +233,7 @@ function stepLimit(state: GameState, events: SimEvents | null): number {
     const left = state.run.buffs[buff.id]
     if (buff.unit === 'time' && left > 0) limit = Math.min(limit, Math.ceil(left))
   }
+  if (hasPower(state, 'tune')) limit = Math.min(limit, Math.max(1, Math.ceil(POWER.tune.everyMs - (state.permanent.powers.tune ?? 0))))
   if (state.run.gloryWaitMs > 0) limit = Math.min(limit, Math.ceil(state.run.gloryWaitMs))
   return limit
 }
@@ -327,6 +340,8 @@ function options(state: GameState, cps: number): Option[] {
   return result
 }
 
+const progress = (state: GameState, id: string): number => conditionValue(state, ALLIES_BY_ID[id]) / MYTHIC_ALLIES[id].threshold
+
 export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true, raidDamage }: SimOptions): SimResult {
   let state = createInitialState(0, createRng(42))
   let now = 0
@@ -344,6 +359,7 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   let nextBreakMs = session?.playMs ?? Infinity
   let rescueCount = 0
   const stationsMs: Record<string, number> = {}
+  const mythicAlliesMs: SimResult['mythicAlliesMs'] = {}
   const luck = createRng(seed + 100)
   /** Bandits en or abattus depuis la dernière malle, en moyenne. */
   let goldens = 0
@@ -363,6 +379,18 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
         rescuesMs[id] ??= now
         rescueCount++
         rescues.push({ id, atMs: now })
+      }
+    }
+    // Allié mythique : il suit le plus avancé, le duel et le mini-jeu finissent toujours par passer.
+    if (allies) {
+      if (!trackedAlly(state)) {
+        const next = ALLIES.map((a) => a.id).filter((id) => trackAlly(state, id) !== state).sort((a, b) => progress(state, b) - progress(state, a))[0]
+        if (next) state = trackAlly(state, next)
+      }
+      if (canGrandDuel(state)) {
+        const id = state.permanent.trackedAlly
+        state = freeAlly(resolveGrandDuel(state, { type: 'win', reactionMs: 300 }), id)
+        mythicAlliesMs[id] = { atMs: now, town: towns.length + 1 }
       }
     }
     if (maxTowns > 0) {
@@ -459,5 +487,5 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     now += step
   }
 
-  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationsMs }
+  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationsMs, mythicAlliesMs }
 }

@@ -4,6 +4,7 @@ import type { BuyMode } from '../core/state/types'
 import { startGlory } from './scene/GloryButton'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
+import { useEscape } from '../store/escapeStore'
 import { useRaid } from '../store/raidStore'
 import { t } from '../i18n'
 import { isDebugEnabled, useGame } from '../store/gameStore'
@@ -58,6 +59,17 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
         if (e.code === 'Space' || e.key === 'Escape') {
           e.preventDefault()
           if (!e.repeat) useGame.getState().dismissOfflineReport()
+        }
+        return
+      }
+
+      // Pendant un mini-jeu, les touches sont pour lui (ui/escape) ; restent le son et la sortie.
+      const { escape, leave } = useEscape.getState()
+      if (escape && e.key.toLowerCase() !== 'm') {
+        if (e.repeat) return
+        if (e.key === 'Escape' || (escape.phase === 'free' && e.key === 'Enter')) {
+          e.preventDefault()
+          leave()
         }
         return
       }
