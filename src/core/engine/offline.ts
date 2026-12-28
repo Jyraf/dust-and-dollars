@@ -32,11 +32,20 @@ function offlineShots(state: GameState, ms: number): Decimal {
   return turtle?.talent.type === 'offlineShots' ? expectedIncomePerClick(state).mul((turtle.talent.value * ms) / companionInterval(turtle, companionLevel(state), false, companionSpeed(state))) : new Decimal(0)
 }
 
+/** Le délai après un duel perdu contre un ravisseur s'écoule aussi pendant l'absence, même courte. */
+function shortenWaits(state: GameState, absenceMs: number): GameState {
+  const { allies, stats } = state.permanent
+  if (!(absenceMs > 0) || !Object.values(allies).some((ally) => ally.retryAt > stats.playTimeMs)) return state
+  const rested = Object.fromEntries(Object.entries(allies).map(([id, ally]) => [id, ally.retryAt > stats.playTimeMs ? { ...ally, retryAt: Math.max(stats.playTimeMs, ally.retryAt - absenceMs) } : ally]))
+  return { ...state, permanent: { ...state.permanent, allies: rested } }
+}
+
 /**
  * Crédite une absence. Pas de clic, pas d'événement ; les bonus temporaires sont figés et reprennent au retour.
  * Une horloge reculée (absence négative) ne change rien.
  */
-export function applyOffline(state: GameState, absenceMs: number): OfflineResult {
+export function applyOffline(before: GameState, absenceMs: number): OfflineResult {
+  const state = shortenWaits(before, absenceMs)
   if (!(absenceMs > BALANCE.offlineMinMs)) return { state, report: null }
   const { capHours, rate } = offlineSettings(state)
   const creditedMs = Math.min(absenceMs, capHours * 3_600_000)

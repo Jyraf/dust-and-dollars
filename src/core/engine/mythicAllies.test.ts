@@ -8,8 +8,9 @@ import { createRng } from '../rng'
 import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { buyBuilding, clickBandit } from './actions'
-import { rescueReady, withAlly } from './allies'
+import { rescueReady, rescueRetryMs, withAlly } from './allies'
 import { ingotGainBonus, powerOf, productionMultiplier, rescueReactionBonus } from '../formulas/modifiers'
+import { applyOffline } from './offline'
 import { advanceEvents, catchNugget, createEvents, encoreEvent, pickEvent } from './events'
 import { advancePowers, canGrandDuel, canTrack, debugAllyStar, debugGrandDuel, debugMythicAllies, freeAlly, grandDuelMs, isMythicAlly, isTied, mythicAllies, mythicDoneHere, mythicProgress, resolveGrandDuel, slipEscape, trackAlly, trackedAlly } from './mythicAllies'
 
@@ -88,6 +89,15 @@ describe('étoiles', () => {
   it('perdre ne retire rien', () => {
     const lost = resolveGrandDuel(debugAllyStar(starred('mayor', 3), 'mayor'), { type: 'lose' })
     expect(lost.permanent.allies.mayor).toMatchObject({ mythic: 2, stars: 3, defeats: 1 })
+  })
+
+  it('le délai après une défaite s’écoule aussi quand le jeu est fermé', () => {
+    const lost = resolveGrandDuel(debugAllyStar(mythic('mayor'), 'mayor'), { type: 'lose' })
+    expect(rescueRetryMs(lost, 'mayor')).toBe(60_000)
+    expect(rescueRetryMs(applyOffline(lost, 5_000).state, 'mayor')).toBe(55_000)
+    expect(canGrandDuel(applyOffline(lost, 3_600_000).state)).toBe(true)
+    // Horloge reculée : rien ne bouge.
+    expect(applyOffline(lost, -5_000).state).toBe(lost)
   })
 
   it('les compteurs cumulés repartent de zéro à chaque étoile', () => {
