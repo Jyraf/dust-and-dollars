@@ -1,11 +1,10 @@
 import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { MYTHIC } from '../../content/mythic'
-import { POWER } from '../../content/mythicAllies'
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
 import { isForSale, quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
-import { critMultiplier, goldenSecondsBonus, hasPower, mythicValue, trinketValue } from '../formulas/modifiers'
+import { critMultiplier, goldenSecondsBonus, hasPower, mythicValue, powerOf, trinketValue } from '../formulas/modifiers'
 import { CHESTS } from '../../content/trinkets'
 import { eventGain } from './events'
 import { addChests } from './trinkets'
@@ -56,13 +55,13 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
   const silverChance = crit && withProduction ? trinketValue(state, 'silverBullet') : 0
   const silver = silverChance > 0 && rng() < silverChance
   // Alliés mythiques : comme la part de production, réservé aux tirs sous la limite des autoclickers.
-  const superCrit = crit && withProduction && hasPower(state, 'superCrit') && (state.permanent.stats.crits + 1) % POWER.superCrit.every === 0
-  const bullet = withProduction && hasPower(state, 'bullet') && (state.permanent.powers.bullet ?? 0) >= POWER.bullet.everyMs
-  const twice = withProduction && hasPower(state, 'twice') && rng() < POWER.twice.chance
+  const superCrit = crit && withProduction && hasPower(state, 'superCrit') && (state.permanent.stats.crits + 1) % powerOf(state, 'superCrit').every === 0
+  const bullet = withProduction && hasPower(state, 'bullet') && (state.permanent.powers.bullet ?? 0) >= powerOf(state, 'bullet').everyMs
+  const twice = withProduction && hasPower(state, 'twice') && rng() < powerOf(state, 'twice').chance
   // Le serpent a mordu ce bandit : il ne bouge plus (GDD §6.7).
   const venom = withProduction ? (state.permanent.powers.venom ?? 0) : 0
-  const boost = (superCrit ? POWER.superCrit.mult : 1) * (bullet ? POWER.bullet.mult : 1) * (twice ? 2 : 1) * (venom || 1)
-  const chained = golden !== null && withProduction && hasPower(state, 'chain') ? base.mul(POWER.chain.bandits) : null
+  const boost = (superCrit ? powerOf(state, 'superCrit').mult : 1) * (bullet ? powerOf(state, 'bullet').mult : 1) * (twice ? 2 : 1) * (venom || 1)
+  const chained = golden !== null && withProduction && hasPower(state, 'chain') ? base.mul(powerOf(state, 'chain').bandits) : null
   const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(chained ?? 0).add(blast ?? 0)
   const level = banditLevel(state)
   const { stats } = state.run
@@ -116,7 +115,8 @@ export function buyBuilding(state: GameState, buildingId: string, mode: BuyMode)
     : [...state.permanent.revealedBuildings, def.id]
   // Le Maire mythique : un bâtiment acheté sur dix est offert.
   const bought = state.run.stats.buildingsBought
-  const gift = hasPower(state, 'bribe') ? Math.floor((bought + quote.amount) / POWER.bribe.every) - Math.floor(bought / POWER.bribe.every) : 0
+  const { every } = powerOf(state, 'bribe')
+  const gift = hasPower(state, 'bribe') ? Math.floor((bought + quote.amount) / every) - Math.floor(bought / every) : 0
   const spent = recordSpending(state, quote.cost, quote.amount)
   return {
     ...spent,

@@ -2,16 +2,16 @@ import { Sprite } from '../../assets/sprites'
 import { ALLIES, ALLIES_BY_ID, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { canRescue, rescueReactionMs, rescueRules } from '../../core/engine/duels'
 import { armedFor, kidnappingProgress, noticeVisible, rescueReady, safeInThisTown, rescueRetryMs } from '../../core/engine/allies'
-import { allyLevel, isBuilt } from '../../core/formulas/modifiers'
+import { allyLevel, allyStars, isBuilt, totalStars } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
-import { MYTHIC_ALLIES } from '../../content/mythicAllies'
+import { MYTHIC_ALLIES, STAR } from '../../content/mythicAllies'
 import { canGrandDuel, canTrack, grandDuelMs, grandDuelReady, grandDuelRules, isMythicAlly, isTied, mythicDoneHere, mythicProgress, trackedAlly } from '../../core/engine/mythicAllies'
 import { useDuel } from '../../store/duelStore'
 import { useEscape } from '../../store/escapeStore'
 import { useGame } from '../../store/gameStore'
 import { useCalmGame } from '../../store/calm'
-import { allyConditionText, allyEffectText, allyName, kidnapperText } from './allyText'
+import { allyConditionText, allyEffectText, allyName, allyPowerText, kidnapperText } from './allyText'
 
 /** Onglet Alliés (GDD §6.6) : avis d'enlèvement en haut, puis tous les alliés. */
 export function AlliesTab() {
@@ -43,34 +43,38 @@ function MythicCard() {
   const game = useCalmGame()
   const id = trackedAlly(game)
   if (!id && !ALLIES.some((a) => canTrack(game, a.id))) return null
-  const done = mythicDoneHere(game)
+  const done = mythicDoneHere(game), stars = totalStars(game)
+  const total = stars > 0 && <p className="mt-1 font-bold text-good">★ {t('mythicAllies.total', { count: stars, percent: formatNumber(stars * STAR.production * 100) })}</p>
   if (!id) {
     return (
       <section className="mb-3 ui-card rounded border-2 border-gold bg-surface p-2 text-xs">
         <h3 className="font-western text-base font-bold text-accent">{t('mythicAllies.title')}</h3>
         <p>{t(done ? 'mythicAllies.doneHere' : 'mythicAllies.intro')}</p>
+        {total}
       </section>
     )
   }
   const def = ALLIES_BY_ID[id], { escape } = MYTHIC_ALLIES[id], tied = isTied(game, id), ready = grandDuelReady(game)
   const { value, threshold } = mythicProgress(game, id), { rounds, shields } = grandDuelRules(game), retry = rescueRetryMs(game, id)
-  const kidnapper = kidnapperText(def, 1).name
+  const kidnapper = kidnapperText(def, 1).name, mythic = isMythicAlly(game, id), star = allyStars(game, id) + 1
   return (
     <section className={`mb-3 ui-card rounded border-2 bg-surface p-2 text-xs shadow-[2px_2px_0_rgba(59,36,22,0.4)] ${ready || tied ? 'border-wanted' : 'border-gold'}`}>
       <h3 className="mb-1 font-western text-base font-bold text-accent">{t('mythicAllies.title')}</h3>
       <div className="flex gap-2">
-        <Sprite id={`ally.${id}${tied || ready ? '.tied' : ''}`} className="w-14 shrink-0 self-start" />
+        <Sprite id={`ally.${id}${mythic ? '.mythic' : tied || ready ? '.tied' : ''}`} className="w-14 shrink-0 self-start" />
         <div className="min-w-0 flex-1">
           <h4 className="font-western font-bold">{allyName(def)}</h4>
-          <p>{t('mythicAllies.power', { text: t(`mythicAllies.${id}.power`) })}</p>
+          {mythic && !done && <p className="font-bold text-accent">{t('mythicAllies.star', { star })}</p>}
+          <p>{t(mythic && !done ? 'mythicAllies.starred' : 'mythicAllies.power', { text: allyPowerText(id, mythic ? (done ? star - 1 : star) : 0) })}</p>
           {tied ? <p className="mt-1 font-bold text-alert">{t('mythicAllies.tied')}</p>
             : ready ? (
               <>
                 <p className="mt-1 font-bold text-alert">{t('mythicAllies.back', { name: kidnapper })}</p>
-                <p className="text-ink/70">{t('mythicAllies.rules', { count: rounds, ms: grandDuelMs(game, id), task: t(`mythicAllies.tasks.${escape}`) })}{shields > 0 && ` ${t('allies.duelShield')}`}</p>
+                <p className="text-ink/70">{mythic ? t('mythicAllies.starRules', { count: rounds, ms: grandDuelMs(game, id) }) : t('mythicAllies.rules', { count: rounds, ms: grandDuelMs(game, id), task: t(`mythicAllies.tasks.${escape}`) })}{shields > 0 && ` ${t('allies.duelShield')}`}</p>
               </>
             ) : done ? <p className="mt-1 text-good">{t('mythicAllies.doneHere')}</p>
               : <Goal def={def} value={value} threshold={threshold} />}
+          {total}
         </div>
       </div>
       {(tied || ready) && (
@@ -146,7 +150,7 @@ function AllyRow({ def }: { def: AllyDef }) {
       <div className="min-w-0 flex-1 text-xs">
         <div className="flex items-baseline justify-between gap-2">
           <h4 className="truncate font-western text-base font-bold">{known ? allyName(def) : t('allies.unknown')}</h4>
-          {mythic ? <span className="shrink-0 rounded bg-bar px-1.5 font-western text-[11px] font-bold text-gold">{t('mythicAllies.badge')}</span> : <span className="shrink-0 text-gold drop-shadow-[1px_1px_0_#3b2416]" aria-label={`${level} / ${ALLY_MAX_LEVEL}`}>
+          {mythic ? <span className="shrink-0 rounded bg-bar px-1.5 font-western text-[11px] font-bold text-gold">{t('mythicAllies.badge')}{allyStars(game, def.id) > 0 && ` ★${allyStars(game, def.id)}`}</span> : <span className="shrink-0 text-gold drop-shadow-[1px_1px_0_#3b2416]" aria-label={`${level} / ${ALLY_MAX_LEVEL}`}>
             {'★'.repeat(level)}
             <span className="text-ink/30 drop-shadow-none">{'☆'.repeat(ALLY_MAX_LEVEL - level)}</span>
           </span>}
@@ -162,10 +166,10 @@ function AllyRow({ def }: { def: AllyDef }) {
           </>
         ) : (
           <>
-            <p className={mythic ? 'font-bold' : 'text-ink/70'}>{t('mythicAllies.power', { text: t(`mythicAllies.${def.id}.power`) })}</p>
-            {!mythic && (tracked ? <p className="font-bold text-good">{t('mythicAllies.followed')}</p> : (
+            <p className={mythic ? 'font-bold' : 'text-ink/70'}>{t('mythicAllies.power', { text: allyPowerText(def.id, allyStars(game, def.id)) })}</p>
+            {(tracked ? <p className="font-bold text-good">{t('mythicAllies.followed')}</p> : (
               <button type="button" disabled={!canTrack(game, def.id)} onClick={() => useGame.getState().trackAlly(def.id)} className="ui-chip mt-1 rounded border border-line bg-surface px-2 py-0.5 font-bold hover:bg-highlight disabled:opacity-40">
-                {t('mythicAllies.follow')}
+                {t(mythic ? 'mythicAllies.aim' : 'mythicAllies.follow')}
               </button>
             ))}
           </>

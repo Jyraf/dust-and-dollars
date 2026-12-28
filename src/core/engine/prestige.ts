@@ -4,7 +4,7 @@ import { POWER } from '../../content/mythicAllies'
 import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { banditLevel, spawnBandit } from '../formulas/combat'
-import { hasPower, mythicLevel } from '../formulas/modifiers'
+import { hasPower, mythicLevel, powerOf } from '../formulas/modifiers'
 import { ingotBonus, ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
 import { addChests } from './trinkets'
@@ -59,7 +59,9 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
   // Une pièce mythique ne se rachète pas : Billy la porte dès son arrivée.
   for (const id of Object.keys(fresh.equipment)) if (mythicLevel(state, id) > 0) fresh.equipment[id] = EQUIPMENT_MAX_LEVEL
   // Dynamite Dan mythique a déjà déblayé le terrain.
-  if (hasPower(state, 'groundwork')) for (const { id } of BUILDINGS.slice(0, POWER.groundwork.kinds)) fresh.buildings[id] = POWER.groundwork.count
+  if (hasPower(state, 'groundwork')) for (const { id } of BUILDINGS.slice(0, POWER.groundwork.kinds)) fresh.buildings[id] = powerOf(state, 'groundwork').count
+  // Mabel ajoute une malle, et ses étoiles une chance d'une autre.
+  const { chests } = powerOf(state, 'townChest'), extra = hasPower(state, 'townChest') ? Math.floor(chests) + (chests % 1 > 0 && rng() < chests % 1 ? 1 : 0) : 0
   const history = [
     ...layer1.history,
     {
@@ -83,7 +85,7 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
         townName: generateTownName(rng, history.map((town) => town.name)),
         history,
       },
-    }, hasPower(state, 'townChest') ? 2 : 1),
+    }, 1 + extra),
     rng,
   )
 }

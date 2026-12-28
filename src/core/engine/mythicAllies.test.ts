@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ALLIES } from '../../content/allies'
 import { BUILDINGS } from '../../content/buildings'
-import { GRAND_DUEL, MYTHIC_ALLIES, POWER } from '../../content/mythicAllies'
+import { GRAND_DUEL, MYTHIC_ALLIES, POWER, powersAt } from '../../content/mythicAllies'
 import { lookupForTest } from '../../i18n/lookup.testutil'
 import { Decimal } from '../numbers/decimal'
 import { createRng } from '../rng'
@@ -9,9 +9,9 @@ import { createInitialState } from '../state/initialState'
 import type { GameState } from '../state/types'
 import { buyBuilding, clickBandit } from './actions'
 import { rescueReady, withAlly } from './allies'
-import { ingotGainBonus, productionMultiplier } from '../formulas/modifiers'
+import { ingotGainBonus, powerOf, productionMultiplier, rescueReactionBonus } from '../formulas/modifiers'
 import { advanceEvents, catchNugget, createEvents, encoreEvent, pickEvent } from './events'
-import { advancePowers, canGrandDuel, canTrack, debugGrandDuel, debugMythicAllies, freeAlly, grandDuelMs, isMythicAlly, isTied, mythicAllies, mythicDoneHere, resolveGrandDuel, slipEscape, trackAlly, trackedAlly } from './mythicAllies'
+import { advancePowers, canGrandDuel, canTrack, debugAllyStar, debugGrandDuel, debugMythicAllies, freeAlly, grandDuelMs, isMythicAlly, isTied, mythicAllies, mythicDoneHere, mythicProgress, resolveGrandDuel, slipEscape, trackAlly, trackedAlly } from './mythicAllies'
 
 const fresh = (): GameState => createInitialState(0, createRng(1))
 const WIN = { type: 'win', reactionMs: 200 } as const
@@ -64,6 +64,60 @@ describe('devenir mythique', () => {
     expect(grandDuelMs(lost, 'rosieLasso')).toBeGreaterThan(GRAND_DUEL.reactionMs)
     const later = { ...lost, permanent: { ...lost.permanent, stats: { ...lost.permanent.stats, playTimeMs: lost.permanent.stats.playTimeMs + 61_000 } } }
     expect(canGrandDuel(later)).toBe(true)
+  })
+})
+
+describe('étoiles', () => {
+  const leave = (state: GameState): GameState => ({ ...state, run: { ...state.run, mythicAlly: '' } })
+  const starred = (id: string, stars: number) => withAlly(fresh(), id, { level: 5, mythic: 2, stars })
+
+  it('un mythique suivi retrouve son ravisseur : une étoile, sans mini-jeu, et il reste suivi', () => {
+    const state = trackAlly(mythic('rosieLasso'), 'rosieLasso')
+    expect(trackedAlly(state)).toBe('rosieLasso')
+    expect(mythicProgress(state, 'rosieLasso').threshold).toBe(160)
+    const won = resolveGrandDuel(debugAllyStar(state, 'rosieLasso'), WIN)
+    expect(won.permanent.allies.rosieLasso).toMatchObject({ mythic: 2, stars: 1, defeats: 0 })
+    expect(isTied(won, 'rosieLasso')).toBe(false)
+    expect(trackedAlly(won)).toBe('rosieLasso')
+    // Une par ville, et la suivante demande dix bâtiments de plus.
+    expect(canGrandDuel(won)).toBe(false)
+    expect(mythicProgress(won, 'rosieLasso').threshold).toBe(170)
+    expect(canGrandDuel({ ...leave(won), run: { ...leave(won).run, buildings: { ...won.run.buildings, ranch: 170 } } })).toBe(true)
+  })
+
+  it('perdre ne retire rien', () => {
+    const lost = resolveGrandDuel(debugAllyStar(starred('mayor', 3), 'mayor'), { type: 'lose' })
+    expect(lost.permanent.allies.mayor).toMatchObject({ mythic: 2, stars: 3, defeats: 1 })
+  })
+
+  it('les compteurs cumulés repartent de zéro à chaque étoile', () => {
+    const won = resolveGrandDuel(debugAllyStar(mythic('gunsmith'), 'gunsmith'), WIN)
+    expect(mythicProgress(won, 'gunsmith')).toEqual({ value: 0, threshold: 44_000 })
+  })
+
+  it('le ravisseur accélère, jusqu’à un plancher', () => {
+    expect(grandDuelMs(starred('mayor', 2), 'mayor')).toBe(GRAND_DUEL.reactionMs - 2 * GRAND_DUEL.reactionPerStar)
+    expect(grandDuelMs(starred('mayor', 200), 'mayor')).toBe(GRAND_DUEL.reactionMin)
+  })
+
+  it('chacune donne 3 % de production totale, et 10 % de pouvoir', () => {
+    const ratio = (a: GameState, b: GameState) => productionMultiplier(a) / productionMultiplier(b)
+    expect(ratio(starred('rosieLasso', 5), mythic('rosieLasso'))).toBeCloseTo(1.15)
+    expect(powerOf(starred('gunsmith', 2), 'bullet').mult).toBeCloseTo(18)
+    expect(powerOf(fresh(), 'bullet')).toBe(POWER.bullet)
+    expect(rescueReactionBonus(starred('gedeonBourde', 2)) - rescueReactionBonus(mythic('gedeonBourde'))).toBe(10)
+    // Sans être mythique, les étoiles ne comptent pas.
+    expect(ratio(withAlly(fresh(), 'mayor', { stars: 9 }), fresh())).toBe(1)
+  })
+
+  it('chaque pouvoir grandit, et reste raisonnable avec énormément d’étoiles', () => {
+    for (const { power } of Object.values(MYTHIC_ALLIES)) expect(powersAt(3)[power], power).not.toEqual(POWER[power])
+    const huge = powersAt(1_000)
+    expect(huge.lasso.chance).toBe(1)
+    expect(huge.twice.chance).toBe(1)
+    expect(huge.bribe.every).toBe(2)
+    expect(huge.informer.everyMs).toBe(30_000)
+    expect(huge.forgiven.slowMs).toBe(60)
   })
 })
 

@@ -5,7 +5,7 @@ import { figure } from '../../assets/street/figures'
 import { ALLIES_BY_ID } from '../../content/allies'
 import { t, tList } from '../../i18n'
 import { useEscape, type Escape } from '../../store/escapeStore'
-import { allyName } from '../shop/allyText'
+import { allyName, allyPowerText } from '../shop/allyText'
 import { FuseGame } from './FuseGame'
 import { KnotsGame } from './KnotsGame'
 import { LockGame } from './LockGame'
@@ -67,7 +67,7 @@ function Freed({ allyId }: { allyId: string }) {
         <PixelSprite canvas={figure(`${allyId}.mythic`)} className="mx-auto my-2 w-36 max-sm:w-28" />
         <p className="font-western text-xl font-bold">{allyName(def)}</p>
         <p className="font-western text-accent">{t(`mythicAllies.${allyId}.title`)}</p>
-        <p className="mt-2 text-sm font-bold">{t('mythicAllies.power', { text: t(`mythicAllies.${allyId}.power`) })}</p>
+        <p className="mt-2 text-sm font-bold">{t('mythicAllies.power', { text: allyPowerText(allyId, 0) })}</p>
         <p className="mt-1 text-sm italic">«&nbsp;{t(`mythicAllies.${allyId}.free`)}&nbsp;»</p>
         {/* Le doigt qui vient de finir le mini-jeu ne doit pas fermer la fiche. */}
         <button type="button" onClick={() => { if (performance.now() - shownAt.current > 350) useEscape.getState().leave() }} className="mt-3 rounded bg-bar px-4 py-1 font-western text-gold hover:brightness-125">

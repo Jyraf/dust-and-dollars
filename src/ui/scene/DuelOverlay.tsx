@@ -8,7 +8,7 @@ import { MYTHIC_ALLIES } from '../../content/mythicAllies'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { BulletShot, DuelIntro } from './DuelIntro'
-import { allyEffectText, allyName, kidnapperText } from '../shop/allyText'
+import { allyEffectText, allyName, allyPowerText, kidnapperText } from '../shop/allyText'
 
 /** Textes et ambiance du duel, par-dessus la rue (GDD §9.4 et §9.5). Un clic n'importe où dégaine. */
 export function DuelOverlay() {
@@ -140,7 +140,14 @@ function Result({ duel }: { duel: Duel }) {
               <p className="italic">« {t(`line.stations.${target.stationId}.farewell`)} »</p>
             </>
           )}
-          {ally && target.kind === 'mythic' && <p className="font-bold">{t('duel.beaten', { name: kidnapperText(ally, 1).name, ally: allyName(ally) })}</p>}
+          {ally && target.kind === 'mythic' && target.star > 0 && (
+            <>
+              <p className="font-western text-lg font-bold text-accent">★ {t('mythicAllies.starWon', { star: target.star, name: allyName(ally) })}</p>
+              <p className="font-bold">{t('mythicAllies.power', { text: allyPowerText(target.allyId, target.star) })}</p>
+              <p className="italic">{t('mythicAllies.starEnd', { name: kidnapperText(ally, 1).name })}</p>
+            </>
+          )}
+          {ally && target.kind === 'mythic' && target.star === 0 && <p className="font-bold">{t('duel.beaten', { name: kidnapperText(ally, 1).name, ally: allyName(ally) })}</p>}
           {ally && target.kind === 'rescue' && (
             <>
               <p className="font-western text-lg font-bold text-accent">
@@ -171,7 +178,7 @@ function Result({ duel }: { duel: Duel }) {
         onClick={() => { if (performance.now() - shownAt.current > 350) useDuel.getState().close() }}
         className="mt-3 rounded bg-bar px-4 py-1 font-western text-gold hover:brightness-125"
       >
-        {t(target.kind === 'mythic' && outcome.type === 'win' ? `duel.toEscape.${MYTHIC_ALLIES[target.allyId].escape}` : 'duel.continue')}
+        {t(target.kind === 'mythic' && target.star === 0 && outcome.type === 'win' ? `duel.toEscape.${MYTHIC_ALLIES[target.allyId].escape}` : 'duel.continue')}
       </button>
     </div>
   )

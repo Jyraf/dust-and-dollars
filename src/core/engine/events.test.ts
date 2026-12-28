@@ -376,7 +376,7 @@ describe('sauvegarde', () => {
     let state = catchEvent(checkKidnappings(game((s) => Object.assign(s.run.buildings, { ranch: 60 }) && (s.run.equipment.revolver = 1))).state, 'elixir').state
     state = checkKidnappings(resolveRescue(state, 'rosieLasso', win)).state
     const { state: loaded } = deserializeSave(JSON.parse(JSON.stringify(serializeState(state, 1))), 2, createRng(1))
-    expect(loaded.permanent.allies.rosieLasso).toEqual({ level: 1, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 0, slips: 0 })
+    expect(loaded.permanent.allies.rosieLasso).toEqual({ level: 1, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 0, slips: 0, stars: 0 })
     expect(loaded.run.rescued.rosieLasso).toBe(1)
     expect(loaded.run.buffs.elixir).toBe(300_000)
   })

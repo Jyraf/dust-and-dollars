@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { EVENTS_BY_ID, type EventId } from '../content/events'
-import { POWER } from '../content/mythicAllies'
 import { checkAchievements } from '../core/engine/achievements'
 import {
   buyBuilding,
@@ -48,9 +47,9 @@ import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, cleanSlots, openChest, slotCount, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
-import { advancePowers, debugGrandDuel, debugMythicAllies, freeAlly, mythicCalls, resolveGrandDuel, slipEscape, trackAlly, type PowerReport } from '../core/engine/mythicAllies'
+import { advancePowers, debugGrandDuel, debugAllyStar, debugMythicAllies, freeAlly, mythicCalls, resolveGrandDuel, slipEscape, trackAlly, type PowerReport } from '../core/engine/mythicAllies'
 import { debugForge, forgeMythic, payForge } from '../core/engine/forge'
-import { companionMult, eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
+import { companionMult, eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, powerOf, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -141,6 +140,7 @@ interface GameStore {
   slipEscape: (id: string) => void
   freeAlly: (id: string) => void
   debugGrandDuel: (id: string) => void
+  debugAllyStar: (id: string) => void
   debugMythicAllies: (all: boolean) => void
   debugNugget: () => void
   /** Encaisse le butin de l'attaque du train. */
@@ -321,7 +321,7 @@ export const useGame = create<GameStore>((set, get) => ({
         const { streak, stats } = s.game.run
         return { game: commitTime({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }, dtMs) }
       }
-      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible, nuggets: hasPower(s.game, 'nugget'), trains: hasPower(s.game, 'trains') ? POWER.trains.weight : 1 }
+      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible, nuggets: hasPower(s.game, 'nugget'), trains: hasPower(s.game, 'trains') ? powerOf(s.game, 'trains').weight : 1 }
       const events = advanceEvents(s.events, clock, rng)
       const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false, crowd = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit, crowd })
       let { companionShot, companionFind, powerNews } = s
@@ -331,7 +331,7 @@ export const useGame = create<GameStore>((set, get) => ({
       if (done) powerNews = { key: ++newsKey, ...done }
       // Rosie rattrape au lasso ce que le joueur a laissé filer ; ni duel ni train, il faut y être.
       const missed = s.events.active && !events.active ? s.events.active.id : null
-      if (missed && hasPower(game, 'lasso') && rng() < POWER.lasso.chance && ['gain', 'buff'].includes(EVENTS_BY_ID[missed].effect.type)) {
+      if (missed && hasPower(game, 'lasso') && rng() < powerOf(game, 'lasso').chance && ['gain', 'buff'].includes(EVENTS_BY_ID[missed].effect.type)) {
         const caught = catchEvent(game, missed)
         game = caught.state
         powerNews = { key: ++newsKey, kind: 'lasso', gain: caught.gain }
@@ -387,7 +387,7 @@ export const useGame = create<GameStore>((set, get) => ({
   catchEvent: () => {
     const { active } = get().events
     if (!active) return null
-    const result = catchEvent(get().game, active.id)
+    const result = catchEvent(get().game, active.id, active.encore)
     set((s) => ({ game: commit(result.state), events: active.id === 'goldenCoach' && !active.encore && hasPower(s.game, 'encore') ? encoreEvent(s.events, rng, eventDurationMultiplier(s.game)) : clearEvent(s.events, rng, mythicValue(s.game, 'eventAgain')) }))
     return { id: active.id, gain: result.gain }
   },
@@ -437,6 +437,7 @@ export const useGame = create<GameStore>((set, get) => ({
     set((s) => ({ game: commit(freeAlly(s.game, id)) }))
     get().save()
   },
+  debugAllyStar: (id) => set((s) => ({ game: commit(debugAllyStar(s.game, id)) })),
   debugGrandDuel: (id) => set((s) => ({ game: commit(debugGrandDuel(s.game, id)) })),
   debugMythicAllies: (all) => set((s) => ({ game: commit(debugMythicAllies(s.game, all)) })),
   debugNugget: () => set((s) => ({ events: spawnNugget(s.events, rng) })),

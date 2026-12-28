@@ -1,5 +1,6 @@
 import { type AllyDef } from '../../content/allies'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
+import { MYTHIC_ALLIES, powersAt } from '../../content/mythicAllies'
 import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 
@@ -16,6 +17,25 @@ export function allyEffectText(def: AllyDef, level: number): string {
     return t('allies.effects.buildingMult', { building, value: formatNumber(value) })
   }
   return t(`allies.effects.${effect.type}`, { value: formatDecimal(value) })
+}
+
+/** Ce que fait son pouvoir de mythe, avec les valeurs de ses étoiles. */
+export function allyPowerText(id: string, stars: number): string {
+  const { power } = MYTHIC_ALLIES[id], all = powersAt(stars), n = (value: number) => formatDecimal(value, 1)
+  const values: Record<string, string | number> = {
+    ...Object.fromEntries(Object.entries(all[power]).filter(([, v]) => typeof v === 'number').map(([k, v]) => [k, n(v as number)])),
+    ...(power === 'nugget' && { seconds: n(all.nugget.gain.productionSeconds) }),
+    ...(power === 'tune' && { seconds: n(all.tune.forMs / 1000) }),
+    ...(power === 'interest' && { percent: n(all.interest.share * 100), seconds: n(all.interest.maxSeconds) }),
+    ...(power === 'informer' && { seconds: n(Math.round(all.informer.everyMs / 1000)) }),
+    ...(power === 'lasso' && { percent: n(Math.round(all.lasso.chance * 100)) }),
+    ...(power === 'bribe' && { percent: n(Math.round(100 / all.bribe.every)) }),
+    ...(power === 'twice' && { percent: n(all.twice.chance * 100) }),
+    ...(power === 'oldTowns' && { percent: n(all.oldTowns.perTown * 100) }),
+    ...(power === 'toll' && { percent: n(all.toll.ingots * 100) }),
+  }
+  const reworded = stars > 0 && ['townChest', 'encore', 'forgiven'].includes(power)
+  return t(`mythicAllies.${id}.${reworded ? 'starred' : 'power'}`, values)
 }
 
 export function allyConditionText(def: AllyDef): string {

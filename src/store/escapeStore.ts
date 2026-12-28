@@ -89,5 +89,5 @@ export const useEscape = create<EscapeStore>((set, get) => {
 
 // Le ravisseur battu, on passe tout de suite aux liens.
 useDuel.subscribe(({ duel: now }, { duel: before }) => {
-  if (!now && before?.target.kind === 'mythic' && before.outcome?.type === 'win') useEscape.getState().start(before.target.allyId)
+  if (!now && before?.target.kind === 'mythic' && before.target.star === 0 && before.outcome?.type === 'win') useEscape.getState().start(before.target.allyId)
 })

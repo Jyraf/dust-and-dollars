@@ -7,7 +7,7 @@ import { bossReactionMs, canRescue, heatedReactionMs, rescueReactionMs, rescueRu
 import { canFaceLegend, legendReactionMs } from '../core/engine/line'
 import { pickBoss } from '../core/engine/wall'
 import { canGrandDuel, grandDuelMs, grandDuelRules } from '../core/engine/mythicAllies'
-import { equipmentLevel, hasPower } from '../core/formulas/modifiers'
+import { allyStars, equipmentLevel, hasPower, isMythicAlly } from '../core/formulas/modifiers'
 import type { Decimal } from '../core/numbers/decimal'
 import { useGame } from './gameStore'
 import { useUi } from './uiStore'
@@ -16,7 +16,7 @@ import { useUi } from './uiStore'
  * Chronométrage des duels (GDD §9.4 et §9.5), en temps réel et hors de la sauvegarde.
  * Le résultat est appliqué par core/engine/duels.ts.
  */
-export type DuelTarget = { sprite: string } & ({ kind: 'boss'; bossId: string } | { kind: 'rescue'; allyId: string; targetLevel: number } | { kind: 'legend'; stationId: string } | { kind: 'mythic'; allyId: string })
+export type DuelTarget = { sprite: string } & ({ kind: 'boss'; bossId: string } | { kind: 'rescue'; allyId: string; targetLevel: number } | { kind: 'legend'; stationId: string } | { kind: 'mythic'; allyId: string; /** Étoile en jeu ; 0 : il devient mythique. */ star: number })
 
 export interface Duel {
   target: DuelTarget
@@ -275,7 +275,7 @@ export const useDuel = create<DuelStore>((set, get) => {
       const { game, eventsPaused } = useGame.getState()
       if (get().duel || eventsPaused || !canGrandDuel(game)) return
       const allyId = game.permanent.trackedAlly, { rounds, shields } = grandDuelRules(game)
-      begin({ kind: 'mythic', sprite: `boss.${allyId}.grand`, allyId }, grandDuelMs(game, allyId), rounds, shields, GRAND_DUEL.waitMs, game.permanent.allies[allyId].defeats > 0 ? 'short' : 'full')
+      begin({ kind: 'mythic', sprite: `boss.${allyId}.grand`, allyId, star: isMythicAlly(game, allyId) ? allyStars(game, allyId) + 1 : 0 }, grandDuelMs(game, allyId), rounds, shields, GRAND_DUEL.waitMs, game.permanent.allies[allyId].defeats > 0 ? 'short' : 'full')
     },
 
     draw: (at = performance.now()) => {

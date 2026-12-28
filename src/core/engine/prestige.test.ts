@@ -77,7 +77,7 @@ describe('fondation', () => {
     state.layer1.nodes.R0 = 1
     state.layer1.ingots = new Decimal(2)
     state.permanent.achievements['kills-1'] = 1
-    state.permanent.allies[ALLIES[0].id] = { level: 2, notice: 3, defeats: 1, retryAt: 0, base: 0, mythic: 0, slips: 0 }
+    state.permanent.allies[ALLIES[0].id] = { level: 2, notice: 3, defeats: 1, retryAt: 0, base: 0, mythic: 0, slips: 0, stars: 0 }
 
     const next = foundTown(state, 777, createRng(2))
     expect(next.run.dollars.toNumber()).toBe(0)

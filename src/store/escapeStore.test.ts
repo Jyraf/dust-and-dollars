@@ -85,7 +85,7 @@ describe('du grand duel à la libération', () => {
 
   it('Gédéon mythique pardonne un faux départ, pas deux', () => {
     const { game } = useGame.getState()
-    useGame.setState({ game: { ...game, permanent: { ...game.permanent, allies: { ...game.permanent.allies, gedeonBourde: { level: 5, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 2, slips: 0 } } } } })
+    useGame.setState({ game: { ...game, permanent: { ...game.permanent, allies: { ...game.permanent.allies, gedeonBourde: { level: 5, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 2, slips: 0, stars: 0 } } } } })
     fight('rosieLasso')
     useDuel.getState().draw()
     expect(duel()?.phase).not.toBe('over')

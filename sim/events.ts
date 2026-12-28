@@ -10,7 +10,7 @@ import { pickBoss } from '../src/core/engine/wall'
 import { resolveRaid } from '../src/core/engine/raids'
 import { STAGES } from '../src/content/raid'
 import { MYTHIC } from '../src/content/mythic'
-import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, mythicValue } from '../src/core/formulas/modifiers'
+import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, mythicValue, powerOf } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
 import type { GameState } from '../src/core/state/types'
 
@@ -62,12 +62,12 @@ export class SimEvents {
     }
     if (this.eventMs <= 0) {
       let again = false
-      const def = pickEvent(this.rng, EVENTS, hasPower(state, 'trains') ? POWER.trains.weight : 1)
+      const def = pickEvent(this.rng, EVENTS, hasPower(state, 'trains') ? powerOf(state, 'trains').weight : 1)
       const caught = this.rng() < Math.min(1, this.catchRate * eventDurationMultiplier(state))
       const reactionMs = between(this.rng, REACTION_MS)
       // Hank fait repasser la diligence ; Rosie rattrape le reste.
-      if (caught && def.id === 'goldenCoach' && hasPower(state, 'encore')) next = catchEvent(next, def.id).state
-      if (!caught && hasPower(state, 'lasso') && this.rng() < POWER.lasso.chance && ['gain', 'buff'].includes(def.effect.type)) next = catchEvent(next, def.id).state
+      if (caught && def.id === 'goldenCoach' && hasPower(state, 'encore')) next = catchEvent(next, def.id, true).state
+      if (!caught && hasPower(state, 'lasso') && this.rng() < powerOf(state, 'lasso').chance && ['gain', 'buff'].includes(def.effect.type)) next = catchEvent(next, def.id).state
       if (caught) {
         again = mythicValue(state, 'eventAgain') > 0 && this.rng() < mythicValue(state, 'eventAgain')
         next = catchEvent(next, def.id).state

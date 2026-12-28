@@ -14,7 +14,7 @@ import { MYTHIC } from '../../content/mythic'
 import { POWER } from '../../content/mythicAllies'
 import { totalProduction } from '../formulas/buildings'
 import { bountyFor } from '../formulas/combat'
-import { buffDurationMultiplier, heistGainMultiplier } from '../formulas/modifiers'
+import { buffDurationMultiplier, heistGainMultiplier, powerOf } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { GameState } from '../state/types'
@@ -192,8 +192,8 @@ export interface CatchResult {
   gain: Decimal | null
 }
 
-/** Le joueur attrape un événement (pour le chef de gang : il accepte le duel). */
-export function catchEvent(state: GameState, id: EventId): CatchResult {
+/** Le joueur attrape un événement (pour le chef de gang : il accepte le duel). `encore` : second passage de la diligence. */
+export function catchEvent(state: GameState, id: EventId, encore = false): CatchResult {
   const { effect } = EVENTS_BY_ID[id]
   const { stats } = state.permanent
   const counted: GameState = {
@@ -201,7 +201,7 @@ export function catchEvent(state: GameState, id: EventId): CatchResult {
     permanent: { ...state.permanent, stats: { ...stats, eventsCaught: stats.eventsCaught + 1 } },
   }
   if (effect.type === 'gain') {
-    const gain = eventGain(state, effect)
+    const gain = eventGain(state, effect).mul(encore ? powerOf(state, 'encore').mult : 1)
     return { state: creditEventGain(counted, gain), gain }
   }
   if (effect.type === 'buff') {
@@ -231,7 +231,7 @@ export function resolveHeist(state: GameState, bags: number): { state: GameState
 
 /** Pépite de Papy ramassée dans la rue. */
 export function catchNugget(state: GameState): { state: GameState; gain: Decimal } {
-  const gain = eventGain(state, POWER.nugget.gain)
+  const gain = eventGain(state, powerOf(state, 'nugget').gain)
   return { state: creditEventGain(state, gain), gain }
 }
 

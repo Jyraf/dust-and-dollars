@@ -202,6 +202,7 @@ export function DebugPanel() {
       />
       <Row>
         <DebugSelect label={t('debug.grandDuel')} options={ALLIES.map((a) => ({ id: a.id, name: t(`${a.i18nKey}.name`) }))} onPick={(id) => { actions.debugGrandDuel(id); useDuel.getState().startGrandDuel() }} />
+        <DebugSelect label={t('debug.allyStar')} options={ALLIES.map((a) => ({ id: a.id, name: t(`${a.i18nKey}.name`) }))} onPick={(id) => { actions.debugAllyStar(id); useDuel.getState().startGrandDuel() }} />
         <DebugSelect label={t('debug.escape')} options={(['rosieLasso', 'gedeonBourde', 'ebenezerGrosSous', 'dynamiteDan'] as const).map((id) => ({ id, name: t(`escape.${MYTHIC_ALLIES[id].escape}.title`) }))} onPick={(id) => useEscape.getState().start(id, true)} />
       </Row>
       <Row>

@@ -549,6 +549,19 @@ Tous se jouent à la souris, au doigt et au clavier (Tab et flèches, Espace, fl
 | Eusèbe Boum | chaque bandit en or abattu par le joueur en emporte 10 autres |
 | Greta Gravier | +10 % de lingots à chaque ville fondée |
 
+#### Étoiles des alliés mythiques (v1.37)
+
+Un allié mythique peut encore progresser, **sans limite**. Le joueur le suit à nouveau (« Viser une étoile »), remplit son objectif, et bat son ravisseur en grand duel. Pas de mini-jeu cette fois : l'étoile est gagnée aussitôt, et l'allié reste suivi pour la ville d'après.
+
+- **Une victoire par ville**, partagée avec les nouveaux alliés mythiques : l'un ou l'autre.
+- **Chaque étoile** : +10 % sur son pouvoir, et **+3 % de production totale** (les étoiles de tous les alliés s'additionnent).
+- **Objectif** : 10 bâtiments de plus par étoile (160, 170, 180…). Le Maire : +100. Compteurs cumulés : +2 000 bandits, +1 000 critiques, +1 chef de gang.
+- **Le ravisseur** tire 6 ms plus vite par étoile, de 380 à 320 ms au plus vif. Perdre ne retire rien.
+- **Pouvoirs sans nombre à grandir** : Mabel a une chance d'ajouter une autre malle (+10 % par étoile), le second passage de la diligence de Hank paie plus, Gédéon ralentit tous les adversaires de 5 ms par étoile (60 au plus).
+- **Plafonds** : Rosie et Mortimer à 100 %, le Maire un bâtiment sur 2, le Muet toutes les 30 s.
+
+Les réglages sont dans `powersAt(étoiles)` (`src/content/mythicAllies.ts`) ; les fiches affichent les valeurs réelles. Debug : « Étoile d'allié… » lance le duel.
+
 ---
 
 ## 7. Formules de synthèse
@@ -1637,3 +1650,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-28 | **v1.34** : alliés mythiques (6.8). Un allié au niveau 5 peut devenir mythique pour toujours : un objectif, un grand duel contre son premier ravisseur, puis l'un des quatre mini-jeux de libération. 14 pouvoirs, 14 nouvelles tenues, 2 succès de plus (150). |
 | 2026-12-28 | **v1.35** : trois alliés pour les bâtiments de la Ligne (6.4) avec leurs pouvoirs mythiques (6.8), leur série d'affiches à part (9.6), et cinq compagnons (6.7) : serpent à sonnette, tortue, castor, mule, grizzly. Le joueur simulé finit de payer la Forge et les gares en un seul pas (il tournait en boucle après la 9ᵉ ville). Planchers C6 (20 → 19 h) et C12 (18 → 17 min) : sur quatre tirages, la 10ᵉ ville tombe entre 19,5 et 20,6 h, l'ancien seuil était en plein milieu. |
 | 2026-12-28 | **v1.36** : compagnons mythiques (6.7), sur une idée du joueur : complicité par animal, rodéo de huit secondes, tenue, talent doublé et étoiles sans fin. Rythme presque inchangé : 10ᵉ ville entre 19,2 et 20,4 h sur quatre parties simulées. |
+| 2026-12-28 | **v1.37** : étoiles sans limite pour les alliés mythiques (6.8), à la demande du joueur. Rythme des dix premières villes inchangé en simulation. Corrigé : la morsure du serpent mythique annonçait ×2 au lieu de ×3. |

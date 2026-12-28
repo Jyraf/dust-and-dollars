@@ -5,7 +5,7 @@ import { COMPANION, companionAt, type CompanionDef } from '../../content/compani
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { MYTHICS, type MythicDef, type MythicEffect } from '../../content/mythic'
-import { MYTHIC_ALLIES, MYTHIC_STAGE, POWER, type AllyPower } from '../../content/mythicAllies'
+import { MYTHIC_ALLIES, MYTHIC_STAGE, powersAt, STAR, type AllyPower, type Powers } from '../../content/mythicAllies'
 import { STATIONS } from '../../content/line'
 import { PRESTIGE_NODES, PRESTIGE_NODES_BY_ID, type NodeEffectType } from '../../content/prestigeNodes'
 import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectType } from '../../content/trinkets'
@@ -137,12 +137,12 @@ export const buffDurationMultiplier = (state: GameState): number => eventDuratio
 /** Butin du train (Fabrique de dynamite). */
 export const heistGainMultiplier = (state: GameState): number => 1 + specialty(state, 'heistGain')
 /** Part de lingots en plus à chaque ville fondée (Routes, Greta mythique). */
-export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain') + (hasPower(state, 'toll') ? POWER.toll.ingots : 0)
+export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain') + (hasPower(state, 'toll') ? powerOf(state, 'toll').ingots : 0)
 /** Gains des duels contre les chefs de gang (P3, Bureau du shérif, étoiles des Santiags). */
 export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain')) * (1 + mythicValue(state, 'duelGain'))
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
-export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state)
-export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state)
+export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state) + powerOf(state, 'forgiven').slowMs
+export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state) + powerOf(state, 'forgiven').slowMs
 /** Bandits en or : chance (P2, Orpailleur, Dent en or) et secondes de production en plus (P1, P4). */
 export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult') * (1 + specialty(state, 'goldenChance')) * (1 + trinketValue(state, 'goldenChance'))
 export const goldenSecondsBonus = (state: GameState): number => sumNodes(state, 'goldenSecondsAdd')
@@ -183,6 +183,11 @@ const POWER_OWNERS = Object.fromEntries(Object.entries(MYTHIC_ALLIES).map(([id, 
 export const isMythicAlly = (state: GameState, allyId: string): boolean => state.permanent.allies[allyId]?.mythic === MYTHIC_STAGE.free
 /** L'allié qui a ce pouvoir est-il mythique ? (GDD §6.8) */
 export const hasPower = (state: GameState, power: AllyPower): boolean => isMythicAlly(state, POWER_OWNERS[power])
+/** Étoiles d'un allié mythique, et celles de tous. */
+export const allyStars = (state: GameState, allyId: string): number => (isMythicAlly(state, allyId) ? (state.permanent.allies[allyId]?.stars ?? 0) : 0)
+export const totalStars = (state: GameState): number => ALLIES.reduce((sum, { id }) => sum + allyStars(state, id), 0)
+/** Réglages d'un pouvoir, étoiles comprises ; à lire seulement si `hasPower`. */
+export const powerOf = <P extends AllyPower>(state: GameState, power: P): Powers[P] => powersAt(allyStars(state, POWER_OWNERS[power]))[power]
 
 function multiplyAllies(state: GameState, type: Exclude<AllyDef['effect']['type'], 'buildingMult' | 'critAdd'>): number {
   let result = 1
@@ -235,9 +240,9 @@ export function lineProductionMultiplier(state: GameState): number {
 }
 
 /** Dolly mythique : les villes d'avant envoient leur part. */
-const oldTowns = (state: GameState): number => (hasPower(state, 'oldTowns') ? 1 + POWER.oldTowns.perTown * state.layer1.townsFounded : 1)
+const oldTowns = (state: GameState): number => (hasPower(state, 'oldTowns') ? 1 + powerOf(state, 'oldTowns').perTown * state.layer1.townsFounded : 1)
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne × pièces mythiques. */
+/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne × pièces mythiques × étoiles des alliés. */
 export const productionMultiplier = perState((state: GameState): number => (
     multiplyEquipment(state, 'prodMult') *
     achievementMultiplier(state) *
@@ -251,7 +256,8 @@ export const productionMultiplier = perState((state: GameState): number => (
     (1 + trinketValue(state, 'production')) *
     lanternMultiplier(state) *
     mythicProduction(state) *
-    oldTowns(state)
+    oldTowns(state) *
+    (1 + STAR.production * totalStars(state))
 ))
 
 /** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais × Cloche. */

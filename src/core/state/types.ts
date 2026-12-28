@@ -138,6 +138,8 @@ export interface AllyState {
   mythic: number
   /** Essais ratés pour le détacher. */
   slips: number
+  /** Étoiles gagnées une fois mythique, sans limite. */
+  stars: number
 }
 
 export interface CompanionState {
