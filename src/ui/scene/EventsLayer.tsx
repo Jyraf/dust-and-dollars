@@ -8,6 +8,7 @@ import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
 import { useEscape } from '../../store/escapeStore'
+import { useRodeo } from '../../store/rodeoStore'
 import { useHeist } from '../../store/heistStore'
 import { useRaid } from '../../store/raidStore'
 import { useGame } from '../../store/gameStore'
@@ -26,7 +27,8 @@ export function EventsLayer() {
   const raid = useRaid((s) => s.fighting)
   const nugget = useGame((s) => s.events.nugget)
   const escaping = useEscape((s) => s.escape !== null)
-  const duelling = duel || heist || raid || escaping
+  const riding = useRodeo((s) => s.rodeo !== null)
+  const duelling = riding || duel || heist || raid || escaping
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const ref = useRef<HTMLDivElement>(null)
 

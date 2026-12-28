@@ -31,7 +31,7 @@ import { foundTown } from '../src/core/engine/prestige'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
-import { checkCompanions, companionInterval, companionLevel } from '../src/core/engine/companions'
+import { checkCompanions, companionInterval, companionLevel, growBond, tameCompanion } from '../src/core/engine/companions'
 import { buffDurationMultiplier, companionSpeed, costModifier, critMultiplier, duelGainMultiplier, hasPower, mythicValue, equipmentCostModifier, eventFrequencyMultiplier, lanternMultiplier, trinketValue, workingCompanions } from '../src/core/formulas/modifiers'
 import { BALANCE } from '../src/content/balance'
 import { BUFFS } from '../src/content/events'
@@ -200,7 +200,8 @@ export function companionIncome(state: GameState): Decimal {
 function incomeOf(state: GameState, def: CompanionDef): Decimal {
   const chance = critChance(state)
   const sure = def.talent.type === 'critEvery' ? chance + (1 - chance) / def.talent.value : chance
-  const boost = (1 + sure * (critMultiplier(state) - 1)) / (1 + chance * (critMultiplier(state) - 1))
+  const pay = def.talent.type === 'critEvery' ? (def.talent.pay ?? 1) : 1
+  const boost = (1 + sure * (critMultiplier(state) * pay - 1)) / (1 + chance * (critMultiplier(state) - 1))
   const calm = { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } }
   const weight = def.talent.type === 'heavy' || def.talent.type === 'stampede' ? def.talent.value : 1
   return expectedIncomePerClick(calm).mul((weight * boost * 1000) / companionInterval(def, companionLevel(state), false, companionSpeed(state)))
@@ -209,6 +210,11 @@ function incomeOf(state: GameState, def: CompanionDef): Decimal {
 function creditCompanion(state: GameState, dtMs: number): GameState {
   const amount = companionIncome(state).mul(dtMs / 1000)
   if (amount.lte(0)) return state
+  // La complicité monte aussi, et le rodéo finit toujours par passer.
+  for (const def of workingCompanions(state)) {
+    const weight = def.talent.type === 'heavy' || def.talent.type === 'stampede' ? def.talent.value : 1
+    state = tameCompanion(growBond(state, def.id, (weight * dtMs) / companionInterval(def, companionLevel(state), false, companionSpeed(state))).state, def.id)
+  }
   const { run, permanent } = state
   const { companion } = permanent
   const xp = companion.xp + workingCompanions(state).reduce((sum, def) => sum + dtMs / companionInterval(def, companionLevel(state), false, companionSpeed(state)), 0)

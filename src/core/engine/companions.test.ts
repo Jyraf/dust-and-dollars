@@ -38,7 +38,7 @@ describe('contenu des compagnons', () => {
   it('chacun a ses textes et ses dessins', () => {
     for (const { id, secret } of COMPANIONS) {
       if (secret) expect(lookupForTest(`companions.${id}.hint`), id).toBeTypeOf('string')
-      for (const key of ['name', 'description', 'talent']) expect(lookupForTest(`companions.${id}.${key}`), `${id}.${key}`).toBeTypeOf('string')
+      for (const key of ['name', 'description', 'talent', 'title']) expect(lookupForTest(`companions.${id}.${key}`), `${id}.${key}`).toBeTypeOf('string')
       expect(isMissing(`companion.${id}`), id).toBe(false)
       expect(isMissing(`companion.${id}.attack`), id).toBe(false)
     }

@@ -5,6 +5,7 @@ import { startGlory } from './scene/GloryButton'
 import { useDuel } from '../store/duelStore'
 import { useHeist } from '../store/heistStore'
 import { useEscape } from '../store/escapeStore'
+import { useRodeo } from '../store/rodeoStore'
 import { useRaid } from '../store/raidStore'
 import { t } from '../i18n'
 import { isDebugEnabled, useGame } from '../store/gameStore'
@@ -70,6 +71,16 @@ export function useKeyboard(shoot: () => void, debug: boolean) {
         if (e.key === 'Escape' || (escape.phase === 'free' && e.key === 'Enter')) {
           e.preventDefault()
           leave()
+        }
+        return
+      }
+
+      const { rodeo, leave: dismount } = useRodeo.getState()
+      if (rodeo && e.key.toLowerCase() !== 'm') {
+        if (e.repeat) return
+        if ((e.key === 'Escape' && rodeo.phase !== 'held') || (rodeo.phase === 'tamed' && e.key === 'Enter')) {
+          e.preventDefault()
+          dismount()
         }
         return
       }

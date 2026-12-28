@@ -482,6 +482,28 @@ Des animaux qui tirent tout seuls à côté de Billy. **Un seul travaille à la 
 - **Jeu ouvert seulement** : rien pendant une absence (sauf la tortue), ni pendant un duel.
 - **Ses bandits ne comptent pas** : ni dans le classement, ni dans les succès, ni pour l'Armurier, et ils n'usent pas l'avis de recherche (dont il ne profite pas). Le classement mesure ce que fait le joueur.
 - **Nuit du coyote** : elle suit l'horloge du jeu même si le joueur a désactivé le cycle jour et nuit.
+
+#### Compagnons mythiques (v1.36)
+
+- **Complicité** : chaque animal a la sienne, qui monte d'un point par bandit qu'il abat (le buffle et le grizzly en comptent plusieurs par coup). Elle est permanente et s'affiche dans sa fiche.
+- **Prix** : 20 000 pour chaque animal, soit environ 3 h de travail au niveau 9 et 11 h au niveau 1. Le prix devait doubler à chaque mythique ; il est resté fixe à la demande du joueur.
+- **Le rodéo** : complicité au maximum, la fiche propose de monter en selle (pastille sur l'onglet). Tenir **8 secondes** : Billy bascule, on le redresse en appuyant du côté opposé (moitié gauche ou droite de l'écran, flèches, ou Q / D). La bête s'accroupit 0,22 s avant chaque ruade, et les ruades se rapprochent. Une chute ne coûte rien : on remonte aussitôt, et la bête est 12 % plus douce à chaque fois, jusqu'à moitié moins forte. On peut partir et revenir. Au premier essai, un joueur simulé moyen tient 63 % du temps, un lent 25 % ; sans rien faire, 2 %.
+- **Récompense** : une tenue et souvent une robe de légende (Bison blanc, tatou en or, grizzly noir au foulard rouge…), un titre, et un talent **doublé**. Le surplus de complicité compte pour la première étoile.
+- **Étoiles, sans limite** : un mythique au travail en gagne tout seul, à 20 000, puis 40 000, 60 000… Chacune ajoute 10 % du talent d'origine.
+
+| Talent | Ordinaire | Mythique | Avec beaucoup d'étoiles |
+|---|---|---|---|
+| Critique à coup sûr (tatou) | 20 % des tirs | 40 % | 100 % au plus |
+| Critiques payés plus (poule) | ×1 | ×2 | +0,1 par étoile |
+| Bonus, événements, tirs payés (opossum, girafe, vautour) | +25 / 15 / 25 % | +50 / 30 / 50 % | +2,5 / 1,5 / 2,5 points par étoile |
+| Paralysie (serpent) | tir ×2 | ×3 | +0,1 par étoile |
+| Bandits par coup (buffle, grizzly) | 4 / 30 | 8 / 60 | +0,4 / +3 par étoile |
+| Virevoltants, tirs en absence, trouvailles, Forge (raton, tortue, corbeau, mule) | ×1 | ×2 | +0,1 par étoile |
+| Prix des bâtiments (castor) | −8 % | −16 % | jamais plus de −35 % |
+| Duels (moufette) | 100 ms | 200 ms | jamais plus de 300 ms |
+| Nuit (coyote) | ×3 | ×6 | jamais plus de ×12 |
+
+Règles dans `src/core/engine/companions.ts` (`BOND` et `companionAt` dans `src/content/companions.ts`), physique dans `src/core/escape/rodeo.ts`, déroulement dans `src/store/rodeoStore.ts`, tenues dans `src/assets/sprites/companionsMythic.ts` (le dessin d'origine, reteint puis habillé). Debug : complicité à fond, tous mythiques, plus aucun, et un rodéo d'essai avec n'importe quel animal.
 - **Poids mesuré** (ville 6, part de la production) : tireurs entre 2 et 4,5 % au niveau 1, entre 6,5 et 13 % au niveau 9 ; les talents du corbeau (≈ 5 %, compris dans ses ≈ 6 à 11 %) et du raton laveur (jusqu'à ≈ 12 % si tout est manqué) s'y ajoutent.
 
 La poule était la plus forte des dix premiers (≈ 6 % au niveau 1, ≈ 21 % au niveau 9) : c'est une récompense de fin de jeu. Tant qu'on ne l'a pas, l'onglet montre un « ? » et un indice, sans silhouette ni compteur.
@@ -1614,3 +1636,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-28 | **v1.33** : jeu allégé (15.4), duels au doigt réparés (9.4), version téléphone refaite (14.3), 8 accessoires de plus (5.9), gares 4 à 6 : la Ligne est finie (9.11, 10.8), avec la Fabrique de dynamite, les Routes et le skin Cavalier de braise. Équipement mythique et la Forge, à financer au fil des villes (5.10) ; prix des gares 4 à 6 remontés en conséquence. |
 | 2026-12-28 | **v1.34** : alliés mythiques (6.8). Un allié au niveau 5 peut devenir mythique pour toujours : un objectif, un grand duel contre son premier ravisseur, puis l'un des quatre mini-jeux de libération. 14 pouvoirs, 14 nouvelles tenues, 2 succès de plus (150). |
 | 2026-12-28 | **v1.35** : trois alliés pour les bâtiments de la Ligne (6.4) avec leurs pouvoirs mythiques (6.8), leur série d'affiches à part (9.6), et cinq compagnons (6.7) : serpent à sonnette, tortue, castor, mule, grizzly. Le joueur simulé finit de payer la Forge et les gares en un seul pas (il tournait en boucle après la 9ᵉ ville). Planchers C6 (20 → 19 h) et C12 (18 → 17 min) : sur quatre tirages, la 10ᵉ ville tombe entre 19,5 et 20,6 h, l'ancien seuil était en plein milieu. |
+| 2026-12-28 | **v1.36** : compagnons mythiques (6.7), sur une idée du joueur : complicité par animal, rodéo de huit secondes, tenue, talent doublé et étoiles sans fin. Rythme presque inchangé : 10ᵉ ville entre 19,2 et 20,4 h sur quatre parties simulées. |

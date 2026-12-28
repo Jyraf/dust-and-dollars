@@ -16,7 +16,7 @@ import {
   updateSettings,
   type ClickResult,
 } from '../core/engine/actions'
-import { advanceCompanion, checkCompanions, companionLevel, selectCompanion } from '../core/engine/companions'
+import { advanceCompanion, checkCompanions, companionLevel, debugBonds, fallOff, selectCompanion, tameCompanion } from '../core/engine/companions'
 import { COMPANION, COMPANIONS } from '../content/companions'
 import { isNightAt } from '../content/daylight'
 import { createShotLimiter } from '../core/formulas/combat'
@@ -50,7 +50,7 @@ import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
 import { advancePowers, debugGrandDuel, debugMythicAllies, freeAlly, mythicCalls, resolveGrandDuel, slipEscape, trackAlly, type PowerReport } from '../core/engine/mythicAllies'
 import { debugForge, forgeMythic, payForge } from '../core/engine/forge'
-import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
+import { companionMult, eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -96,7 +96,7 @@ export const isNight = (game: GameState): boolean => isNightAt(game.permanent.st
 /** Dernière action du compagnon, pour l'animer ; `key` change à chaque fois. */
 export interface CompanionNews {
   key: number
-  kind: 'shot' | 'treasure' | 'forge' | 'tumbleweed' | 'level'
+  kind: 'shot' | 'treasure' | 'forge' | 'tumbleweed' | 'level' | 'star'
   gain: Decimal | null
   crit: boolean
   /** Plusieurs bandits renversés d'un coup. */
@@ -135,6 +135,9 @@ interface GameStore {
   /** Choisit l'allié à rendre mythique (GDD §6.8). */
   trackAlly: (id: string) => void
   resolveGrandDuel: (outcome: DuelOutcome) => void
+  fallOff: (id: string) => void
+  tameCompanion: (id: string) => void
+  debugBonds: (action: 'fill' | 'all' | 'reset') => void
   slipEscape: (id: string) => void
   freeAlly: (id: string) => void
   debugGrandDuel: (id: string) => void
@@ -339,11 +342,12 @@ export const useGame = create<GameStore>((set, get) => ({
       if (step.report.treasure) companionFind = news('treasure', step.report.treasure)
       if (step.report.forged) companionFind = news('forge', step.report.forged)
       if (s.events.tumbleweed && !events.tumbleweed && hasTalent(game, 'catchTumbleweeds')) {
-        const caught = catchTumbleweed(game)
+        const caught = catchTumbleweed(game, companionMult(game, 'catchTumbleweeds'))
         game = caught.state
         companionFind = news('tumbleweed', caught.gain)
       }
       if (step.report.levelUp) companionFind = news('level', null)
+      if (step.report.star) companionFind = news('star', null)
       return { game: commitTime(game, dtMs), events, companionShot, companionFind, powerNews }
     }),
 
@@ -422,6 +426,12 @@ export const useGame = create<GameStore>((set, get) => ({
     set((s) => ({ game: commit(resolveGrandDuel(s.game, outcome)) }))
     get().save()
   },
+  fallOff: (id) => set((s) => ({ game: fallOff(s.game, id) })),
+  tameCompanion: (id) => {
+    set((s) => ({ game: commit(tameCompanion(s.game, id)) }))
+    get().save()
+  },
+  debugBonds: (action) => set((s) => ({ game: commit(debugBonds(s.game, action)) })),
   slipEscape: (id) => set((s) => ({ game: slipEscape(s.game, id) })),
   freeAlly: (id) => {
     set((s) => ({ game: commit(freeAlly(s.game, id)) }))

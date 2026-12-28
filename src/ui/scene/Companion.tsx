@@ -1,9 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { getSprite, isMissing, Sprite } from '../../assets/sprites'
 import { H } from '../../assets/street/scene'
-import { COMPANIONS_BY_ID, type CompanionDef, type CompanionMove } from '../../content/companions'
+import { companionAt, type CompanionDef, type CompanionMove } from '../../content/companions'
 import { companionInterval, companionLevel, companionSlot, companionWait } from '../../core/engine/companions'
-import { companionSpeed, workingCompanions } from '../../core/formulas/modifiers'
+import { companionSpeed, companionStage, workingCompanions } from '../../core/formulas/modifiers'
 import { t } from '../../i18n'
 import { isNight, useGame } from '../../store/gameStore'
 import { reducedMotion } from '../effects/motion'
@@ -86,8 +86,14 @@ export const Companion = memo(function Companion({ layer }: { /** `back` : derri
   const ids = team ? team.split(',') : []
   const beside = ids.filter((id) => id !== 'giraffe')
   // Le second d'abord : il est plus loin, l'autre passe devant.
-  return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Working key={id} def={COMPANIONS_BY_ID[id]} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : id === 'grizzly' ? GRIZZLY_HOME : HOME} />).reverse()
+  return ids.map((id, slot) => (id === 'giraffe') === (layer === 'back') && <Trained key={id} id={id} slot={slot} home={id === 'giraffe' ? GIRAFFE_HOME : beside.indexOf(id) ? SECOND_HOME : id === 'grizzly' ? GRIZZLY_HOME : HOME} />).reverse()
 })
+
+/** Son talent, donc son rythme, dépend de son étape. */
+function Trained({ id, ...rest }: { id: string; slot: number; home: { x: number; y: number } }) {
+  const def = useGame((s) => companionAt(id, companionStage(s.game, id)))
+  return def && <Working def={def} {...rest} />
+}
 
 function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: { x: number; y: number } }) {
   const night = useGame((s) => isNight(s.game))
@@ -103,6 +109,8 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
   const body = useRef<HTMLDivElement>(null)
   const thrown = useRef<HTMLDivElement>(null)
   const missile = `companion.${def.id}.shot`
+  /** Dans sa tenue de mythe, le cas échéant. */
+  const look = useGame((s) => companionStage(s.game, def.id) > 0) ? `companion.${def.id}.mythic` : `companion.${def.id}`
   const [pose, setPose] = useState<Pose>('')
   // Ses autres poses se dessinent d'avance, une à une : pas d'à-coup au premier tir
   const [ready, setReady] = useState(0)
@@ -114,7 +122,7 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
   const timers = useRef<number[]>([])
 
   const giant = def.id === 'giraffe'
-  const rest = getSprite(`companion.${def.id}`)
+  const bare = getSprite(`companion.${def.id}`), rest = getSprite(look)
 
   useEffect(() => {
     const fired = shots !== seen.current
@@ -124,7 +132,7 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
     startedAt.current = performance.now()
     timers.current.forEach(window.clearTimeout)
     setPose('.attack')
-    const after = !isMissing(`companion.${def.id}.after`) && interval > ATTACK_MS + AFTER_MS + 300
+    const after = !isMissing(`${look}.after`) && interval > ATTACK_MS + AFTER_MS + 300
     timers.current = [window.setTimeout(() => setPose(after ? '.after' : ''), total)]
     if (after) timers.current.push(window.setTimeout(() => setPose(''), total + AFTER_MS))
     const el = body.current
@@ -132,15 +140,15 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
     const { px } = stageBox
     // La tête de la girafe porte loin devant ses pattes.
     const dx = giant ? 26 : TARGET.x - home.x - (def.move === 'charge' ? 20 : 8)
-    const dy = def.move === 'charge' ? -30 : TARGET.y + rest.height / 2 - home.y
+    const dy = def.move === 'charge' ? -30 : TARGET.y + bare.height / 2 - home.y
     el.animate(path(def.move, dx, dy, px), { duration: total, easing: 'linear' })
     thrown.current?.animate(shotPath(def.move, dx, dy, px), { duration: total, easing: 'linear' })
   }, [near, shots])
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
 
   // La nuit, le coyote chante entre deux bonds.
-  const howling = pose === '' && night && !isMissing(`companion.${def.id}.night`)
-  const id = `companion.${def.id}${howling ? '.night' : pose}`
+  const howling = pose === '' && night && !isMissing(`${look}.night`)
+  const id = `${look}${howling ? '.night' : pose}`
   const canvas = getSprite(id)
   return (
     <div className="pointer-events-none absolute" style={at(home.x - rest.width / 2, home.y - rest.height, rest.width)} role="img" aria-label={t(`companions.${def.id}.name`)}>
@@ -152,7 +160,7 @@ function Working({ def, slot, home }: { def: CompanionDef; slot: number; home: {
         </div>
       </div>
       <div aria-hidden className="invisible absolute inset-0 overflow-hidden">
-        {OTHERS.slice(0, ready).map((other) => `companion.${def.id}${other}`).filter((other) => !isMissing(other)).map((other) => <Sprite key={other} id={other} className="absolute inset-0 w-full" />)}
+        {OTHERS.slice(0, ready).map((other) => (other === '.shot' ? missile : `${look}${other}`)).filter((other) => !isMissing(other)).map((other) => <Sprite key={other} id={other} className="absolute inset-0 w-full" />)}
       </div>
       {!isMissing(missile) && (
         <div ref={thrown} aria-hidden className="absolute left-1/2 top-1/2 opacity-0" style={{ width: u(getSprite(missile).width) }}>

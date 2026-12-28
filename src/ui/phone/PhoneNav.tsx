@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Sprite } from '../../assets/sprites'
 import { ALLIES } from '../../content/allies'
 import { rescueReady } from '../../core/engine/allies'
+import { ridesReady } from '../../core/engine/companions'
 import { mythicCalls } from '../../core/engine/mythicAllies'
 import { tutorialStep } from '../../core/engine/tutorial'
 import { t } from '../../i18n'
@@ -25,6 +26,7 @@ export function PhoneNav() {
   const { drawer, tab, panel, openTab, toggleMenu, closeDrawer } = useUi()
   const target = useGame((s) => tutorialStep(s.game)?.target)
   const rescues = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length + Number(mythicCalls(s.game)))
+  const rides = useGame((s) => ridesReady(s.game))
   const chests = useChests()
   const spend = useCanSpend()
   const calls = useLineCalls()
@@ -39,6 +41,7 @@ export function PhoneNav() {
             <Icon id={icon} className="h-8 w-10" />
             <span className="max-w-full truncate">{t(`shop.short.${id}`)}</span>
             {id === 'allies' && rescues > 0 && <Badge count={rescues} />}
+            {id === 'companions' && rides > 0 && <Badge count={rides} />}
           </button>
         )
       })}

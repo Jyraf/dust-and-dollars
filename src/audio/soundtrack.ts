@@ -3,6 +3,7 @@ import { isAlone, isSilent, LEGEND, LEGENDS } from '../content/line'
 import { currentNight } from '../store/daylight'
 import { useDuel } from '../store/duelStore'
 import { useEscape } from '../store/escapeStore'
+import { useRodeo } from '../store/rodeoStore'
 import { useHeist } from '../store/heistStore'
 import { friendsHere, useRaid } from '../store/raidStore'
 import { useGame } from '../store/gameStore'
@@ -92,6 +93,13 @@ export function startSoundtrack(): () => void {
     if (now?.phase === 'free') play('chestLegendary')
   })
 
+  const stopRodeo = useRodeo.subscribe(({ rodeo: now }, { rodeo: before }) => {
+    if (now?.phase === before?.phase) return
+    if (now?.phase === 'fallen') play('lose')
+    if (now?.phase === 'held') play('win')
+    if (now?.phase === 'tamed') play('chestLegendary')
+  })
+
   const stopHeist = useHeist.subscribe(({ heist: now }, { heist: before }) => {
     if (now && now.bags > (before?.bags ?? 0)) play('loot')
     if (now?.phase === before?.phase) return
@@ -135,6 +143,7 @@ export function startSoundtrack(): () => void {
     stopDuel()
     stopHeist()
     stopEscape()
+    stopRodeo()
     stopRaid()
     stopUi()
   }

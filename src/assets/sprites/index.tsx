@@ -8,6 +8,7 @@ import { BUILDING_SPRITE_IDS, buildingCanvas } from './buildings'
 import { Canvas, clamp, mix, rgb, toHex, type Rgb } from './canvas'
 import { CINEMA_ART } from './cinema'
 import { COMPANION_ART } from './companions'
+import { COMPANION_MYTHIC_ART } from './companionsMythic'
 import { DECORATIONS, EVENT_ART } from './events'
 import { billyGaze, costumeGaze } from './gazes'
 import { HEIST_ART } from './heist'
@@ -29,7 +30,7 @@ import { TRINKET_ART } from './trinkets'
  * Registre des sprites (GDD §14.2). Le jeu ne manipule que des identifiants.
  * Chaque sprite est dessiné à sa première utilisation, puis gardé en mémoire.
  */
-const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...BROTHERS_ART, ...TRAPPER_ART, ...MIRAGE_ART, ...BLASTER_ART, ...CINEMA_ART, ...RAID_ART }
+const registry: Record<string, () => Canvas> = { ...EVENT_ART, ...DECORATIONS, ...COMPANION_ART, ...COMPANION_MYTHIC_ART, ...BADGE_ART, ...TRINKET_ART, ...HEIST_ART, ...LEGEND_ART, ...BROTHERS_ART, ...TRAPPER_ART, ...MIRAGE_ART, ...BLASTER_ART, ...CINEMA_ART, ...RAID_ART }
 const drawn = new Map<string, Canvas>()
 
 registry['fx.bill'] = () => new Sheet(12, 6).stamp(0, 0, ['kkkkkkkkkkkk', 'kllllllllldk', 'klmlwwwwlmdk', 'klmlwwwwlmdk', 'kllllllllldk', 'kkkkkkkkkkkk'], { ...keys('green'), k: '#3a5028', l: '#8fb870', w: '#e8f0d0' })

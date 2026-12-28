@@ -12,6 +12,7 @@ import {
 import { formatNumber } from '../../core/numbers/format'
 import { specialtyLevel } from '../../core/formulas/modifiers'
 import { rescueReady } from '../../core/engine/allies'
+import { ridesReady } from '../../core/engine/companions'
 import { mythicCalls } from '../../core/engine/mythicAllies'
 import { tutorialStep } from '../../core/engine/tutorial'
 import type { BuyMode } from '../../core/state/types'
@@ -43,6 +44,8 @@ export function Shop() {
   const tip = useGame((s) => tutorialStep(s.game)?.target)
   const pointed: ShopTab | null = tip === 'building' ? 'buildings' : tip === 'equipment' || tip === 'allies' ? tip : null
   const notices = useGame((s) => ALLIES.filter((a) => rescueReady(s.game, a.id)).length + Number(mythicCalls(s.game)))
+  const rides = useGame((s) => ridesReady(s.game))
+  const counts = { buildings: 0, equipment: 0, allies: notices, companions: rides }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <nav className="ui-tabs flex border-b-2 border-line max-sm:hidden">
@@ -55,8 +58,8 @@ export function Shop() {
             className={`ui-tab flex-auto px-1 py-2 font-western text-[clamp(11px,1.15vw,16px)] max-sm:text-sm ${tab === id ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/70 hover:bg-shade'} ${pointed === id && tab !== id ? 'fx-target' : ''}`}
           >
             {t(`shop.tabs.${id}`)}
-            {id === 'allies' && notices > 0 && (
-              <span className="ml-1 rounded-full bg-wanted px-1.5 text-xs font-bold text-paper">{notices}</span>
+            {counts[id] > 0 && (
+              <span className="ml-1 rounded-full bg-wanted px-1.5 text-xs font-bold text-paper">{counts[id]}</span>
             )}
           </button>
         ))}

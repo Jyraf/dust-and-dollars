@@ -18,7 +18,9 @@ import { t } from '../i18n'
 import { DAY_MS } from '../content/daylight'
 import { useRaid } from '../store/raidStore'
 import { useDuel } from '../store/duelStore'
+import { COMPANIONS } from '../content/companions'
 import { useEscape } from '../store/escapeStore'
+import { useRodeo } from '../store/rodeoStore'
 import { MYTHIC_ALLIES } from '../content/mythicAllies'
 import { useUi } from '../store/uiStore'
 import { useCalmGame } from '../store/calm'
@@ -186,6 +188,10 @@ export function DebugPanel() {
         <Button onClick={actions.debugCompanions}>{t('debug.companions')}</Button>
         <Button onClick={actions.debugCompanionLevel}>{t('debug.companionLevel')}</Button>
       </Row>
+      <Row>
+        {(['fill', 'all', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugBonds(action)}>{t(`debug.bonds.${action}`)}</Button>)}
+      </Row>
+      <DebugSelect label={t('debug.rodeo')} options={COMPANIONS.map((c) => ({ id: c.id, name: t(`companions.${c.id}.name`) }))} onPick={(id) => useRodeo.getState().start(id, true)} />
       <Row>
         {(['pay', 'open', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugLine(action)}>{t(`debug.line.${action}`)}</Button>)}
       </Row>

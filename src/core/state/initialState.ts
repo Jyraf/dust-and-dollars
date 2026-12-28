@@ -85,7 +85,7 @@ export function createPermanentState(now: number): PermanentState {
     allies: Object.fromEntries(ALLIES.map((a) => [a.id, { level: 0, notice: 0, defeats: 0, retryAt: 0, base: 0, mythic: 0, slips: 0 }])),
     trackedAlly: '',
     powers: {},
-    companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0, second: { id: '', chargeMs: 0, treasureMs: 0, shots: 0 } },
+    companion: { unlocked: {}, active: '', xp: 0, chargeMs: 0, treasureMs: 0, shots: 0, second: { id: '', chargeMs: 0, treasureMs: 0, shots: 0 }, bonds: {}, mythic: {}, falls: {} },
     trinkets: { chests: 0, opened: 0, dry: 0, levels: Object.fromEntries(TRINKETS.map((d) => [d.id, 0])), slots: Array.from({ length: TRINKET_SLOTS }, () => '') },
     mythics: Object.fromEntries(MYTHICS.map((m) => [m.id, 0])),
     forge: new Decimal(0),

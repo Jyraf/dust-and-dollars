@@ -28,7 +28,7 @@ describe('registre des sprites', () => {
       ...EVENTS.map((e) => `event.${e.id}`),
       ...PRESTIGE_NODES.map((n) => n.sprite),
       ...TRINKETS.map((d) => `trinket.${d.id}`),
-      ...COMPANIONS.flatMap((c) => [`companion.${c.id}`, `companion.${c.id}.attack`]),
+      ...COMPANIONS.flatMap((c) => [`companion.${c.id}`, `companion.${c.id}.attack`, `companion.${c.id}.mythic`, `companion.${c.id}.mythic.attack`]),
     ]
     expect(needed.filter(isMissing)).toEqual([])
   })

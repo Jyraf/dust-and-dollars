@@ -153,6 +153,12 @@ export interface CompanionState {
   shots: number
   /** Le second compagnon au travail, avec ses propres compteurs (gare des Grandes Plaines). */
   second: { id: string; chargeMs: number; treasureMs: number; shots: number }
+  /** Complicité de chaque animal : bandits abattus depuis sa dernière étape. */
+  bonds: Record<string, number>
+  /** 1 = mythique, puis une étoile de plus à chaque étape. */
+  mythic: Record<string, number>
+  /** Chutes au rodéo : la prochaine monte est plus douce. */
+  falls: Record<string, number>
 }
 
 /** Malles et accessoires (GDD §5.9). */

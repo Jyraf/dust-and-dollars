@@ -235,8 +235,9 @@ export function catchNugget(state: GameState): { state: GameState; gain: Decimal
   return { state: creditEventGain(state, gain), gain }
 }
 
-export function catchTumbleweed(state: GameState): { state: GameState; gain: Decimal } {
-  const gain = eventGain(state, TUMBLEWEED_GAIN)
+/** `mult` : le raton laveur mythique en tire davantage. */
+export function catchTumbleweed(state: GameState, mult = 1): { state: GameState; gain: Decimal } {
+  const gain = eventGain(state, TUMBLEWEED_GAIN).mul(mult)
   const { stats } = state.permanent
   const counted: GameState = {
     ...state,

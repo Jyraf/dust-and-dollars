@@ -29,7 +29,7 @@ export interface OfflineResult {
 /** Ce que la tortue abat en `ms` d'absence, critiques en moyenne ; zéro si elle se repose. */
 function offlineShots(state: GameState, ms: number): Decimal {
   const turtle = workingCompanions(state).find((def) => def.talent.type === 'offlineShots')
-  return turtle ? expectedIncomePerClick(state).mul(ms / companionInterval(turtle, companionLevel(state), false, companionSpeed(state))) : new Decimal(0)
+  return turtle?.talent.type === 'offlineShots' ? expectedIncomePerClick(state).mul((turtle.talent.value * ms) / companionInterval(turtle, companionLevel(state), false, companionSpeed(state))) : new Decimal(0)
 }
 
 /**

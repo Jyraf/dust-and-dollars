@@ -1,7 +1,7 @@
 import { ALLIES, ALLY_MAX_LEVEL, type AllyDef } from '../../content/allies'
 import { BALANCE } from '../../content/balance'
 import { BUILDINGS, type BuildingDef, type SpecialtyType } from '../../content/buildings'
-import { COMPANION, COMPANIONS_BY_ID, type CompanionDef } from '../../content/companions'
+import { COMPANION, companionAt, type CompanionDef } from '../../content/companions'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL, type EquipmentSlotDef } from '../../content/equipment'
 import { BUFFS } from '../../content/events'
 import { MYTHICS, type MythicDef, type MythicEffect } from '../../content/mythic'
@@ -113,15 +113,17 @@ export const isBuilt = (state: GameState, station: string): boolean => (state.pe
 
 /** Combien de compagnons peuvent travailler ensemble. */
 export const companionSlots = (state: GameState): 1 | 2 => (isBuilt(state, COMPANION.secondStation) ? 2 : 1)
-/** Les compagnons au travail : le plus ancien, puis le second. */
+/** 0 : ordinaire ; 1 : mythique ; ensuite, une étoile par étape. */
+export const companionStage = (state: GameState, id: string): number => state.permanent.companion.mythic[id] ?? 0
+/** Les compagnons au travail, le plus ancien puis le second, avec le talent de leur étape. */
 export function workingCompanions(state: GameState): CompanionDef[] {
   const { active, second } = state.permanent.companion
-  return [active, companionSlots(state) > 1 ? second.id : ''].map((id) => COMPANIONS_BY_ID[id]).filter((def) => def !== undefined)
+  return [active, companionSlots(state) > 1 ? second.id : ''].map((id) => companionAt(id, companionStage(state, id))).filter((def) => def !== undefined)
 }
 const talents = (state: GameState) => workingCompanions(state).map((def) => def.talent)
 export const hasTalent = (state: GameState, type: CompanionDef['talent']['type']): boolean => talents(state).some((talent) => talent.type === type)
 
-function companionMult(state: GameState, type: 'buffDurationMult' | 'eventFreqMult' | 'shotMult' | 'buildingCost'): number {
+export function companionMult(state: GameState, type: 'catchTumbleweeds' | 'buffDurationMult' | 'eventFreqMult' | 'shotMult' | 'buildingCost'): number {
   return talents(state).reduce((all, talent) => (talent.type === type ? all * talent.value : all), 1)
 }
 /** Gain de tous les tirs, prime et part de production (vautour, Chapeau mythique). */

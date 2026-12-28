@@ -1,6 +1,6 @@
-import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
+import { BOND, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { companionSlots, companionSpeed, critMultiplier, isBuilt, workingCompanions } from '../formulas/modifiers'
+import { companionSlots, companionSpeed, companionStage, critMultiplier, isBuilt, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
@@ -80,6 +80,43 @@ export function hireSecond(state: GameState): GameState {
   return idle ? selectCompanion(state, idle.id) : state
 }
 
+/** Complicité avec un animal, et ce qu'il en faut pour l'étape suivante : le rodéo, puis chaque étoile. */
+export function companionBond(state: GameState, id: string): { value: number; goal: number } {
+  const stage = companionStage(state, id)
+  const goal = stage > 0 ? BOND.star * stage : BOND.goal
+  return { value: Math.min(goal, Math.floor(state.permanent.companion.bonds[id] ?? 0)), goal }
+}
+export function canRide(state: GameState, id: string): boolean {
+  const { value, goal } = companionBond(state, id)
+  return hasCompanion(state, id) && companionStage(state, id) === 0 && value >= goal
+}
+/** Combien de compagnons attendent leur rodéo : la pastille de l'onglet. */
+export const ridesReady = (state: GameState): number => COMPANIONS.filter((def) => canRide(state, def.id)).length
+/** Tombé : la bête s'en amuse, et sera un peu plus douce. */
+export function fallOff(state: GameState, id: string): GameState {
+  const { falls } = state.permanent.companion
+  return withCompanion(state, { falls: { ...falls, [id]: (falls[id] ?? 0) + 1 } })
+}
+/** Huit secondes en selle : le compagnon devient mythique. La complicité en trop compte déjà pour sa première étoile. */
+export function tameCompanion(state: GameState, id: string): GameState {
+  if (!canRide(state, id)) return state
+  const { bonds, mythic } = state.permanent.companion
+  return withCompanion(state, { mythic: { ...mythic, [id]: 1 }, bonds: { ...bonds, [id]: bonds[id]! - companionBond(state, id).goal } })
+}
+/** `kills` bandits de plus avec lui ; un mythique y gagne ses étoiles tout seul. */
+export function growBond(state: GameState, id: string, kills: number): { state: GameState; star: boolean } {
+  const { bonds, mythic } = state.permanent.companion, stage = companionStage(state, id), total = (bonds[id] ?? 0) + kills
+  const star = stage > 0 && total >= BOND.star * stage
+  return { state: withCompanion(state, { bonds: { ...bonds, [id]: star ? total - BOND.star * stage : total }, ...(star && { mythic: { ...mythic, [id]: stage + 1 } }) }), star }
+}
+/** Debug : complicité au maximum, tous mythiques, ou plus rien. */
+export function debugBonds(state: GameState, action: 'fill' | 'all' | 'reset'): GameState {
+  const { companion } = state.permanent
+  if (action === 'reset') return withCompanion(state, { bonds: {}, mythic: {}, falls: {} })
+  if (action === 'all') return withCompanion(state, { mythic: Object.fromEntries(COMPANIONS.map((def) => [def.id, Math.max(1, companionStage(state, def.id))])) })
+  return withCompanion(state, { bonds: { ...companion.bonds, ...Object.fromEntries(workingCompanions(state).map((def) => [def.id, companionBond(state, def.id).goal])) } })
+}
+
 /** Compteurs d'une place : 0 pour le premier compagnon, 1 pour le second. */
 export const companionSlot = ({ permanent: { companion } }: GameState, slot: number) => (slot ? companion.second : companion)
 
@@ -116,6 +153,8 @@ export interface CompanionReport {
   forged: Decimal | null
   /** Niveau qu'il vient d'atteindre. */
   levelUp: number | null
+  /** Compagnon mythique qui vient de gagner une étoile. */
+  star: string | null
 }
 
 function credit(state: GameState, amount: Decimal): GameState {
@@ -137,7 +176,7 @@ function credit(state: GameState, amount: Decimal): GameState {
  * Ses bandits ne comptent ni pour le classement, ni pour l'Armurier, ni dans l'avis de recherche.
  */
 export function advanceCompanion(state: GameState, dtMs: number, night: boolean, rng: Rng): { state: GameState; report: CompanionReport } {
-  const report: CompanionReport = { shot: null, treasure: null, forged: null, levelUp: null }
+  const report: CompanionReport = { shot: null, treasure: null, forged: null, levelUp: null, star: null }
   let next = state
   workingCompanions(state).forEach((def, slot) => { next = work(next, def, slot, dtMs, night, rng, report) })
   if (companionLevel(next) > companionLevel(state)) report.levelUp = companionLevel(next)
@@ -148,7 +187,7 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
   const { talent } = def
   /** Bandits que vaut un de ses coups. */
   const weight = talent.type === 'stampede' || talent.type === 'heavy' ? talent.value : 1
-  const { companion } = state.permanent
+  const pay = talent.type === 'critEvery' ? (talent.pay ?? 1) : 1
   const counters = companionSlot(state, slot)
   const interval = companionInterval(def, companionLevel(state), night, companionSpeed(state))
   const charge = counters.chargeMs + dtMs
@@ -163,8 +202,9 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
     let hits = 0
     let crit = false
     for (let i = 1; i <= count; i++) {
-      crit = rng() < chance || (talent.type === 'critEvery' && (counters.shots + i) % talent.value === 0)
-      hits += crit ? critMultiplier(state) : 1
+      const nth = counters.shots + i
+      crit = rng() < chance || (talent.type === 'critEvery' && Math.floor(nth / talent.value) > Math.floor((nth - 1) / talent.value))
+      hits += crit ? critMultiplier(state) * pay : 1
     }
     const gain = base.mul(hits)
     next = credit(next, gain)
@@ -196,6 +236,12 @@ function work(state: GameState, def: CompanionDef, slot: number, dtMs: number, n
       next = credit(next, find)
     }
   }
+  if (count > 0) {
+    const grown = growBond(next, def.id, count * weight)
+    if (grown.star) report.star = def.id
+    next = grown.state
+  }
+  const { companion } = next.permanent
   const xp = companion.xp + count * weight
   const after = { chargeMs: charge - count * interval, shots: counters.shots + count, treasureMs }
   return withCompanion(next, slot ? { xp, second: { ...companion.second, ...after } } : { xp, ...after })

@@ -1,12 +1,14 @@
 import { Sprite } from '../../assets/sprites'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
-import { COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
-import { companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
-import { companionSlots, companionSpeed, workingCompanions } from '../../core/formulas/modifiers'
+import { companionAt, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
+import { canRide, companionBond, companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
+import { companionSlots, companionSpeed, companionStage, workingCompanions } from '../../core/formulas/modifiers'
 import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
+import { useRodeo } from '../../store/rodeoStore'
+import { companionTalent } from './companionText'
 
 const seconds = (ms: number): string => formatDecimal(ms / 1000, 2)
 
@@ -21,6 +23,7 @@ export function CompanionsTab() {
       <p className="mb-2 text-xs italic text-ink/70">
         {t(townsFounded < COMPANION.fromTowns ? 'companions.intro' : two ? 'companions.hintTwo' : 'companions.hint')}
       </p>
+      {active && <p className="mb-2 text-xs font-bold text-ink/80">{t('companions.bondHelp')}</p>}
       {COMPANIONS.map((def) => (
         <Row key={def.id} def={def} />
       ))}
@@ -64,12 +67,20 @@ function conditionText({ condition }: CompanionDef): string {
   return t(`companions.conditions.${condition.type}`, { value: formatNumber(condition.value) })
 }
 
-function talentText({ id, talent }: CompanionDef): string {
-  const values: Record<string, string | number> = { ...talent } as never
-  if (talent.type === 'buffDurationMult' || talent.type === 'eventFreqMult' || talent.type === 'shotMult') values.percent = Math.round((talent.value - 1) * 100)
-  if (talent.type === 'buildingCost') values.percent = Math.round((1 - talent.value) * 100)
-  if (talent.type === 'treasure' || talent.type === 'forge') values.minutes = talent.everyMs / 60_000
-  return t(`companions.${id}.talent`, values)
+/** La complicité avec cet animal, puis le rodéo, puis ses étoiles (GDD §6.7). Rien tant qu'ils n'ont pas travaillé ensemble. */
+function Bond({ id }: { id: string }) {
+  const game = useCalmGame()
+  const { value, goal } = companionBond(game, id)
+  if (canRide(game, id)) return (
+    <button type="button" onClick={() => useRodeo.getState().start(id)} className="ui-danger mt-1 w-full rounded bg-wanted py-1 font-western font-bold text-paper hover:brightness-110">{t('companions.ride')}</button>
+  )
+  if (value === 0) return null
+  return (
+    <div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-sm bg-ink/20"><div className="h-full bg-wanted" style={{ width: `${(value / goal) * 100}%` }} /></div>
+      <p className="text-ink/70">{t(companionStage(game, id) > 0 ? 'companions.nextStar' : 'companions.bond', { value: formatNumber(value), goal: formatNumber(goal) })}</p>
+    </div>
+  )
 }
 
 function Row({ def }: { def: CompanionDef }) {
@@ -77,25 +88,33 @@ function Row({ def }: { def: CompanionDef }) {
   const select = useGame((s) => s.selectCompanion)
   const known = hasCompanion(game, def.id)
   const team = workingCompanions(game)
-  const active = team.includes(def)
+  const active = team.some((one) => one.id === def.id)
   // À deux, on peut en envoyer un se reposer ; le dernier au travail reste.
   const canRest = active && team.length > 1
   const { value, goal } = companionProgress(game, def)
+  const stage = companionStage(game, def.id), worn = companionAt(def.id, stage)!
   return (
     <article className={`mb-2 flex gap-2 ui-card rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
       {!known && def.secret ? (
         <div className="flex w-14 shrink-0 items-center justify-center font-western text-4xl text-ink/40">?</div>
       ) : (
       <div className={`flex w-14 shrink-0 justify-center self-center ${known ? '' : 'opacity-40 brightness-0'}`}>
-        <Sprite id={`companion.${def.id}`} className={def.id === 'giraffe' ? 'w-10' : 'w-full'} />
+        <Sprite id={`companion.${def.id}${stage > 0 ? '.mythic' : ''}`} className={def.id === 'giraffe' ? 'w-10' : 'w-full'} />
       </div>
       )}
       <div className="min-w-0 flex-1 text-xs">
         <h4 className="font-western text-base font-bold leading-tight">{t(known ? `companions.${def.id}.name` : 'companions.unknown')}</h4>
         {known ? (
           <>
-            <p className="italic text-accent">{t(`companions.${def.id}.description`)}</p>
-            <p className="font-bold">{talentText(def)}</p>
+            {stage > 0 && (
+              <p className="my-0.5 flex flex-wrap items-center gap-x-2">
+                <span className="rounded bg-bar px-1.5 font-western text-[11px] font-bold tracking-wide text-gold">{t('companions.mythicBadge')}{stage > 1 && ` ★${stage - 1}`}</span>
+                <span className="font-western text-accent">{t(`companions.${def.id}.title`)}</span>
+              </p>
+            )}
+            {stage === 0 && <p className="italic text-accent">{t(`companions.${def.id}.description`)}</p>}
+            <p className="font-bold">{companionTalent(worn, stage)}</p>
+            <Bond id={def.id} />
             <button
               type="button"
               disabled={active && !canRest}
