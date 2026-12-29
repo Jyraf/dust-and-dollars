@@ -2,12 +2,12 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'line' | 'governor' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'line' | 'expeditions' | 'governor' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'territory' | 'union' | 'achievement' | 'kidnapping' | 'ready' | 'grandDuel' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
+  kind: 'territory' | 'union' | 'achievement' | 'kidnapping' | 'ready' | 'grandDuel' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege' | 'trip'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -39,6 +39,8 @@ interface UiStore {
   /** Le chantier de la Ligne du Pacifique vient d'ouvrir. */
   pushLine: () => void
   pushContracts: (ids: readonly string[]) => void
+  /** Expéditions rentrées, désignées par leur guide. */
+  pushTrips: (guides: readonly string[]) => void
   /** Étapes du siège passées sans le joueur : ce qu'il y gagne. */
   pushSiege: (text: string) => void
   /** Tous les skins essayables (debug), jusqu'au prochain chargement. */
@@ -96,6 +98,7 @@ export const useUi = create<UiStore>((set) => ({
   pushSkins: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'skin', ids.slice(0, 3)) })),
   pushLine: () => set((s) => ({ toasts: withToasts(s.toasts, 'line', ['']) })),
   pushContracts: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'contract', ids) })),
+  pushTrips: (guides) => set((s) => ({ toasts: withToasts(s.toasts, 'trip', guides) })),
   pushSiege: (text) => set((s) => ({ toasts: withToasts(s.toasts, 'siege', [text]) })),
   allSkins: false,
   toggleAllSkins: () => set((s) => ({ allSkins: !s.allSkins })),

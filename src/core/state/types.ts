@@ -228,6 +228,22 @@ export interface StationState {
   builtAt: number
 }
 
+/** Un groupe parti en expédition ; `startedAt` (heure de l'appareil) sert aussi d'identifiant. */
+export interface Trip {
+  place: string
+  guide: string
+  animals: string[]
+  startedAt: number
+}
+/** Expéditions (GDD §10.10). */
+export interface ExpeditionsState {
+  trips: Trip[]
+  /** Départs et retours fêtés, depuis toujours. */
+  left: number
+  done: number
+  lastGuide: string
+}
+
 /** Contrats du jour (GDD §10.9). */
 export interface ContractsState {
   /** Jour des contrats affichés ; 0 = aucun. */
@@ -302,6 +318,7 @@ export interface PermanentState {
   line: Record<string, StationState>
   governor: GovernorState
   contracts: ContractsState
+  expeditions: ExpeditionsState
   raids: RaidsState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */
   bosses: Record<string, number>

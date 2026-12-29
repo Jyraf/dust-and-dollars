@@ -117,6 +117,8 @@ export const isBuilt = (state: GameState, station: string): boolean => (state.pe
 
 /** Combien de compagnons peuvent travailler ensemble. */
 export const companionSlots = (state: GameState): 1 | 2 => (isBuilt(state, COMPANION.secondStation) ? 2 : 1)
+/** Parti en expédition (GDD §10.10) : ni au travail, ni au rodéo. */
+export const isAway = (state: GameState, id: string): boolean => state.permanent.expeditions.trips.some((trip) => trip.animals.includes(id))
 /** 0 : ordinaire ; 1 : mythique ; ensuite, une étoile par étape. */
 export const companionStage = (state: GameState, id: string): number => state.permanent.companion.mythic[id] ?? 0
 /** Les compagnons au travail, le plus ancien puis le second, avec le talent de leur étape. */

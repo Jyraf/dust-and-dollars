@@ -8,7 +8,7 @@ import { tutorialStep } from '../../core/engine/tutorial'
 import { t } from '../../i18n'
 import { useGame } from '../../store/gameStore'
 import { useUi, type PanelId, type ShopTab } from '../../store/uiStore'
-import { MORE, PANEL_ICONS, useCanSpend, useChests, useGovernorCalls, useGovernorOpen, useKnowsChests, useLineCalls, useLineOpen } from '../panels/menu'
+import { MORE, PANEL_ICONS, useCanSpend, useChests, useExpeditionsCall, useExpeditionsOpen, useGovernorCalls, useGovernorOpen, useKnowsChests, useLineCalls, useLineOpen } from '../panels/menu'
 
 const TABS: readonly { id: ShopTab; icon: string }[] = [
   { id: 'buildings', icon: 'badge.houses' },
@@ -29,7 +29,7 @@ export function PhoneNav() {
   const rides = useGame((s) => ridesReady(s.game))
   const chests = useChests()
   const spend = useCanSpend()
-  const lineCalls = useLineCalls(), calls = useGovernorCalls() || lineCalls
+  const lineCalls = useLineCalls(), unionCalls = useGovernorCalls(), calls = useExpeditionsCall() || unionCalls || lineCalls
   const pointed = { buildings: target === 'building', equipment: target === 'equipment', allies: target === 'allies', companions: false }
   const look = (active: boolean) => `ui-tab relative flex min-w-0 flex-1 flex-col items-center gap-0.5 px-0.5 pb-1 pt-1.5 font-western text-[11px] leading-none ${active ? 'bg-bar text-gold' : 'bg-shade/60 text-ink/80'}`
   return (
@@ -61,8 +61,8 @@ export function PhoneMenu() {
   const pointed = useGame((s) => tutorialStep(s.game)?.target === 'prestige')
   const update = useGame((s) => s.updateSettings)
   const { togglePanel, closeDrawer } = useUi()
-  const chests = useChests(), knowsChests = useKnowsChests(), spend = useCanSpend(), line = useLineOpen(), calls = useLineCalls(), governor = useGovernorOpen(), unionCalls = useGovernorCalls()
-  const panels = (['prestige', 'chests', ...MORE] as PanelId[]).filter((id) => (id !== 'line' || line) && (id !== 'governor' || governor) && (id !== 'chests' || knowsChests))
+  const chests = useChests(), knowsChests = useKnowsChests(), spend = useCanSpend(), line = useLineOpen(), calls = useLineCalls(), governor = useGovernorOpen(), unionCalls = useGovernorCalls(), trails = useExpeditionsOpen(), tripCalls = useExpeditionsCall()
+  const panels = (['prestige', 'chests', ...MORE] as PanelId[]).filter((id) => (id !== 'line' || line) && (id !== 'governor' || governor) && (id !== 'expeditions' || trails) && (id !== 'chests' || knowsChests))
   const tile = (key: string, icon: string, label: string, onClick: () => void, extra: ReactNode, glow: string) => (
     <button key={key} type="button" onClick={onClick} className={`ui-chip relative flex flex-col items-center gap-1 rounded border-2 border-line bg-surface px-1 py-2 font-western text-sm font-bold ${glow}`}>
       <Icon id={icon} className="h-9 w-12" />
@@ -74,7 +74,7 @@ export function PhoneMenu() {
     <div className="min-h-0 flex-1 overflow-y-auto p-2">
       <h2 className="mb-2 text-center font-western text-lg font-bold tracking-wider text-accent">{town}</h2>
       <div className="grid grid-cols-3 gap-2">
-        {panels.map((id) => tile(id, PANEL_ICONS[id], t(`menu.${id}`), () => { togglePanel(id); closeDrawer() }, id === 'chests' && chests > 0 && <Badge count={chests} />, id === 'prestige' && pointed ? 'fx-target' : (id === 'prestige' && spend) || (id === 'chests' && chests > 0) || (id === 'line' && calls) || (id === 'governor' && unionCalls) ? 'fx-glow' : ''))}
+        {panels.map((id) => tile(id, PANEL_ICONS[id], t(`menu.${id}`), () => { togglePanel(id); closeDrawer() }, id === 'chests' && chests > 0 && <Badge count={chests} />, id === 'prestige' && pointed ? 'fx-target' : (id === 'prestige' && spend) || (id === 'chests' && chests > 0) || (id === 'line' && calls) || (id === 'governor' && unionCalls) || (id === 'expeditions' && tripCalls) ? 'fx-glow' : ''))}
         {tile('sound', muted ? 'ui.muted' : 'ui.sound', t(muted ? 'menu.soundOff' : 'menu.soundOn'), () => update({ muted: !muted }), null, '')}
       </div>
     </div>

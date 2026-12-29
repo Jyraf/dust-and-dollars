@@ -1,7 +1,7 @@
 import { townsEver } from '../formulas/territory'
 import { BOND, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
-import { companionSlots, companionSpeed, companionStage, critMultiplier, isBuilt, workingCompanions } from '../formulas/modifiers'
+import { companionSlots, companionSpeed, companionStage, critMultiplier, isAway, isBuilt, workingCompanions } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
 import type { Rng } from '../rng'
 import type { CompanionState, GameState } from '../state/types'
@@ -63,7 +63,7 @@ export function checkCompanions(state: GameState, now: number): { state: GameSta
  * À deux places : le nouveau prend la place libre, sinon celle du plus ancien ; choisir un compagnon au travail l'envoie se reposer.
  */
 export function selectCompanion(state: GameState, id: string): GameState {
-  if (!hasCompanion(state, id)) return state
+  if (!hasCompanion(state, id) || isAway(state, id)) return state
   const { active, second } = state.permanent.companion
   const rest = { ...second, id: '', chargeMs: 0, treasureMs: 0 }
   if (companionSlots(state) === 1 || !active) return active === id ? state : withCompanion(state, { active: id, chargeMs: 0, treasureMs: 0 })
@@ -77,7 +77,7 @@ export function selectCompanion(state: GameState, id: string): GameState {
 export function hireSecond(state: GameState): GameState {
   const { active, second } = state.permanent.companion
   if (companionSlots(state) === 1 || !active || second.id) return state
-  const idle = COMPANIONS.find((def) => def.id !== active && hasCompanion(state, def.id))
+  const idle = COMPANIONS.find((def) => def.id !== active && hasCompanion(state, def.id) && !isAway(state, def.id))
   return idle ? selectCompanion(state, idle.id) : state
 }
 
@@ -89,7 +89,7 @@ export function companionBond(state: GameState, id: string): { value: number; go
 }
 export function canRide(state: GameState, id: string): boolean {
   const { value, goal } = companionBond(state, id)
-  return hasCompanion(state, id) && companionStage(state, id) === 0 && value >= goal
+  return hasCompanion(state, id) && !isAway(state, id) && companionStage(state, id) === 0 && value >= goal
 }
 /** Combien de compagnons attendent leur rodéo : la pastille de l'onglet. */
 export const ridesReady = (state: GameState): number => COMPANIONS.filter((def) => canRide(state, def.id)).length

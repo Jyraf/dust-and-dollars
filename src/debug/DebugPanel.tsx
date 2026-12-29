@@ -193,6 +193,7 @@ export function DebugPanel() {
       </Row>
       <DebugSelect label={t('debug.rodeo')} options={COMPANIONS.map((c) => ({ id: c.id, name: t(`companions.${c.id}.name`) }))} onPick={(id) => useRodeo.getState().start(id, true)} />
       <Row>
+        <Button onClick={() => actions.debugTripsBack()}>{t('debug.trips')}</Button>
         {(['pay', 'open', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugLine(action)}>{t(`debug.line.${action}`)}</Button>)}
       </Row>
       <Row>

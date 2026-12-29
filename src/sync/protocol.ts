@@ -41,9 +41,11 @@ const ownPurchases = ({ stats, governor }: GameState['permanent']): number => st
  * un onglet oublié sur le PC ne doit pas entrer en conflit avec le téléphone.
  */
 export function playerActions({ run, layer1, permanent }: GameState): string {
-  const { stats, governor } = permanent
+  const { stats, governor, expeditions } = permanent
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
   return [permanent.createdAt, stats.clicks, ownPurchases(permanent), sum(run.equipment) - run.tailored + sum(permanent.mythics), sum(layer1.nodes), townsEver({ run, layer1, permanent }), governor.archive.length + sum(governor.unlocked), stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost, permanent.companion.active].join('/') + permanent.league.group
+    // Ajouté seulement après un premier départ : les empreintes d'avant restent valables.
+    + (expeditions.left > 0 ? `/${expeditions.left}/${expeditions.done}` : '')
 }
 
 /** Vrai si `game` ne peut pas être la suite de `before` : autre partie, ou compteur qui a reculé. */

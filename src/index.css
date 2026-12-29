@@ -299,6 +299,9 @@ body {
 .fx-startle { transform-origin: bottom; animation: startle 320ms ease-out; }
 
 /* Un pixel de haut en bas (--px : taille d'un pixel de la scène) */
+/* Un groupe en route : il marche sur place, le paysage fait le reste. */
+@keyframes trek { 50% { transform: translateY(-5%); } }
+.fx-trek { animation: trek 0.62s steps(2) infinite; }
 @keyframes breathe {
   50% { transform: translateY(calc(var(--px) * -1)); }
 }
@@ -758,7 +761,7 @@ body {
 .lite {
   .fx-dusk :is(img, .pixel-canvas):not([class*='drop-shadow']) { filter: none; }
   .fx-smoke, .fx-gunsmoke, .fx-casing, .fx-scuff { display: none; }
-  .fx-glory, .fx-gleam, .fx-glow, .fx-breathe, .fx-snow { animation: none; }
+  .fx-trek, .fx-glory, .fx-gleam, .fx-glow, .fx-breathe, .fx-snow { animation: none; }
   .fx-glory { mix-blend-mode: normal; opacity: 0.18; }
 }
 
@@ -775,7 +778,7 @@ body {
   .fx-loot, .fx-travel, [class*='fx-ko'], .fx-scuff, .fx-gunsmoke, .fx-casing, .fx-twinkle, .fx-note { display: none; }
   [class*='fx-in-'], .fx-emote { animation: none; }
   .fx-fly { display: none; }
-  .fx-tumble, .fx-wiggle, .fx-breathe { animation: none; }
+  .fx-trek, .fx-tumble, .fx-wiggle, .fx-breathe { animation: none; }
   .fx-roll, .fx-hammer, .fx-train { animation: none; }
   .fx-float { animation: fade 1s linear forwards; }
   .fx-bill, .fx-dust, .fx-muzzle, .fx-smoke, .fx-works-dust, .fx-dust-trail { display: none; }

@@ -39,6 +39,7 @@ import {
 } from '../core/engine/events'
 import { applyOffline, catchUp, mergeReports, type OfflineReport } from '../core/engine/offline'
 import { advanceContracts, dayNumber } from '../core/engine/contracts'
+import { debugTripsBack, settleClock, startTrip, tripsBack, welcomeTrip, type TripReport } from '../core/engine/expeditions'
 import { buySkin, resolveRaid, type RaidReward, type RaidStageDue } from '../core/engine/raids'
 import { deposit, isLineOpen, resolveLegend, withStation, type Currency } from '../core/engine/line'
 import { LINE, STATIONS } from '../content/line'
@@ -153,6 +154,10 @@ interface GameStore {
   resolveRaid: (dues: readonly RaidStageDue[], rehearsal?: boolean) => RaidReward | null
   buySkin: (id: string) => void
   debugMedals: () => void
+  /** Expéditions (GDD §10.10) : le départ, puis l'accueil, qui dit ce que le groupe rapporte. */
+  startTrip: (place: string, guide: string, animals: readonly string[]) => void
+  welcomeTrip: (startedAt: number) => TripReport | null
+  debugTripsBack: () => void
   /** Verse une part de la bourse à la gare en chantier (GDD §10.8). */
   deposit: (stationId: string, currency: Currency, share: number) => void
   resolveLegend: (stationId: string, outcome: DuelOutcome) => void
@@ -268,8 +273,19 @@ function announceSkins(game: GameState) {
   if (fresh.length > 0) queueMicrotask(() => useUi.getState().pushSkins(fresh))
 }
 
-function commit(game: GameState): GameState {
+/** Voyages dont le retour est déjà annoncé. */
+const announced = new Set<number>()
+function announceTrips(game: GameState, now: number) {
+  const back = tripsBack(game, now).filter((trip) => !announced.has(trip.startedAt))
+  if (back.length === 0) return
+  for (const trip of back) announced.add(trip.startedAt)
+  queueMicrotask(() => useUi.getState().pushTrips(back.map((trip) => trip.guide)))
+}
+
+function commit(from: GameState): GameState {
+  const game = settleClock(from, Date.now())
   announceSkins(game)
+  announceTrips(game, Date.now())
   const before = ready
   const { state: checked, kidnapped } = checkKidnappings(game)
   if (kidnapped.length > 0) queueMicrotask(() => useUi.getState().pushKidnappings(kidnapped))
@@ -476,6 +492,18 @@ export const useGame = create<GameStore>((set, get) => ({
     set((s) => ({ game: commit(buySkin(s.game, id)) }))
     get().save()
   },
+  startTrip: (place, guide, animals) => {
+    set((s) => ({ game: commit(startTrip(s.game, place, guide, animals, Date.now())) }))
+    get().save()
+  },
+  welcomeTrip: (startedAt) => {
+    const back = welcomeTrip(get().game, startedAt, Date.now(), rng)
+    if (!back) return null
+    set({ game: commit(back.state) })
+    get().save()
+    return back.report
+  },
+  debugTripsBack: () => set((s) => ({ game: commit(debugTripsBack(s.game)) })),
   debugMedals: () => set((s) => ({ game: { ...s.game, permanent: { ...s.game.permanent, raids: { ...s.game.permanent.raids, medals: s.game.permanent.raids.medals + 15 } } } })),
 
   deposit: (stationId, currency, share) => {

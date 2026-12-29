@@ -143,6 +143,23 @@ function farGround(x: number, y: number): Rgb {
   return mul(hex(tints[Math.max(0, Math.min(4, band))]!), speck)
 }
 
+/** Cadre d'une vignette de paysage dans la rue, à gauche de la montagne de la mine. */
+export const VIEW = { x: 24, y: 44, w: 220, h: 120 } as const
+/** Le paysage d'une gare, seul : le lointain et le sol à son pied. */
+export function landscape(scenery: string): Uint8ClampedArray<ArrayBuffer> {
+  const before = { mood, land, SKY }
+  mood = moodOf({ mood: 0, scenery })
+  land = mood.land
+  SKY = mood.sky.map(hex)
+  const out = new Uint8ClampedArray(VIEW.w * VIEW.h * 4)
+  for (let v = 0; v < VIEW.h; v++) for (let u = 0; u < VIEW.w; u++) {
+    const [x, y] = [VIEW.x + u, VIEW.y + v]
+    out.set([...(y < HORIZON ? background(x, y)[0] : farGround(x, y)), 255], (v * VIEW.w + u) * 4)
+  }
+  ;({ mood, land, SKY } = before)
+  return out
+}
+
 /** Ce qu'il faut pour dessiner la rue : le palier visuel de chaque bâtiment (0 = absent) et l'ambiance. */
 export interface StreetSpec { tiers: Record<string, number>; mood: number; scenery?: string }
 /** Le ciel et les lointains d'un côté, le reste de l'autre : le train passe entre les deux. */

@@ -3,7 +3,7 @@ import { Sprite } from '../../assets/sprites'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { companionAt, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { canRide, companionBond, companionInterval, companionLevel, companionProgress, companionXp, hasCompanion } from '../../core/engine/companions'
-import { companionSlots, companionSpeed, companionStage, workingCompanions } from '../../core/formulas/modifiers'
+import { companionSlots, companionSpeed, companionStage, isAway, workingCompanions } from '../../core/formulas/modifiers'
 import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useCalmGame } from '../../store/calm'
@@ -92,7 +92,7 @@ function Row({ def }: { def: CompanionDef }) {
   const active = team.some((one) => one.id === def.id)
   // À deux, on peut en envoyer un se reposer ; le dernier au travail reste.
   const canRest = active && team.length > 1
-  const { value, goal } = companionProgress(game, def)
+  const { value, goal } = companionProgress(game, def), away = isAway(game, def.id)
   const stage = companionStage(game, def.id), worn = companionAt(def.id, stage)!
   return (
     <article className={`mb-2 flex gap-2 ui-card rounded border-2 p-2 ${active ? 'border-gold bg-surface shadow-[2px_2px_0_rgba(59,36,22,0.4)]' : known ? 'border-line bg-surface' : 'border-dashed border-line/40 bg-ink/10'}`}>
@@ -118,11 +118,11 @@ function Row({ def }: { def: CompanionDef }) {
             <Bond id={def.id} />
             <button
               type="button"
-              disabled={active && !canRest}
+              disabled={away || (active && !canRest)}
               onClick={() => select(def.id)}
-              className={`mt-1 w-full rounded py-0.5 font-western font-bold ${active ? 'bg-gold text-wood' : 'bg-bar text-gold hover:brightness-110'}`}
+              className={`mt-1 w-full rounded py-0.5 font-western font-bold ${active ? 'bg-gold text-wood' : 'bg-bar text-gold hover:brightness-110 disabled:opacity-60'}`}
             >
-              {t(canRest ? 'companions.rest' : active ? 'companions.working' : 'companions.choose')}
+              {t(away ? 'companions.away' : canRest ? 'companions.rest' : active ? 'companions.working' : 'companions.choose')}
             </button>
           </>
         ) : def.secret ? (

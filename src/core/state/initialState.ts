@@ -97,6 +97,7 @@ export function createPermanentState(now: number): PermanentState {
     line: Object.fromEntries(STATIONS.map((s) => [s.id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 }])),
     governor: { signatures: 0, unlocked: {}, towns: 0, ingots: new Decimal(0), archive: [], seen: 0, autoBuilt: 0 },
     contracts: { day: 0, base: {}, done: {}, total: 0 },
+    expeditions: { trips: [], left: 0, done: 0, lastGuide: '' },
     raids: { last: 0, chestDay: 0, medals: 0, won: 0, damage: 0, skins: {} },
     bosses: {},
     achievements: {},

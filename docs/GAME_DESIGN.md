@@ -1111,6 +1111,39 @@ Ouverts par la gare 1. **Trois petites missions par jour**, une par famille, les
 - Chaque contrat compte depuis la première partie du jour ; ce qui n'est pas fini à minuit est perdu, sans pénalité.
 - **Code** : `content/contracts.ts`, `core/engine/contracts.ts` ; sauvegarde dans `permanent.contracts`.
 
+### 10.10 Expéditions (v1.39)
+
+Quinze compagnons, deux au travail au mieux : les autres dormaient. Une expédition les envoie quelque part pendant que le joueur fait autre chose, **même jeu fermé**. Ouvertes par la gare 1.
+
+- **Le groupe** : un guide (allié libéré, dont le bonus continue : partir ne coûte jamais rien) et deux compagnons **au repos**. Un seul suffit si les autres sont pris. Le jeu propose un groupe d'office : le dernier guide, un animal du coin, puis le plus proche de son rodéo.
+- **La destination** : une par gare ouverte, chacune avec sa durée et ses animaux du coin. Les quinze ont la leur.
+
+| Destination | Durée | Animaux du coin |
+|---|---|---|
+| Grand Canyon | 1 h | mule, vautour, corbeau |
+| Grandes Plaines | 4 h | buffle, coyote, girafe |
+| Rocheuses | 8 h | grizzly, raton laveur |
+| Lac salé | 1 h | serpent à sonnette, tatou |
+| Sierra | 4 h | castor, opossum, moufette |
+| Pacifique | 8 h | tortue, poule en or |
+
+| Durée | Complicité, par animal | Dollars | Malle |
+|---|---|---|---|
+| 1 h | 500 | max(5 min de production, 750 primes) | non |
+| 4 h | 1 800 | max(15 min, 2 250 primes) | une chance sur deux |
+| 8 h | 3 500 | max(25 min, 3 750 primes) | oui |
+
+- **Animal du coin** : s'il y en a au moins un, complicité et dollars +25 %. Il est indiqué, rien à deviner.
+- **Aucun échec, aucune limite** : le groupe rentré attend au camp sans rien perdre. Les dollars suivent la production au moment de l'accueil, donc mieux vaut accueillir avant de fonder une ville.
+- **Une à la fois, deux pour un Gouverneur** (dès le premier territoire quitté). Un voyage survit à une nouvelle ville comme à un changement de territoire.
+- Un compagnon en voyage ne peut ni travailler, ni tenter son rodéo.
+- **Horloge** : celle de l'appareil. Si elle recule, le voyage repart de maintenant au lieu de durer des jours. L'avancer triche, comme pour le hors-ligne : accepté entre amis.
+- **Repère** : 20 000 de complicité pour un rodéo, soit six nuits de 8 h, ou environ 3 h de travail au niveau 9. Jouer reste plus rapide.
+- **Simulation** (joueur type, 3 parties, expéditions d'une heure relancées sans arrêt, le cas le plus favorable) : 14,6 à 17,2 h entre les gares 1 et 6, contre 18,7 à 21,5 h sans.
+- **Interface** : panneau « Expéditions » (menu, touche X), paysages tirés des décors de gare. Il brille tant que personne n'est jamais parti, puis à chaque retour, annoncé aussi par une notification. Le jeu ne prévient pas quand il est fermé. Au retour, un court récit parmi trois par destination.
+- **Synchro** : départs et accueils comptent comme des actions du joueur (15.10).
+- **Code** : `content/expeditions.ts`, `core/engine/expeditions.ts`, `ExpeditionsPanel.tsx`, `Landscape.tsx` ; sauvegarde dans `permanent.expeditions`. Debug : « Expéditions : tout le monde rentre ».
+
 ---
 
 ## 11. Progression hors-ligne
@@ -1680,3 +1713,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-28 | **v1.37.1** : le délai après un duel perdu contre un ravisseur ne comptait que le temps de jeu ouvert ; il s'écoule maintenant aussi pendant une absence ou un rechargement. |
 | 2026-12-29 | **v1.37.2** : un ami a perdu une partie en changeant d'appareil. La synchro ne reprend plus sans question une partie moins avancée, un PC resté ouvert ne provoque plus de faux choix, les cinq dernières parties remplacées sont récupérables (15.5) et une panne de synchro se voit (15.10). |
 | 2026-12-29 | **v1.38** : le Gouverneur (10.7). Après le Pacifique, on peut quitter le territoire contre des signatures et voter deux lois parmi six pour le suivant. Quatre décrets permanents et cinq succès. |
+| 2026-12-29 | **v1.39** : expéditions (10.10). Un allié libéré et deux compagnons au repos partent 1, 4 ou 8 h, même jeu fermé, et rapportent complicité, dollars et parfois une malle. |

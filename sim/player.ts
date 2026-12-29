@@ -26,6 +26,8 @@ import { tick } from '../src/core/engine/tick'
 import type { CompanionDef } from '../src/content/companions'
 import { buildingLimit, buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
 import { checkKidnappings } from '../src/core/engine/allies'
+import { startTrip, suggestGroup, welcomeTrip } from '../src/core/engine/expeditions'
+import { PLACES_BY_ID } from '../src/content/expeditions'
 import { canFaceLegend, currentStation, deposit, isLineOpen, missing, resolveLegend } from '../src/core/engine/line'
 import { foundTown } from '../src/core/engine/prestige'
 import { canLeave, leaveTerritory, signaturesFor, territoryIngots, type Ballot } from '../src/core/engine/governor'
@@ -73,6 +75,8 @@ export interface SimOptions {
   seed?: number
   /** Construit la gare du Grand Canyon : lingots dès qu'il en a, dollars quand 20 min de revenu suffisent à finir. */
   line?: boolean
+  /** Envoie sans arrêt des expéditions vers cette destination (GDD §10.10). */
+  expedition?: string
   /** Joue par sessions de `playMs`, séparées par des absences de `awayMs`. Par défaut : jeu ouvert en continu. */
   session?: { playMs: number; awayMs: number }
   /** S'arrêter après ce nombre de villes fondées. Par défaut : 0, il reste dans la première ville. */
@@ -366,7 +370,7 @@ const progress = (state: GameState, id: string): number => {
   return value / threshold
 }
 
-export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true, raidDamage, start, ballots = [], signatures: goal = Infinity }: SimOptions): SimResult {
+export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, expedition = '', towns: maxTowns = 0, trinkets = true, raidDamage, start, ballots = [], signatures: goal = Infinity }: SimOptions): SimResult {
   let state = start ?? createInitialState(0, createRng(42))
   const signatures: SimResult['signatures'] = [[]], leftMs: number[] = []
   let now = 0
@@ -391,6 +395,11 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   const rescues: SimResult['rescues'] = []
 
   while (now < durationMs) {
+    if (expedition) {
+      for (const trip of state.permanent.expeditions.trips) state = welcomeTrip(state, trip.startedAt, now, luck)?.state ?? state
+      const { guide, animals } = suggestGroup(state, PLACES_BY_ID[expedition])
+      state = startTrip(state, expedition, guide, animals, now)
+    }
     const signed = signaturesFor(territoryIngots(state)), seen = signatures.at(-1)!
     if (signed > (seen.at(-1)?.count ?? 0)) seen.push({ atMs: now, count: signed, town: state.layer1.townsFounded + 1 })
     if (leftMs.length < ballots.length && signed >= goal && canLeave(state)) {

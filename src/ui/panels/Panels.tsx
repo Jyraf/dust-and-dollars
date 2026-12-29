@@ -10,16 +10,17 @@ import { useCalmGame } from '../../store/calm'
 import { useUi, type PanelId } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { ChestsPanel } from './ChestsPanel'
+import { ExpeditionsPanel } from './ExpeditionsPanel'
 import { GovernorPanel } from './GovernorPanel'
 import { LeaguePanel } from './LeaguePanel'
 import { LinePanel } from './LinePanel'
-import { MORE, useCanSpend, useChests, useGovernorCalls, useGovernorOpen, useKnowsChests, useLineCalls, useLineOpen } from './menu'
+import { MORE, useCanSpend, useChests, useExpeditionsCall, useExpeditionsOpen, useGovernorCalls, useGovernorOpen, useKnowsChests, useLineCalls, useLineOpen } from './menu'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WardrobePanel } from './WardrobePanel'
 import { WallPanel } from './WallPanel'
 
-const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', line: 'N', governor: 'U', stats: 'T', options: 'O' }
+const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', line: 'N', expeditions: 'X', governor: 'U', stats: 'T', options: 'O' }
 
 /** Boutons du bas de la colonne droite (GDD §14.3) : ce qui sert en jouant, puis un menu pour le reste. */
 export function MenuBar() {
@@ -54,8 +55,8 @@ function MoreMenu({ className }: { className: string }) {
   const togglePanel = useUi((s) => s.togglePanel)
   // La Ligne n'apparaît qu'une fois le chantier ouvert.
   const line = useLineOpen()
-  const lineCalls = useLineCalls(), governor = useGovernorOpen(), unionCalls = useGovernorCalls()
-  const calls = lineCalls || unionCalls
+  const lineCalls = useLineCalls(), governor = useGovernorOpen(), unionCalls = useGovernorCalls(), trails = useExpeditionsOpen(), tripCalls = useExpeditionsCall()
+  const calls = lineCalls || unionCalls || tripCalls
 
   useEffect(() => {
     if (!open) return
@@ -82,12 +83,12 @@ function MoreMenu({ className }: { className: string }) {
       </button>
       {open && (
         <ul className="paper ui-tip fx-pop-in absolute bottom-full right-0 z-50 mb-2 w-44 space-y-1.5 rounded border-2 border-line p-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)]">
-          {MORE.filter((id) => (id !== 'line' || line) && (id !== 'governor' || governor)).map((id) => (
+          {MORE.filter((id) => (id !== 'line' || line) && (id !== 'governor' || governor) && (id !== 'expeditions' || trails)).map((id) => (
             <li key={id}>
               <button
                 type="button"
                 onClick={() => { togglePanel(id); setOpen(false) }}
-                className={`ui-chip flex w-full items-baseline justify-between rounded border-2 border-line px-2.5 py-1 text-left font-western font-bold ${(id === 'line' && lineCalls) || (id === 'governor' && unionCalls) ? 'fx-glow' : ''} ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
+                className={`ui-chip flex w-full items-baseline justify-between rounded border-2 border-line px-2.5 py-1 text-left font-western font-bold ${(id === 'line' && lineCalls) || (id === 'governor' && unionCalls) || (id === 'expeditions' && tripCalls) ? 'fx-glow' : ''} ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
               >
                 {t(`menu.${id}`)}
                 <kbd className="font-sans text-xs opacity-60 max-sm:hidden">{MENU_KEYS[id]}</kbd>
@@ -127,6 +128,7 @@ export function PanelOverlay() {
           {panel === 'chests' && <ChestsPanel />}
           {panel === 'wardrobe' && <WardrobePanel />}
           {panel === 'line' && <LinePanel />}
+          {panel === 'expeditions' && <ExpeditionsPanel />}
           {panel === 'governor' && <GovernorPanel />}
         </div>
       </div>
@@ -171,6 +173,7 @@ function StatsPanel() {
         <Stat label={t('stats.tumbleweedsCaught')} value={formatNumber(perm.tumbleweedsCaught)} />
         <Stat label={t('stats.trainsRobbed')} value={formatNumber(perm.trainsRobbed)} />
         <Stat label={t('stats.bestHeist')} value={formatNumber(perm.bestHeist)} />
+        <Stat label={t('stats.expeditions')} value={formatNumber(game.permanent.expeditions.done)} />
         <Stat label={t('stats.raidsWon')} value={formatNumber(game.permanent.raids.won)} />
         <Stat label={t('stats.raidDamage')} value={formatNumber(game.permanent.raids.damage)} />
         <Stat label={t('stats.medals')} value={formatNumber(game.permanent.raids.medals)} />
