@@ -40,7 +40,7 @@ describe('la Forge', () => {
 
   it('garde les versements d’une ville à l’autre, et dans la sauvegarde', () => {
     const paid = payForge({ ...game(1e17) }, 1)
-    paid.permanent.stats.totalEarned = new Decimal(1e17)
+    paid.layer1.earned = new Decimal(1e17)
     const next = foundTown(paid, 1, createRng(3))
     expect(next.layer1.townsFounded).toBe(MYTHIC.towns + 1)
     expect(next.permanent.forge.toNumber()).toBe(1e17)
@@ -81,7 +81,7 @@ describe('la Forge', () => {
 
   it('les pièces suivent Billy dans la ville suivante, les autres non', () => {
     const state = wearing({ hat: 1, horse: 3 })
-    state.permanent.stats.totalEarned = new Decimal(1e17)
+    state.layer1.earned = new Decimal(1e17)
     const { equipment } = foundTown(state, 1, createRng(3)).run
     expect(equipment).toMatchObject({ hat: 5, horse: 5, vest: 0, revolver: 0 })
   })

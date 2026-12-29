@@ -17,7 +17,6 @@ import {
 } from '../core/engine/actions'
 import { advanceCompanion, checkCompanions, companionLevel, debugBonds, fallOff, selectCompanion, tameCompanion } from '../core/engine/companions'
 import { COMPANION, COMPANIONS } from '../content/companions'
-import { isNightAt } from '../content/daylight'
 import { createShotLimiter } from '../core/formulas/combat'
 import { checkKidnappings, kidnap, newlyReady, readyAllies } from '../core/engine/allies'
 import { BACKUP, postponeBackup } from '../core/engine/backup'
@@ -43,13 +42,18 @@ import { advanceContracts, dayNumber } from '../core/engine/contracts'
 import { buySkin, resolveRaid, type RaidReward, type RaidStageDue } from '../core/engine/raids'
 import { deposit, isLineOpen, resolveLegend, withStation, type Currency } from '../core/engine/line'
 import { LINE, STATIONS } from '../content/line'
+import { autoBuy } from '../core/engine/decrees'
+import type { DecreeId } from '../content/laws'
+import { ingotsForSignatures, leaveTerritory, signDecree, type Ballot } from '../core/engine/governor'
+import { GOVERNOR } from '../content/laws'
+import { hasLaw } from '../core/formulas/territory'
 import { buyNode, foundTown } from '../core/engine/prestige'
 import { addChests, cleanSlots, openChest, slotCount, startGlory, wearTrinket, type ChestContent } from '../core/engine/trinkets'
 import { unlockedSkins } from '../core/engine/skins'
 import { tick } from '../core/engine/tick'
 import { advancePowers, debugGrandDuel, debugAllyStar, debugMythicAllies, freeAlly, mythicCalls, resolveGrandDuel, slipEscape, trackAlly, type PowerReport } from '../core/engine/mythicAllies'
 import { debugForge, forgeMythic, payForge } from '../core/engine/forge'
-import { companionMult, eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, powerOf, specialtyLevel } from '../core/formulas/modifiers'
+import { companionMult, isDark, eventDurationMultiplier, eventFrequencyMultiplier, hasPower, hasTalent, mythicValue, powerOf, specialtyLevel } from '../core/formulas/modifiers'
 import { Decimal } from '../core/numbers/decimal'
 import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
@@ -90,7 +94,7 @@ export interface PowerNews {
 const newsOf = ({ tune, interest, informer }: PowerReport): Omit<PowerNews, 'key'> | null => (tune ? { kind: 'tune', gain: null } : informer ? { kind: 'informer', gain: null } : interest ? { kind: 'interest', gain: interest } : null)
 
 /** Fait-il nuit ? Suit l'horloge du jeu, même si le joueur a figé le ciel en plein jour. */
-export const isNight = (game: GameState): boolean => isNightAt(game.permanent.stats.playTimeMs + useUi.getState().timeShiftMs)
+export const isNight = (game: GameState): boolean => isDark(game, useUi.getState().timeShiftMs)
 
 /** Dernière action du compagnon, pour l'animer ; `key` change à chaque fois. */
 export interface CompanionNews {
@@ -171,6 +175,11 @@ interface GameStore {
   forgeMythic: (id: string) => void
   debugForge: (action: 'pay' | 'all' | 'reset') => void
   foundTown: () => void
+  /** Quitte le territoire avec ces lois (GDD §10.7) ; faux si c'est impossible. */
+  leaveTerritory: (ballot: Ballot) => boolean
+  seeGovernor: () => void
+  signDecree: (id: DecreeId) => void
+  debugGovernor: (action: 'open' | 'signatures') => void
   buyNode: (nodeId: string) => void
   clickBilly: () => void
   markDebugOpened: () => void
@@ -289,7 +298,7 @@ function commitTime(game: GameState, dtMs: number): GameState {
   uncheckedMs += dtMs
   if (uncheckedMs < CHECK_EVERY_MS) return game
   uncheckedMs = 0
-  return commit(game)
+  return commit(autoBuy(game))
 }
 
 /** Propre à chaque chargement de page. */
@@ -325,7 +334,7 @@ export const useGame = create<GameStore>((set, get) => ({
         const { streak, stats } = s.game.run
         return { game: commitTime({ ...game, run: { ...game.run, streak, stats: { ...game.run.stats, msSinceLastClick: stats.msSinceLastClick } } }, dtMs) }
       }
-      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible, nuggets: hasPower(s.game, 'nugget'), trains: hasPower(s.game, 'trains') ? powerOf(s.game, 'trains').weight : 1 }
+      const clock = { gameMs: dtMs, realMs: dtMs / s.speed, frequency: eventFrequencyMultiplier(s.game), duration: eventDurationMultiplier(s.game), visible, onlyBosses: hasLaw(s.game, 'duelLaw'), nuggets: hasPower(s.game, 'nugget'), trains: hasPower(s.game, 'trains') ? powerOf(s.game, 'trains').weight : 1 }
       const events = advanceEvents(s.events, clock, rng)
       const news = (kind: CompanionNews['kind'], gain: Decimal | null, crit = false, crowd = false): CompanionNews => ({ key: ++newsKey, kind, gain, crit, crowd })
       let { companionShot, companionFind, powerNews } = s
@@ -477,12 +486,13 @@ export const useGame = create<GameStore>((set, get) => ({
   resolveLegend: (stationId, outcome) => {
     set((s) => ({ game: commit(resolveLegend(s.game, stationId, outcome, Date.now())) }))
     if (outcome.type === 'win') useUi.getState().pushChest()
+    if (outcome.type === 'win' && stationId === GOVERNOR.station) useUi.getState().pushUnion()
     get().save()
   },
 
   debugLine: (action) =>
     set((s) => {
-      let game: GameState = { ...s.game, layer1: { ...s.game.layer1, townsFounded: Math.max(LINE.unlockTowns, s.game.layer1.townsFounded) } }
+      let game: GameState = { ...s.game, layer1: { ...s.game.layer1, townsFounded: isLineOpen(s.game) ? s.game.layer1.townsFounded : LINE.unlockTowns } }
       const current = currentStation(game)
       if (action === 'reset') {
         for (const { id } of STATIONS) game = withStation(game, id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 })
@@ -560,6 +570,31 @@ export const useGame = create<GameStore>((set, get) => ({
     if (isLineOpen(next) && !isLineOpen(before)) useUi.getState().pushLine()
     useUi.getState().pushChest()
     get().save()
+  },
+
+  seeGovernor: () => set((s) => (s.game.permanent.governor.seen ? s : { game: { ...s.game, permanent: { ...s.game.permanent, governor: { ...s.game.permanent.governor, seen: 1 } } } })),
+  // Toute la Ligne ouverte, et de quoi partir avec cinq signatures.
+  debugGovernor: (action) => {
+    set((s) => {
+      const { layer1, permanent } = action === 'open' ? STATIONS.reduce((g, { id }) => withStation(g, id, { ...g.permanent.line[id], builtAt: g.permanent.line[id].builtAt || Date.now() }), s.game) : s.game
+      return { game: commit(action === 'open'
+        ? { ...s.game, permanent, layer1: { ...layer1, townsFounded: Math.max(LINE.unlockTowns, layer1.townsFounded), ingotsEarned: Decimal.max(layer1.ingotsEarned, ingotsForSignatures(5)) } }
+        : { ...s.game, permanent: { ...permanent, governor: { ...permanent.governor, signatures: permanent.governor.signatures + 5 } } }) }
+    })
+  },
+  signDecree: (id) => {
+    set((s) => ({ game: commit(signDecree(s.game, id)) }))
+    get().save()
+  },
+  leaveTerritory: (ballot) => {
+    if (get().eventsPaused) return false
+    const before = get().game
+    const next = leaveTerritory(before, ballot, Date.now(), rng)
+    if (next === before) return false
+    set({ game: commit(next), events: createEvents(rng) })
+    useUi.getState().pushTerritory(next.layer1.townName)
+    get().save()
+    return true
   },
 
   buyNode: (nodeId) => {

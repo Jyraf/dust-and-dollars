@@ -6,7 +6,7 @@
  */
 import { Decimal } from '../numbers/decimal'
 
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 
 export type RawSave = { version: number; savedAt: number; state: Record<string, unknown> }
 export type Migration = (save: RawSave) => RawSave
@@ -96,6 +96,12 @@ function welcomeChests(save: RawSave): RawSave {
   return { ...save, version: 6, state: { ...save.state, permanent: { ...permanent, trinkets: { chests: Math.max(0, Math.min(10, towns)) } } } }
 }
 
+/** v7 : les lingots se comptent sur les dollars du territoire. Jusqu'ici, il n'y en avait qu'un. */
+function countTerritory(save: RawSave): RawSave {
+  const earned = dict(dict(save.state.permanent).stats).totalEarned
+  return { ...save, version: 7, state: { ...save.state, layer1: { ...dict(save.state.layer1), ...(earned === undefined ? {} : { earned }) } } }
+}
+
 export const migrations: Record<number, Migration> = {
   1: dropCarriedNotices,
   2: rescaleIngots(3, 20),
@@ -103,6 +109,7 @@ export const migrations: Record<number, Migration> = {
   // v5 : le seuil passe de 2 × 10^13 à 2,5 × 10^13, pour compenser la série et les bandits en or.
   4: rescaleIngots(5, 1.25),
   5: welcomeChests,
+  6: countTerritory,
 }
 
 export class SaveVersionError extends Error {}

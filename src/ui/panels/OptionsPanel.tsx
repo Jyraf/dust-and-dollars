@@ -286,7 +286,7 @@ function ImportSave() {
             {shelf.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 rounded border border-line/40 bg-surface px-2 py-1">
                 <span className="min-w-0 text-xs">
-                  <b className="block text-sm">{s.town} (n° {s.towns + 1})</b>
+                  <b className="block text-sm">{s.town} (n° {s.towns + 1}{s.territories > 0 && t('governor.where', { number: s.territories + 1 })})</b>
                   {formatNumber(s.earned)} $, {new Date(s.savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
                 </span>
                 <button

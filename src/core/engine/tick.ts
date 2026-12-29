@@ -66,6 +66,7 @@ function advanceSegment(state: GameState, dtMs: number): GameState {
         msSinceLastClick: state.run.stats.msSinceLastClick + dtMs,
       },
     },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(gained) },
     permanent: {
       ...state.permanent,
       revealedBuildings: revealed,

@@ -4,9 +4,12 @@ import { POWER } from '../../content/mythicAllies'
 import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { TOWN_PREFIXES, TOWN_SUFFIXES } from '../../content/towns'
 import { banditLevel, spawnBandit } from '../formulas/combat'
+import { DECREE } from '../../content/laws'
+import { hasDecree } from '../formulas/territory'
 import { hasPower, mythicLevel, powerOf } from '../formulas/modifiers'
 import { ingotBonus, ingotGain, quoteNode } from '../formulas/prestige'
 import { pick, type Rng } from '../rng'
+import { buildingLimit } from '../formulas/buildings'
 import { addChests } from './trinkets'
 import { createRunState } from '../state/initialState'
 import type { GameState } from '../state/types'
@@ -46,6 +49,18 @@ function withFreshBandit(state: GameState, rng: Rng): GameState {
   return { ...state, run: { ...state.run, bandit: spawnBandit(banditLevel(state), rng) } }
 }
 
+/** Arrivée dans une ville vide : seule la portée `run` repart de zéro. */
+export function arrive(state: GameState, now: number, rng: Rng): GameState {
+  const fresh = createRunState(now, rng)
+  // Une pièce mythique ne se rachète pas : Billy la porte dès son arrivée.
+  for (const id of Object.keys(fresh.equipment)) if (mythicLevel(state, id) > 0) fresh.equipment[id] = EQUIPMENT_MAX_LEVEL
+  // Dynamite Dan mythique a déjà déblayé le terrain.
+  if (hasPower(state, 'groundwork')) for (const { id } of BUILDINGS.slice(0, POWER.groundwork.kinds)) fresh.buildings[id] = Math.min(buildingLimit(state), powerOf(state, 'groundwork').count)
+  // Les Prospecteurs s'ajoutent à ce qu'il a bâti.
+  if (hasDecree(state, 'settlers')) for (const { id } of BUILDINGS.slice(0, DECREE.settlers.kinds)) fresh.buildings[id] = Math.min(buildingLimit(state), fresh.buildings[id] + DECREE.settlers.count)
+  return withFreshBandit({ ...state, run: fresh }, rng)
+}
+
 /**
  * Encaisse les lingots et repart de zéro, avec une malle : seule la portée `run` est réinitialisée (GDD §10.2).
  * État inchangé si le gain est inférieur à 1 lingot.
@@ -55,11 +70,6 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
   if (gain.lt(1)) return state
   const received = gain.add(ingotBonus(state))
   const { layer1, run } = state
-  const fresh = createRunState(now, rng)
-  // Une pièce mythique ne se rachète pas : Billy la porte dès son arrivée.
-  for (const id of Object.keys(fresh.equipment)) if (mythicLevel(state, id) > 0) fresh.equipment[id] = EQUIPMENT_MAX_LEVEL
-  // Dynamite Dan mythique a déjà déblayé le terrain.
-  if (hasPower(state, 'groundwork')) for (const { id } of BUILDINGS.slice(0, POWER.groundwork.kinds)) fresh.buildings[id] = powerOf(state, 'groundwork').count
   // Mabel ajoute une malle, et ses étoiles une chance d'une autre.
   const { chests } = powerOf(state, 'townChest'), extra = hasPower(state, 'townChest') ? Math.floor(chests) + (chests % 1 > 0 && rng() < chests % 1 ? 1 : 0) : 0
   const history = [
@@ -73,10 +83,9 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
       ingots: received,
     },
   ]
-  return withFreshBandit(
+  return arrive(
     addChests({
       ...state,
-      run: fresh,
       layer1: {
         ...layer1,
         ingots: layer1.ingots.add(received),
@@ -86,6 +95,7 @@ export function foundTown(state: GameState, now: number, rng: Rng): GameState {
         history,
       },
     }, 1 + extra),
+    now,
     rng,
   )
 }

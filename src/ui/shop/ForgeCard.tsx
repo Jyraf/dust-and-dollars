@@ -1,3 +1,4 @@
+import { townsEver } from '../../core/formulas/territory'
 import { MYTHIC, MYTHICS } from '../../content/mythic'
 import { forgeAmount, forgeCost, forgeMissing, forgeOpen, forgeReady, forgeStars, mythicCount } from '../../core/formulas/mythic'
 import { formatNumber } from '../../core/numbers/format'
@@ -13,7 +14,7 @@ export function ForgeCard() {
   const game = useCalmGame()
   const pay = useGame((s) => s.payForge)
   if (!forgeOpen(game)) {
-    if (game.layer1.townsFounded < TEASER_TOWNS) return null
+    if (townsEver(game) < TEASER_TOWNS) return null
     return <p className="ui-card mb-2 rounded border-2 border-dashed border-line/40 bg-ink/10 p-2 text-center text-xs italic text-ink/70">{t('forge.locked', { town: MYTHIC.towns + 1 })}</p>
   }
   const cost = forgeCost(game), ready = forgeReady(game), stars = forgeStars(game), { forge } = game.permanent

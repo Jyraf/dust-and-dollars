@@ -195,6 +195,9 @@ export function DebugPanel() {
       <Row>
         {(['pay', 'open', 'reset'] as const).map((action) => <Button key={action} onClick={() => actions.debugLine(action)}>{t(`debug.line.${action}`)}</Button>)}
       </Row>
+      <Row>
+        {(['open', 'signatures'] as const).map((action) => <Button key={action} onClick={() => actions.debugGovernor(action)}>{t(`debug.governor.${action}`)}</Button>)}
+      </Row>
       <DebugSelect
         label={t('debug.events')}
         options={[...EVENTS.map((e) => ({ id: e.id as string, name: t(`events.${e.id}.name`) })), { id: TUMBLEWEED, name: t('events.tumbleweed') }]}

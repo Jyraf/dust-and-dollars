@@ -21,6 +21,7 @@ import { buyNode, foundTown, generateTownName } from './prestige'
 function game(totalEarned = 0, nodes: Record<string, number> = {}): GameState {
   const state = createInitialState(0, createRng(1))
   state.permanent.stats.totalEarned = new Decimal(totalEarned)
+  state.layer1.earned = new Decimal(totalEarned)
   state.run.stats.earned = new Decimal(totalEarned)
   Object.assign(state.layer1.nodes, nodes)
   return state
@@ -61,7 +62,7 @@ describe('fondation', () => {
     const [a, b] = [plain, paved].map((s) => foundTown(s, 5, createRng(2)))
     expect([a!, b!].map((s) => s.layer1.ingots.toNumber())).toEqual([398, 398 + Math.floor(398 * 0.1)])
     expect(b!.layer1.history.at(-1)!.ingots.toNumber()).toBe(437)
-    const later = (s: GameState) => ingotGain({ ...s, permanent: { ...s.permanent, stats: { ...s.permanent.stats, totalEarned: new Decimal(2.5e18) } } }).toNumber()
+    const later = (s: GameState) => ingotGain({ ...s, layer1: { ...s.layer1, earned: new Decimal(2.5e18) } }).toNumber()
     expect(later(b!)).toBe(later(a!))
     expect(later(b!)).toBeGreaterThan(0)
   })
@@ -111,6 +112,7 @@ describe('fondation', () => {
     expect(loaded.layer1).toEqual(next.layer1)
 
     const old = JSON.parse(JSON.stringify(serializeState(game(2.5e13), 1)))
+    old.version = 6
     old.state.layer1 = { ingots: 'D:0', ingotsEarned: 'D:0', townsFounded: 0 }
     const migrated = deserializeSave(old, 2, createRng(1)).state
     expect(migrated.layer1.townName).toBe('Dusty Gulch')

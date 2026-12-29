@@ -1,3 +1,4 @@
+import { townsEver } from '../formulas/territory'
 import { LEGEND, LEGENDS, LINE, shooterOf, STATIONS, STATIONS_BY_ID } from '../../content/line'
 import { isBuilt, rescueReactionBonus } from '../formulas/modifiers'
 import { Decimal } from '../numbers/decimal'
@@ -9,7 +10,7 @@ import { addChests, cleanSlots, slotCount } from './trinkets'
 /** La Ligne du Pacifique (GDD §10.8) : versements, duel de la légende, ouverture de la gare. */
 export type Currency = 'dollars' | 'ingots'
 
-export const isLineOpen = (state: GameState): boolean => state.layer1.townsFounded >= LINE.unlockTowns
+export const isLineOpen = (state: GameState): boolean => townsEver(state) >= LINE.unlockTowns
 export { isBuilt }
 /** La gare en chantier : la première qui n'est pas ouverte. */
 export const currentStation = (state: GameState) => STATIONS.find((s) => !isBuilt(state, s.id))

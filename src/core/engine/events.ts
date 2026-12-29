@@ -10,6 +10,7 @@ import {
   type EventId,
   type GainDef,
 } from '../../content/events'
+import { LAW } from '../../content/laws'
 import { MYTHIC } from '../../content/mythic'
 import { POWER } from '../../content/mythicAllies'
 import { totalProduction } from '../formulas/buildings'
@@ -45,6 +46,8 @@ export interface EventsState {
   /** Pépite de Papy, allié mythique : elle ne compte le temps que s'il l'est. */
   nextNuggetMs: number
   nugget: { key: number; leftMs: number; x: number } | null
+  /** « Loi du duel » : prochain chef de gang. */
+  nextBossMs: number
 }
 
 const between = (rng: Rng, [min, max]: readonly [number, number]) => min + rng() * (max - min)
@@ -58,6 +61,7 @@ export function createEvents(rng: Rng): EventsState {
     tumbleweed: null,
     nextNuggetMs: POWER.nugget.everyMs,
     nugget: null,
+    nextBossMs: LAW.duelLaw.everyMs,
   }
 }
 
@@ -119,6 +123,8 @@ export interface EventsClock {
   /** Papy Pépite est mythique : des pépites apparaissent. */
   nuggets?: boolean
   trains?: number
+  /** « Loi du duel » : que des chefs de gang, à intervalle fixe. */
+  onlyBosses?: boolean
   /** Onglet affiché. Masqué : les délais courent, mais rien n'apparaît ni n'expire. */
   visible: boolean
 }
@@ -130,6 +136,9 @@ export function advanceEvents(events: EventsState, clock: EventsClock, rng: Rng)
       const leftMs = next.active.leftMs - clock.realMs
       next = leftMs > 0 ? { ...next, active: { ...next.active, leftMs } } : clearEvent(next, rng)
     }
+  } else if (clock.onlyBosses) {
+    next = { ...next, nextBossMs: Math.max(0, next.nextBossMs - clock.gameMs) }
+    if (next.nextBossMs === 0 && clock.visible) next = { ...spawnEvent(next, 'gangBoss', rng, clock.duration), nextBossMs: LAW.duelLaw.everyMs }
   } else {
     next = { ...next, nextEventMs: Math.max(0, next.nextEventMs - clock.gameMs * clock.frequency) }
     if (next.nextEventMs === 0 && clock.visible) next = spawnEvent(next, pickEvent(rng, EVENTS, clock.trains).id, rng, clock.duration)
@@ -179,6 +188,7 @@ export function creditEventGain(state: GameState, amount: Decimal): GameState {
       dollars: state.run.dollars.add(amount),
       stats: { ...stats, earned: stats.earned.add(amount), earnedFromEvents: stats.earnedFromEvents.add(amount) },
     },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(amount) },
     permanent: {
       ...state.permanent,
       stats: { ...state.permanent.stats, totalEarned: state.permanent.stats.totalEarned.add(amount) },

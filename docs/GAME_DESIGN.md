@@ -615,7 +615,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 - « Le vrai idle » : une heure de jeu en ligne sans tirer (le compteur repart à zéro à chaque tir, et à chaque nouvelle ville).
 - « Arrête de me chatouiller » : cliquer sur Billy tire comme partout ailleurs, et compte en plus une chatouille.
 
-### 8.2 Liste (150 succès)
+### 8.2 Liste (155 succès)
 
 | Catégorie | Seuils | Nombre | Notes |
 |---|---|---|---|
@@ -629,6 +629,7 @@ Les buffs temporaires (événements) se multiplient entre eux s'ils sont de type
 | Duels | gagner 1, 3, 10, 50, 100 ; « Trop pressé » (perdre en tirant avant le signal) | 6 | |
 | Sauvetages | 1, 10, 25, 50, 70 (tous les alliés au niveau 5) ; sauver un allié sans aucune défaite (« Sans une égratignure ») ; 1 allié mythique ; tous | 8 | |
 | Villes fondées | 1, 5, 10, 25, 50, 100 | 6 | |
+| Gouverneur | quitter 1, 3, 10 territoires ; voter chaque loi ; signer tous les décrets | 5 | |
 | Événements | attraper 1, 50, 500 événements ; 1 et 100 tumbleweeds | 5 | |
 | Équipement | 1 pièce au niv. 5 ; tout au niv. 5 (« Dandy du désert ») ; 1 pièce mythique ; les huit | 4 | |
 | Secrets | cliquer 50 fois sur Dusty Billy (« Arrête de me chatouiller ») ; ouvrir le mode debug (« Shérif corrompu ») ; jouer 1 h sans cliquer (« Le vrai idle ») | 3 | |
@@ -1014,42 +1015,63 @@ Interface : nœuds en cercles reliés par des cordes, niveau affiché « 3/10 »
 
 ### 10.6 Architecture prête pour une 2ᵉ couche
 
-- L'état est découpé en **portées de reset** : `run` (remis à zéro par la couche 1), `layer1` (lingots, arbre, historique : remis à zéro par une future couche 2), `permanent` (succès, niveaux des alliés et avis d'enlèvement, stats globales, réglages).
-- La fondation est une fonction pure (`core/engine/prestige.ts`) qui recrée la seule portée `run`. Une 2ᵉ couche ferait de même avec `run` et `layer1`. La description des couches sous forme de données attendra qu'il y en ait deux.
+- L'état est découpé en **portées de reset** : `run` (remis à zéro par la couche 1), `layer1` (lingots, arbre, historique : remis à zéro en changeant de territoire, 10.7), `permanent` (succès, niveaux des alliés et avis d'enlèvement, stats globales, réglages).
+- La fondation est une fonction pure (`core/engine/prestige.ts`) qui recrée la seule portée `run`. Le départ du Gouverneur (`core/engine/governor.ts`) recrée `run` et `layer1`. Les deux partagent l'arrivée en ville (`arrive`).
 
-### 10.7 Proposition de 2ᵉ couche : « Devenir Gouverneur » (à ne pas implémenter maintenant)
+### 10.7 Le Gouverneur : changer de territoire (v1.38)
 
-> Trois pistes de fin de jeu sont comparées dans [FIN_DE_JEU.md](FIN_DE_JEU.md) : le Gouverneur (détaillé ici), la Ligne du Pacifique et le Fort des Dalton. **Choix du joueur : la Ligne du Pacifique (10.8).** Le Gouverneur reste une idée pour après.
+**Quand** : dès que la gare du Pacifique est construite (≈ 40 h de jeu actif, vers la 21ᵉ ville). Facultatif : on peut rester aussi longtemps qu'on veut. Le bureau du Gouverneur est dans le Menu (touche U) ; il brille jusqu'à la première visite.
 
-**Quand** : la simulation montre qu'après 10 villes environ (≈ 45 h de jeu actif, environ deux semaines en jeu occasionnel), chaque ville prend de plus en plus longtemps. C'est le moment d'offrir une nouvelle boucle.
+**Fiction** : une ligne entière jusqu'à l'océan, l'Union remarque Billy. Elle lui propose un territoire vierge, où il fonde des villes selon ses propres lois.
 
-**Fiction** : Dusty Billy a fondé tant de villes qu'il peut faire **rattacher son Territoire à l'Union** et en devenir Gouverneur. Il repart de zéro dans un nouveau territoire vierge, avec des lois qui facilitent la vie des pionniers.
+**Ce qu'on laisse** : dollars, bâtiments, équipement ordinaire, lingots, arbre d'améliorations, liste des villes (résumée dans les archives). **Ce qu'on garde** : alliés, compagnons, mythiques, étoiles, équipement mythique, Forge, accessoires, malles, skins, affiches, médailles, succès, statistiques, la Ligne et ses six gares. Tout ce qui s'ouvrait à un nombre de villes ou de lingots compte ceux de tous les territoires : rien ne se referme.
 
-**Monnaie : les Concessions** (titres de propriété, un parchemin scellé à la cire).
+**Une terre plus rude** : à partir du deuxième territoire, les bonus de production et de prime gardés (succès, alliés, gares, affiches, étoiles, pièces mythiques, accessoires) pèsent 10 000 fois moins :
 ```
-concessionsTotales = floor( (lingotsGagnésAuTotal / 5 000)^0,5 )
+bonusEffectif = 1 + bonusGardés / 10 000
 ```
-Première Concession vers 5 000 lingots gagnés au total, soit vers la 10ᵉ ville.
+Équipement, arbre, série, bonus temporaires et lois comptent en entier. On ne gagne donc jamais moins qu'en débutant une partie neuve : une première version divisait tout, et la première prime tombait à 0 $. Sans cette rudesse, ce qu'on garde ferait défiler le territoire en deux heures.
 
-**Reset** : tout ce que réinitialise la couche 1, plus les **lingots, l'arbre de prestige et l'historique des villes** (archivé dans « Archives du Territoire »). On garde les succès (et leur bonus), les alliés débloqués, les Concessions et les Lois, les statistiques globales.
+**Signatures** : une à 100 000 lingots gagnés dans le territoire, puis une à chaque triplement (300 000, 900 000…). Elles sont données au départ.
+```
+signatures = 1 + floor( log3( lingotsGagnésIci / 100 000 ) )
+```
 
-**Effets** : même principe que les lingots, les Concessions sont **une monnaie sans bonus passif**. Elles s'échangent contre des **Lois du Territoire**, surtout du **confort et de l'automatisation** (la récompense classique d'une 2ᵉ couche), plus une Loi du Trésor qui fait défiler très vite les premières villes du nouveau territoire.
+**Lois** : on en vote deux par départ, valables jusqu'au suivant. Chacune a un avantage et un défaut. Une loi payante se débloque une fois pour toutes, avec les signatures en poche et celles du départ en cours.
 
-| Loi | Effet | Coût |
+| Loi | Avantage | Défaut | Coût |
+|---|---|---|---|
+| Mains propres | production ×4 | les tirs ne paient plus (sauf tant qu'on n'a aucun bâtiment) | libre |
+| Gâchette facile | primes ×10, la série ne retombe jamais | production ÷2 | libre |
+| Monopole | un bâtiment au choix ×20 | tous les autres ÷2 | libre |
+| Couvre-feu | toujours nuit, bandits en or ×3 | gains hors du jeu ÷2 | 2 |
+| Loi du duel | un chef de gang toutes les 5 min, payé ×3 ; 3 malles en plus toutes les 5 victoires | aucun autre événement | 2 |
+| Petites villes | bâtiments à moitié prix | 200 exemplaires de chaque au plus | 2 |
+
+Mains propres et Gâchette facile s'excluent. Les lois en vigueur sont rappelées sous l'argent ; un clic ouvre le bureau. Le Couvre-feu l'emporte sur le réglage jour / nuit.
+
+**Réglage** (`sim/governor.ts`, trois parties menées jusqu'au Pacifique, joueur type) : première signature en 1 à 2 h, deuxième en 2 à 4 h 30, troisième en 5 h 30 à une dizaine d’heures, parfois plus. Les premières villes défilent en quelques minutes, puis le rythme retombe vers la dixième. Valeurs de la proposition changées : rudesse de 10 000 sur les seuls bonus gardés, au lieu de ÷1 000 sur toutes les recettes, primes ×10 au lieu de ×5, 200 exemplaires au lieu de 100 (la partie se bloquait vers la 11ᵉ ville), et la Loi du duel paie ×3 au lieu d'une malle par victoire, que chaque chef donne déjà.
+
+**Technique** : fonctions pures dans `core/engine/governor.ts` et `core/formulas/territory.ts`, contenu dans `content/laws.ts`. Les lingots se calculent sur `layer1.earned` (dollars gagnés dans le territoire), plus sur le total de la partie. Sauvegarde version 7.
+
+**Décrets** : signés une fois, valables dans tous les territoires. Ils se paient avec les signatures en poche (pas celles du départ en cours).
+
+| Décret | Effet | Coût |
 |---|---|---|
-| Loi du Trésor (5 niveaux) | lingots gagnés ×1,5 par niveau | 1, 2, 4, 8, 16 |
-| Loi des prospecteurs | chaque ville démarre avec 10 Orpailleurs, Ranchs et Saloons | 1 |
-| Loi du contremaître | **achat automatique des bâtiments** (activable, avec réserve d'argent minimale) | 2 |
-| Loi du tailleur | l'équipement garde son niveau 1 au prestige | 3 |
-| Loi de l'intendant | **achat automatique de l'équipement** et sauvetages automatiques (les avis d'enlèvement se règlent seuls) | 5 |
-| Loi du télégraphe | débloque un 11ᵉ bâtiment, le **Télégraphe** (contenu nouveau) | 8 |
-| Loi des légendes | les alliés peuvent atteindre le **niveau 6**, puis 7 (nouveaux enlèvements, ravisseurs légendaires) | 15 |
-| Loi de l'Ouest sauvage | débloque un 12ᵉ bâtiment, la **Fabrique de dynamite** | 25 |
-| Loi du gouverneur | +1 lingot d'or par tranche de 10 villes fondées dans le territoire | 40 |
+| Prospecteurs | chaque nouvelle ville démarre avec 10 exemplaires des 3 premiers bâtiments, en plus de ceux de Dynamite Dan mythique | 1 |
+| Contremaître | achète les bâtiments tout seul, jeu ouvert | 1 |
+| Tailleur | achète l'équipement ordinaire tout seul, jeu ouvert ; inutile une fois les huit pièces mythiques (le bureau le dit) | 2 |
+| Troisième siège | on peut voter trois lois ; deux restent permises | 4 |
 
-**Alternative plus légère** : « La Ruée vers l'Ouest ». Pas de nouvelle monnaie : à chaque changement de région (Désert → Montagnes → Côte Pacifique), le décor, les noms des bâtiments et les bandits changent, avec un multiplicateur global permanent ×10. C'est plus simple à coder, mais cela offre moins de décisions au joueur.
+Tout avoir coûte 14 signatures, lois comprises. Ensuite, les signatures ne servent plus à rien.
 
-L'architecture de la section 10.6 accueille l'une ou l'autre sans toucher au moteur de la couche 1.
+- **Contremaître** (`core/engine/decrees.ts`) : deux passages par seconde, dix achats au plus. Il vise le bâtiment qui se rembourse le plus vite, attente comprise, donc il économise au lieu de tout dépenser en petits achats. Le Tailleur passe avant lui.
+- **Consignes** : une fenêtre, ouverte depuis l'onglet Bâtiments ou le bureau, liste les bâtiments connus ; un clic accepte ou refuse chacun, « Tout accepter » et « Tout refuser » vont plus vite. Les refusés sont ignorés aussi pour l'attente : il n'économise jamais pour eux. Tout est accepté au départ, un bâtiment nouveau aussi. Le choix suit la partie de ville en ville.
+- **Réserve** commune : rien (par défaut), 1, 5 ou 10 minutes de production. Mesuré : avec 10 minutes, une ville neuve met environ deux heures à atteindre ce qu'elle atteint sinon en moins d'une heure ; une réserve d'une heure la bloquait, elle n'est pas proposée.
+- Chacun se met en pause depuis le bureau ou depuis son onglet de la boutique. Ils travaillent sans bruitage.
+- **Synchro** : leurs achats sont comptés à part (`governor.autoBuilt`, `run.tailored`) et ne passent pas pour des gestes du joueur ; un PC resté allumé ne crée donc pas de conflit avec le téléphone (15.10).
+- À l'arrivée avec de quoi signer un décret, le menu brille jusqu'à la prochaine visite du bureau.
+- **Rythme** (Mains propres + Monopole, deux parties) : inchangé avec les Prospecteurs (première signature en 1 h 10 à 1 h 50), et un peu plus rapide avec trois lois (1 h 05 à 1 h 20, deuxième vers 3 h).
 
 ### 10.8 La Ligne du Pacifique
 
@@ -1495,7 +1517,7 @@ sim/
 |---|---|
 | 1 / 2 / 3 / 4 | mode d'achat ×1 / ×10 / ×100 / Max |
 | B / E / A / C | onglets Bâtiments / Équipement / Alliés / Compagnons |
-| P / S / W / R / L / V / N / T / O | Prestige / Succès / Primes / Rivaux / Malles / Garde-robe / La Ligne / Stats / Options |
+| P / S / W / R / L / V / N / U / T / O | Prestige / Succès / Primes / Rivaux / Malles / Garde-robe / La Ligne / Gouverneur / Stats / Options |
 | G | Lancer l'heure de gloire |
 | M | couper ou remettre le son |
 | Espace | tirer sur le bandit ; dégainer en duel |
@@ -1657,3 +1679,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-28 | **v1.37** : étoiles sans limite pour les alliés mythiques (6.8), à la demande du joueur. Rythme des dix premières villes inchangé en simulation. Corrigé : la morsure du serpent mythique annonçait ×2 au lieu de ×3. |
 | 2026-12-28 | **v1.37.1** : le délai après un duel perdu contre un ravisseur ne comptait que le temps de jeu ouvert ; il s'écoule maintenant aussi pendant une absence ou un rechargement. |
 | 2026-12-29 | **v1.37.2** : un ami a perdu une partie en changeant d'appareil. La synchro ne reprend plus sans question une partie moins avancée, un PC resté ouvert ne provoque plus de faux choix, les cinq dernières parties remplacées sont récupérables (15.5) et une panne de synchro se voit (15.10). |
+| 2026-12-29 | **v1.38** : le Gouverneur (10.7). Après le Pacifique, on peut quitter le territoire contre des signatures et voter deux lois parmi six pour le suivant. Quatre décrets permanents et cinq succès. |

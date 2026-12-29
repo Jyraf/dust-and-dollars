@@ -1,3 +1,4 @@
+import { territoriesLeft } from '../core/formulas/territory'
 import { ACHIEVEMENTS } from '../content/achievements'
 import { formatDuration, formatNumber } from '../core/numbers/format'
 import type { GameState } from '../core/state/types'
@@ -38,7 +39,7 @@ export function SyncDialog() {
 function Side({ title, note, game, best, onPick }: { title: string; note: string; game: GameState; best: boolean; onPick: () => void }) {
   const { stats, achievements } = game.permanent
   const rows = [
-    [t('sync.town'), `${game.layer1.townName} (n° ${game.layer1.townsFounded + 1})`],
+    [t('sync.town'), `${game.layer1.townName} (n° ${game.layer1.townsFounded + 1}${territoriesLeft(game) ? t('governor.where', { number: territoriesLeft(game) + 1 }) : ''})`],
     [t('sync.fortune'), `${formatNumber(stats.totalEarned)} $`],
     [t('stats.achievements'), `${Object.keys(achievements).length} / ${ACHIEVEMENTS.length}`],
     [t('stats.playTime'), formatDuration(stats.playTimeMs)],

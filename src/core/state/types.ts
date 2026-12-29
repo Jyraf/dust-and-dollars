@@ -5,7 +5,7 @@ import type { NumberStyle } from '../numbers/format'
 /**
  * État complet du jeu, découpé en portées de reset (GDD §10.6) :
  * - `run`       : remis à zéro par la fondation d'une ville (couche 1) ;
- * - `layer1`    : remis à zéro par une future 2ᵉ couche (lingots, arbre, historique) ;
+ * - `layer1`    : remis à zéro par le départ vers un nouveau territoire (couche 2 : lingots, arbre, historique, lois) ;
  * - `permanent` : jamais remis à zéro (succès, stats globales, réglages…).
  */
 export interface GameState {
@@ -47,6 +47,8 @@ export interface RunState {
   buildings: Record<string, number>
   /** Niveau (0 à 5) de chaque emplacement d'équipement. */
   equipment: Record<string, number>
+  /** Niveaux achetés par le Tailleur dans cette ville. */
+  tailored: number
   bandit: BanditState
   /** Bonus temporaires restants (ms, ou bandits pour `wanted`) ; 0 = inactif. */
   buffs: Record<BuffId, number>
@@ -85,6 +87,42 @@ export interface Layer1State {
   /** Niveau de chaque nœud de l'arbre de prestige. */
   nodes: Record<string, number>
   history: TownRecord[]
+  /** Dollars gagnés dans ce territoire : c'est sur eux que se comptent les lingots. */
+  earned: Decimal
+  /** Lois votées en arrivant (GDD §10.7), et bâtiment choisi pour « Monopole ». */
+  laws: string[]
+  monopoly: string
+  /** Temps de jeu total à l'arrivée (ms). */
+  startedPlayMs: number
+}
+
+/** Un territoire quitté. */
+export interface TerritoryRecord {
+  /** 1 = le territoire de départ. */
+  number: number
+  laws: string[]
+  monopoly: string
+  towns: number
+  ingots: Decimal
+  signatures: number
+  playTimeMs: number
+  endedAt: number
+}
+
+/** Gouverneur (GDD §10.7). */
+export interface GovernorState {
+  /** Signatures en poche. */
+  signatures: number
+  /** Lois payantes débloquées et décrets signés (1). */
+  unlocked: Record<string, number>
+  /** Villes fondées et lingots gagnés dans les territoires quittés. */
+  towns: number
+  ingots: Decimal
+  archive: TerritoryRecord[]
+  /** 1 dès que le panneau a été ouvert ; revient à 0 quand on arrive avec des signatures à dépenser. */
+  seen: number
+  /** Bâtiments achetés par le Contremaître : comptés à part, le joueur n'a rien fait (synchro, bruitages). */
+  autoBuilt: number
 }
 
 export type BuyMode = 1 | 10 | 100 | 'max'
@@ -115,6 +153,12 @@ export interface Settings {
   skin: string
   /** Décor choisi : une gare ouverte (GDD §10.8) ; vide = celui de la ville. */
   scenery: string
+  /** Le Contremaître et le Tailleur (GDD §10.7) : au travail ou non, et minutes de production à laisser dans la bourse. */
+  foreman: boolean
+  tailor: boolean
+  reserve: number
+  /** Bâtiments que le Contremaître n'a pas le droit d'acheter ; un bâtiment nouveau est donc accepté d'office. */
+  foremanSkips: string[]
 }
 
 export const QUALITIES = ['auto', 'full', 'light'] as const
@@ -256,6 +300,7 @@ export interface PermanentState {
   /** Dollars versés dans la Forge pour la prochaine pièce ; acquis d'une ville à l'autre. */
   forge: Decimal
   line: Record<string, StationState>
+  governor: GovernorState
   contracts: ContractsState
   raids: RaidsState
   /** Victoires contre chaque chef de gang : les affiches du mur des primes. */

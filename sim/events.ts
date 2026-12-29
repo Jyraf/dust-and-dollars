@@ -9,6 +9,8 @@ import { bossReactionMs, resolveBossDuel } from '../src/core/engine/duels'
 import { pickBoss } from '../src/core/engine/wall'
 import { resolveRaid } from '../src/core/engine/raids'
 import { STAGES } from '../src/content/raid'
+import { LAW } from '../src/content/laws'
+import { hasLaw } from '../src/core/formulas/territory'
 import { MYTHIC } from '../src/content/mythic'
 import { eventDurationMultiplier, eventFrequencyMultiplier, hasPower, mythicValue, powerOf } from '../src/core/formulas/modifiers'
 import { createRng, type Rng } from '../src/core/rng'
@@ -31,6 +33,8 @@ export class SimEvents {
   private nuggetMs: number = POWER.nugget.everyMs
   private raidMs = RAID_EVERY_MS
   private raids = 0
+  /** « Loi du duel » : un chef de gang à intervalle fixe, et rien d'autre. */
+  private bossMs: number = LAW.duelLaw.everyMs
 
   /** `catchRate` : part des événements que le joueur voit et attrape à temps. */
   constructor(
@@ -46,13 +50,15 @@ export class SimEvents {
 
   /** Temps avant la prochaine apparition : la simulation ne doit pas sauter par-dessus. */
   nextMs(state: GameState): number {
-    return Math.max(1, Math.min(this.eventMs / eventFrequencyMultiplier(state), this.tumbleweedMs))
+    return Math.max(1, Math.min(hasLaw(state, 'duelLaw') ? this.bossMs : this.eventMs / eventFrequencyMultiplier(state), this.tumbleweedMs))
   }
 
   /** Écoule `dtMs` (au plus nextMs) et joue ce qui apparaît. */
   advance(state: GameState, dtMs: number): GameState {
     let next = state
-    this.eventMs -= dtMs * eventFrequencyMultiplier(state)
+    const duels = hasLaw(state, 'duelLaw')
+    if (duels) this.bossMs -= dtMs
+    else this.eventMs -= dtMs * eventFrequencyMultiplier(state)
     this.tumbleweedMs -= dtMs
     this.raidMs -= dtMs
     if (this.raidMs <= 0) {
@@ -60,9 +66,10 @@ export class SimEvents {
       // Trois heures de jeu par jour : au plus une malle.
       next = resolveRaid(next, [{ stage: this.raids % STAGES, damage: this.raidDamage, doneAt: ++this.raids }], Math.ceil(this.raids / 3))?.state ?? next
     }
-    if (this.eventMs <= 0) {
+    if (duels ? this.bossMs <= 0 : this.eventMs <= 0) {
+      this.bossMs = LAW.duelLaw.everyMs
       let again = false
-      const def = pickEvent(this.rng, EVENTS, hasPower(state, 'trains') ? powerOf(state, 'trains').weight : 1)
+      const def = duels ? EVENTS_BY_ID.gangBoss : pickEvent(this.rng, EVENTS, hasPower(state, 'trains') ? powerOf(state, 'trains').weight : 1)
       const caught = this.rng() < Math.min(1, this.catchRate * eventDurationMultiplier(state))
       const reactionMs = between(this.rng, REACTION_MS)
       // Hank fait repasser la diligence ; Rosie rattrape le reste.

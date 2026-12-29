@@ -1,3 +1,4 @@
+import { territoriesLeft, townsEver } from '../core/formulas/territory'
 import { DUEL } from '../content/events'
 import { isAlone, isSilent, LEGEND, LEGENDS } from '../content/line'
 import { currentNight } from '../store/daylight'
@@ -37,13 +38,14 @@ export function startSoundtrack(): () => void {
     const night = currentNight() > 0.5
     if (night !== dark && t.playTimeMs !== s.playTimeMs) play(night ? 'coyote' : 'rooster')
     dark = night
-    if (t.buildingsBought > s.buildingsBought) play('buy')
-    if (a.run.equipment !== b.run.equipment && sum(b.run.equipment) > sum(a.run.equipment)) play('equip')
+    // Le Contremaître et le Tailleur travaillent en silence.
+    if (t.buildingsBought - b.permanent.governor.autoBuilt > s.buildingsBought - a.permanent.governor.autoBuilt) play('buy')
+    if (a.run.equipment !== b.run.equipment && sum(b.run.equipment) - b.run.tailored > sum(a.run.equipment) - a.run.tailored) play('equip')
     if (b.permanent.mythics !== a.permanent.mythics && sum(b.permanent.mythics) > sum(a.permanent.mythics)) play('built')
     if (b.permanent.forge.gt(a.permanent.forge)) play('coins')
     if (b.layer1.nodes !== a.layer1.nodes && sum(b.layer1.nodes) > sum(a.layer1.nodes)) play('equip')
     if (t.eventsCaught > s.eventsCaught && !['gangBoss', 'trainHeist'].includes(before.events.active?.id ?? '')) play('coins')
-    if (b.layer1.townsFounded > a.layer1.townsFounded) play('town')
+    if (townsEver(b) > townsEver(a) || territoriesLeft(b) > territoriesLeft(a)) play('town')
   })
 
   let heart: number | undefined

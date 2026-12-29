@@ -2,12 +2,12 @@ import { create } from 'zustand'
 
 /** État d'interface (non sauvegardé) : notifications, onglet de la boutique et panneau ouvert. */
 export type ShopTab = 'buildings' | 'equipment' | 'allies' | 'companions'
-export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'line' | 'stats' | 'options'
+export type PanelId = 'prestige' | 'achievements' | 'wall' | 'league' | 'chests' | 'wardrobe' | 'line' | 'governor' | 'stats' | 'options'
 
 /** Notification de succès ou d'enlèvement ; `more` regroupe le reste quand beaucoup arrivent d'un coup. */
 export interface Toast {
   id: number
-  kind: 'achievement' | 'kidnapping' | 'ready' | 'grandDuel' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
+  kind: 'territory' | 'union' | 'achievement' | 'kidnapping' | 'ready' | 'grandDuel' | 'town' | 'poster' | 'companion' | 'synced' | 'specialty' | 'chest' | 'skin' | 'line' | 'contract' | 'siege'
   /** Identifiant du succès, de l'allié, du chef ou du bâtiment, ou nom de la ville. */
   refId?: string
   more?: number
@@ -25,6 +25,9 @@ interface UiStore {
   /** La partie vient d'un autre appareil. */
   pushSynced: () => void
   pushTown: (name: string) => void
+  pushTerritory: (town: string) => void
+  /** La porte de l'Union vient de s'ouvrir. */
+  pushUnion: () => void
   pushGrandDuel: (id: string) => void
   pushPoster: (bossId: string) => void
   pushCompanions: (ids: readonly string[]) => void
@@ -56,6 +59,10 @@ interface UiStore {
   /** Ouvre le panneau, ou le ferme s'il est déjà ouvert. */
   togglePanel: (panel: PanelId) => void
   closePanel: () => void
+  /** Fenêtre des consignes du Contremaître. */
+  foreman: boolean
+  openForeman: () => void
+  closeForeman: () => void
 }
 
 let nextToastId = 1
@@ -69,6 +76,9 @@ function withToasts(current: Toast[], kind: Toast['kind'], ids: readonly string[
 }
 
 export const useUi = create<UiStore>((set) => ({
+  foreman: false,
+  openForeman: () => set({ foreman: true }),
+  closeForeman: () => set({ foreman: false }),
   toasts: [],
   pushAchievements: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'achievement', ids) })),
   pushKidnappings: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'kidnapping', ids) })),
@@ -76,6 +86,8 @@ export const useUi = create<UiStore>((set) => ({
   pushSynced: () => set((s) => ({ toasts: withToasts(s.toasts, 'synced', ['']) })),
   pushGrandDuel: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'grandDuel', [id]) })),
   pushTown: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'town', [name]) })),
+  pushUnion: () => set((s) => ({ toasts: withToasts(s.toasts, 'union', ['']) })),
+  pushTerritory: (name) => set((s) => ({ toasts: withToasts(s.toasts, 'territory', [name]) })),
   pushPoster: (id) => set((s) => ({ toasts: withToasts(s.toasts, 'poster', [id]) })),
   pushCompanions: (ids) => set((s) => ({ toasts: withToasts(s.toasts, 'companion', ids) })),
   // Un seul avis par bâtiment : le dernier remplace le précédent.

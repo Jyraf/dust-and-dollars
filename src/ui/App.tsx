@@ -22,6 +22,7 @@ import { RaidBanner } from './scene/RaidBanner'
 import { RaidOverlay } from './scene/RaidOverlay'
 import { Scene } from './scene/Scene'
 import { BackupReminder } from './BackupReminder'
+import { ForemanDialog } from './panels/ForemanDialog'
 import { SyncDialog } from './SyncDialog'
 import { TakenOverDialog } from './TakenOverDialog'
 import { OfflineDialog } from './OfflineDialog'
@@ -97,6 +98,7 @@ export function App() {
       )}
 
       <Toasts />
+      <ForemanDialog />
       <OfflineDialog />
       <SyncDialog />
       <TakenOverDialog />

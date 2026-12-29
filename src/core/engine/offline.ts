@@ -62,6 +62,7 @@ export function applyOffline(before: GameState, absenceMs: number): OfflineResul
         dollars: state.run.dollars.add(gain),
         stats: { ...run, earned: run.earned.add(gain), earnedOffline: run.earnedOffline.add(gain) },
       },
+      layer1: { ...state.layer1, earned: state.layer1.earned.add(gain) },
       permanent: {
         ...state.permanent,
         stats: { ...perm, totalEarned: perm.totalEarned.add(gain), offlineMs: perm.offlineMs + creditedMs },

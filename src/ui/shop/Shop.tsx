@@ -11,6 +11,7 @@ import {
 } from '../../core/formulas/buildings'
 import { formatNumber } from '../../core/numbers/format'
 import { specialtyLevel } from '../../core/formulas/modifiers'
+import { hasDecree } from '../../core/formulas/territory'
 import { rescueReady } from '../../core/engine/allies'
 import { ridesReady } from '../../core/engine/companions'
 import { mythicCalls } from '../../core/engine/mythicAllies'
@@ -26,6 +27,8 @@ import { AlliesTab } from './AlliesTab'
 import { BuildingModel } from './BuildingModel'
 import { CompanionsTab } from './CompanionsTab'
 import { EquipmentTab } from './EquipmentTab'
+import { HelperChip } from '../panels/Decrees'
+import { ForemanButton } from '../panels/ForemanDialog'
 import { usePhone } from '../usePhone'
 import { specialtyText } from './specialty'
 
@@ -87,9 +90,10 @@ export function Shop() {
 function BuyModeBar() {
   const mode = useGame((s) => s.game.permanent.settings.buyMode)
   const setBuyMode = useGame((s) => s.setBuyMode)
+  const hired = useGame((s) => hasDecree(s.game, 'foreman'))
   return (
     <div className="flex items-center gap-1 border-b border-line/30 px-2 py-1.5 text-sm">
-      <span className="mr-1 text-ink/70">{t('shop.buyMode')}</span>
+      <span className={`mr-1 text-ink/70 ${hired ? 'max-sm:hidden' : ''}`}>{t('shop.buyMode')}</span>
       {MODES.map((m, i) => (
         <button
           key={m}
@@ -101,6 +105,8 @@ function BuyModeBar() {
           {m === 'max' ? t('shop.max') : `×${m}`}
         </button>
       ))}
+      <HelperChip id="foreman" className="ml-auto" />
+      {hired && <ForemanButton />}
     </div>
   )
 }
@@ -154,9 +160,9 @@ const BuildingRow = memo(function BuildingRow({ def, index }: { def: BuildingDef
           <div className="flex items-baseline justify-between gap-x-2 text-sm touch:flex-wrap">
             <span className={`font-bold touch:whitespace-nowrap ${quote.affordable ? 'text-good' : 'text-alert'}`}>
               {quote.amount > 1 && <span className="mr-1 text-ink/70">×{quote.amount}</span>}
-              {formatNumber(quote.cost, brief)} $
+              {quote.amount > 0 ? `${formatNumber(quote.cost, brief)} $` : t('shop.limit')}
             </span>
-            <span className="hidden whitespace-nowrap pr-9 text-xs font-bold touch:inline">{t('shop.gain', { value: formatNumber(gain, brief) })}</span>
+            <span className="hidden whitespace-nowrap pr-9 text-xs font-bold touch:inline">{quote.amount > 0 && t('shop.gain', { value: formatNumber(gain, brief) })}</span>
           </div>
         </div>
       </button>

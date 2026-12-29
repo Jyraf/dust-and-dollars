@@ -2,9 +2,10 @@ import { EQUIPMENT, EQUIPMENT_BY_ID, EQUIPMENT_MAX_LEVEL } from '../../content/e
 import { MYTHIC } from '../../content/mythic'
 import { quoteEquipment } from '../formulas/equipment'
 import { BUILDINGS, BUILDINGS_BY_ID } from '../../content/buildings'
-import { isForSale, quotePurchase } from '../formulas/buildings'
+import { buildingLimit, isForSale, quotePurchase } from '../formulas/buildings'
 import { banditLevel, bountyFor, critChance, goldenChance, shotProduction, spawnBandit } from '../formulas/combat'
 import { critMultiplier, goldenSecondsBonus, hasPower, mythicValue, powerOf, trinketValue } from '../formulas/modifiers'
+import { shotsPay } from '../formulas/territory'
 import { CHESTS } from '../../content/trinkets'
 import { eventGain } from './events'
 import { addChests } from './trinkets'
@@ -62,7 +63,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
   const venom = withProduction ? (state.permanent.powers.venom ?? 0) : 0
   const boost = (superCrit ? powerOf(state, 'superCrit').mult : 1) * (bullet ? powerOf(state, 'bullet').mult : 1) * (twice ? 2 : 1) * (venom || 1)
   const chained = golden !== null && withProduction && hasPower(state, 'chain') ? base.mul(powerOf(state, 'chain').bandits) : null
-  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(chained ?? 0).add(blast ?? 0)
+  const bounty = (crit ? base.mul(critMultiplier(state) * (silver ? CHESTS.silverMult : 1)) : base).mul(boost).add(golden ?? 0).add(chained ?? 0).add(blast ?? 0).mul(shotsPay(state) ? 1 : 0)
   const level = banditLevel(state)
   const { stats } = state.run
   const perm = state.permanent.stats
@@ -86,6 +87,7 @@ export function clickBandit(state: GameState, rng: Rng, withProduction = true): 
           earnedFromClicks: stats.earnedFromClicks.add(bounty),
         },
       },
+      layer1: { ...state.layer1, earned: state.layer1.earned.add(bounty) },
       permanent: {
         ...state.permanent,
         powers: bullet || venom ? { ...state.permanent.powers, ...(bullet && { bullet: 0 }), ...(venom && { venom: 0 }) } : state.permanent.powers,
@@ -109,7 +111,7 @@ export function buyBuilding(state: GameState, buildingId: string, mode: BuyMode)
   if (!def || !isForSale(state, def)) return state
   const quote = quotePurchase(state, def, mode)
   if (!quote.affordable) return state
-  const owned = state.run.buildings[def.id] ?? 0
+  const owned = state.run.buildings[def.id] ?? 0, limit = buildingLimit(state)
   const revealed = state.permanent.revealedBuildings.includes(def.id)
     ? state.permanent.revealedBuildings
     : [...state.permanent.revealedBuildings, def.id]
@@ -123,7 +125,7 @@ export function buyBuilding(state: GameState, buildingId: string, mode: BuyMode)
     run: {
       ...spent.run,
       dollars: state.run.dollars.sub(quote.cost),
-      buildings: { ...state.run.buildings, [def.id]: owned + quote.amount + gift },
+      buildings: { ...state.run.buildings, [def.id]: Math.min(limit, owned + quote.amount + gift) },
     },
     permanent: { ...spent.permanent, revealedBuildings: revealed },
   }
@@ -142,6 +144,7 @@ export function debugAddDollars(state: GameState, amount: Decimal): GameState {
       dollars: state.run.dollars.add(amount),
       stats: { ...state.run.stats, earned: state.run.stats.earned.add(amount) },
     },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(amount) },
     permanent: {
       ...state.permanent,
       stats: { ...state.permanent.stats, totalEarned: state.permanent.stats.totalEarned.add(amount) },

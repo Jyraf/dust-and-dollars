@@ -2,6 +2,8 @@ import { DUEL } from '../../content/events'
 import { Decimal } from '../numbers/decimal'
 import { bossReactionBonus, duelGainMultiplier, equipmentLevel, rescueReactionBonus, trinketValue } from '../formulas/modifiers'
 import type { GameState } from '../state/types'
+import { LAW } from '../../content/laws'
+import { hasLaw } from '../formulas/territory'
 import { counterBase, rescueReady, rescueRetryMs, withAlly } from './allies'
 import { creditEventGain, eventGain } from './events'
 import { addChests } from './trinkets'
@@ -73,7 +75,9 @@ export function resolveBossDuel(state: GameState, outcome: DuelOutcome, bossId?:
       bosses: bossId ? { ...counted.permanent.bosses, [bossId]: (counted.permanent.bosses[bossId] ?? 0) + 1 } : counted.permanent.bosses,
     },
   }
-  return { state: addChests(creditEventGain(won, full), 1), gain: full }
+  // « Loi du duel » : toutes les cinq victoires, des malles en plus.
+  const extra = hasLaw(state, 'duelLaw') && won.permanent.stats.bossDuelsWon % LAW.duelLaw.chestEvery === 0 ? LAW.duelLaw.chests : 0
+  return { state: addChests(creditEventGain(won, full), 1 + extra), gain: full }
 }
 
 /** Victoire : l'allié gagne un niveau. Défaite : rien n'est perdu, nouvel essai après un délai. */

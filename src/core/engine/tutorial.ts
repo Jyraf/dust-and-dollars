@@ -1,3 +1,4 @@
+import { townsEver } from '../formulas/territory'
 import { ALLIES } from '../../content/allies'
 import { ingotGain } from '../formulas/prestige'
 import type { GameState } from '../state/types'
@@ -23,7 +24,7 @@ export interface TutorialStep {
 }
 
 const total = (values: Record<string, number>) => Object.values(values).reduce((a, b) => a + b, 0)
-const moved = (state: GameState) => state.layer1.townsFounded > 0
+const moved = (state: GameState) => townsEver(state) > 0
 const bought = (state: GameState, n: number) => state.permanent.stats.buildingsBought >= n
 
 export const TUTORIAL: readonly TutorialStep[] = [

@@ -17,6 +17,7 @@ export function createRunState(now: number, rng: Rng): RunState {
     dollars: new Decimal(0),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b.id, 0])),
     equipment: Object.fromEntries(EQUIPMENT.map((e) => [e.id, 0])),
+    tailored: 0,
     buffs: { goldRush: 0, coffee: 0, elixir: 0, triggerHappy: 0, wanted: 0, glory: 0, tune: 0 },
     streak: 0,
     gloryWaitMs: 0,
@@ -51,6 +52,10 @@ export function createLayer1State(): Layer1State {
     townName: FIRST_TOWN_NAME,
     nodes: Object.fromEntries(PRESTIGE_NODES.map((n) => [n.id, 0])),
     history: [],
+    earned: new Decimal(0),
+    laws: [],
+    monopoly: '',
+    startedPlayMs: 0,
   }
 }
 
@@ -90,6 +95,7 @@ export function createPermanentState(now: number): PermanentState {
     mythics: Object.fromEntries(MYTHICS.map((m) => [m.id, 0])),
     forge: new Decimal(0),
     line: Object.fromEntries(STATIONS.map((s) => [s.id, { dollars: new Decimal(0), ingots: new Decimal(0), defeats: 0, builtAt: 0 }])),
+    governor: { signatures: 0, unlocked: {}, towns: 0, ingots: new Decimal(0), archive: [], seen: 0, autoBuilt: 0 },
     contracts: { day: 0, base: {}, done: {}, total: 0 },
     raids: { last: 0, chestDay: 0, medals: 0, won: 0, damage: 0, skins: {} },
     bosses: {},
@@ -98,7 +104,7 @@ export function createPermanentState(now: number): PermanentState {
     nextBackupAt: BACKUP.firstMs,
     league: { group: '', player: '' },
     revealedBuildings: [],
-    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, quality: 'auto', theme: 'light', style: 'planches', floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '', skin: '', scenery: '' },
+    settings: { buyMode: 1, debugUnlocked: false, numberStyle: 'long', reduceMotion: false, quality: 'auto', theme: 'light', style: 'planches', floatingProduction: true, muted: false, volume: 0.6, dayNight: true, outlawName: '', skin: '', scenery: '', foreman: true, tailor: true, reserve: 0, foremanSkips: [] },
     createdAt: now,
   }
 }

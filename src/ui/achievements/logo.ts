@@ -3,6 +3,7 @@ import { ACHIEVEMENTS, type AchievementDef } from '../../content/achievements'
 import { BANDIT_TYPES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { EQUIPMENT } from '../../content/equipment'
+import { LAWS } from '../../content/laws'
 import { Decimal } from '../../core/numbers/decimal'
 import { formatNumber, THIN_SPACE } from '../../core/numbers/format'
 import { visualTier } from '../../core/formulas/buildings'
@@ -23,7 +24,7 @@ function short(amount: number | Decimal): string {
 
 const SPRITES: Partial<Record<AchievementDef['category'], string>> = {
   kills: 'badge.skull', crits: 'badge.target', clicks: 'icon.revolver.1', town: 'badge.houses',
-  events: 'event.goldenCoach', duels: 'badge.duel', rescues: 'ally.luckyLou.tied', towns: 'badge.sign',
+  events: 'event.goldenCoach', duels: 'badge.duel', rescues: 'ally.luckyLou.tied', towns: 'badge.sign', governor: 'event.trainHeist',
 }
 /** Succès uniques : leur dessin, et un mot au lieu d'un nombre. */
 const SINGLE: Record<string, () => AchievementLogo> = {
@@ -35,6 +36,8 @@ const SINGLE: Record<string, () => AchievementLogo> = {
   'rescues-flawless': () => ({ sprite: 'ally.luckyLou', label: t('achievements.badge.flawless') }),
   'mythicAlly-one': () => ({ sprite: 'ally.papyPepite.mythic', label: '1' }),
   'mythicAlly-all': () => ({ sprite: 'ally.rosieLasso.mythic', label: String(ALLIES.length) }),
+  'governor-laws': () => ({ sprite: 'ui.decree', label: `${LAWS.length}` }),
+  'governor-decrees': () => ({ sprite: 'ui.decree', label: t('achievements.badge.signed') }),
   'secret-tickle': () => ({ sprite: 'badge.feather', label: '' }),
   'secret-debug': () => ({ sprite: 'badge.bug', label: '' }),
   'secret-idle': () => ({ sprite: 'badge.sleep', label: '' }),

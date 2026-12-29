@@ -12,6 +12,8 @@ import { TRINKET_MAX_LEVEL, TRINKETS_BY_ID, type TrinketDef, type TrinketEffectT
 import { isNightAt } from '../../content/daylight'
 import { wallBountyMultiplier, wallProductionMultiplier } from '../engine/wall'
 import type { GameState } from '../state/types'
+import { LAW } from '../../content/laws'
+import { hasLaw, harshen, townsEver } from './territory'
 
 /**
  * Point unique d'agrégation des modificateurs (GDD §15.3).
@@ -95,14 +97,16 @@ const mythicProduction = (state: GameState): number => MYTHICS.reduce((all, def)
 /** Ce que paie un coup critique (Foulard mythique). */
 export const critMultiplier = (state: GameState): number => BALANCE.critMultiplier * (1 + mythicValue(state, 'critPay'))
 
+/** Fait-il nuit ? Toujours sous « Couvre-feu ». `shiftMs` : décalage du debug. */
+export const isDark = (state: GameState, shiftMs = 0): boolean => hasLaw(state, 'curfew') || isNightAt(state.permanent.stats.playTimeMs + shiftMs)
 /** Lanterne et Cadran solaire : production en plus la nuit ou le jour, jeu ouvert. */
 export const lanternMultiplier = (state: GameState): number => {
   const [night, day] = [trinketValue(state, 'nightProduction'), trinketValue(state, 'dayProduction')]
-  return night > 0 || day > 0 ? 1 + (isNightAt(state.permanent.stats.playTimeMs) ? night : day) : 1
+  return night > 0 || day > 0 ? 1 + (isDark(state) ? night : day) : 1
 }
 
 /** Coût des bâtiments (E2, Chemin de fer, Plume, castor) et de l'équipement (Magasin général). */
-export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost')) * (1 - trinketValue(state, 'buildingCost')) * companionMult(state, 'buildingCost')
+export const costModifier = (state: GameState): number => multiplyNodes(state, 'costMult') * (1 - specialty(state, 'buildingCost')) * (1 - trinketValue(state, 'buildingCost')) * companionMult(state, 'buildingCost') * (hasLaw(state, 'smallTowns') ? LAW.smallTowns.cost : 1)
 export const equipmentCostModifier = (state: GameState): number => 1 - specialty(state, 'equipmentCost')
 /** Vitesse du compagnon (Ranch, Harmonica). */
 export const companionSpeed = (state: GameState): number => (1 + specialty(state, 'companionSpeed')) * (1 + trinketValue(state, 'companionSpeed'))
@@ -127,7 +131,7 @@ export function companionMult(state: GameState, type: 'catchTumbleweeds' | 'buff
   return talents(state).reduce((all, talent) => (talent.type === type ? all * talent.value : all), 1)
 }
 /** Gain de tous les tirs, prime et part de production (vautour, Chapeau mythique). */
-export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult') * (1 + mythicValue(state, 'shotMult'))
+export const shotMultiplier = (state: GameState): number => companionMult(state, 'shotMult') * (1 + mythicValue(state, 'shotMult')) * (hasLaw(state, 'quickTrigger') ? LAW.quickTrigger.shots : 1)
 /** Temps laissé en plus par tous les adversaires de duel (moufette, Miroir, Santiags mythiques), en ms. */
 function duelSlow(state: GameState): number {
   return talents(state).reduce((all, talent) => (talent.type === 'duelSlow' ? all + talent.value : all), trinketValue(state, 'duelSlow') + mythicValue(state, 'duelSlow'))
@@ -139,18 +143,18 @@ export const heistGainMultiplier = (state: GameState): number => 1 + specialty(s
 /** Part de lingots en plus à chaque ville fondée (Routes, Greta mythique). */
 export const ingotGainBonus = (state: GameState): number => specialty(state, 'ingotGain') + (hasPower(state, 'toll') ? powerOf(state, 'toll').ingots : 0)
 /** Gains des duels contre les chefs de gang (P3, Bureau du shérif, étoiles des Santiags). */
-export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain')) * (1 + mythicValue(state, 'duelGain'))
+export const duelGainMultiplier = (state: GameState): number => multiplyNodes(state, 'duelGainMult') * (1 + specialty(state, 'duelGain')) * (1 + mythicValue(state, 'duelGain')) * (hasLaw(state, 'duelLaw') ? LAW.duelLaw.gain : 1)
 /** Temps de réaction laissé en plus par les chefs de gang (P3) et les ravisseurs (Q3), moufette comprise, en ms. */
 export const bossReactionBonus = (state: GameState): number => sumNodes(state, 'bossReactionAdd') + duelSlow(state) + powerOf(state, 'forgiven').slowMs
 export const rescueReactionBonus = (state: GameState): number => sumNodes(state, 'rescueReactionAdd') + duelSlow(state) + powerOf(state, 'forgiven').slowMs
 /** Bandits en or : chance (P2, Orpailleur, Dent en or) et secondes de production en plus (P1, P4). */
-export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult') * (1 + specialty(state, 'goldenChance')) * (1 + trinketValue(state, 'goldenChance'))
+export const goldenChanceMultiplier = (state: GameState): number => multiplyNodes(state, 'goldenChanceMult') * (1 + specialty(state, 'goldenChance')) * (1 + trinketValue(state, 'goldenChance')) * (hasLaw(state, 'curfew') ? LAW.curfew.golden : 1)
 export const goldenSecondsBonus = (state: GameState): number => sumNodes(state, 'goldenSecondsAdd')
 /** Part de la production en plus à chaque tir (G3, Pompes funèbres, Cure-dents). */
 export const shotShareBonus = (state: GameState): number => sumNodes(state, 'shotShareAdd') + specialty(state, 'shotShare') + trinketValue(state, 'shotShare')
 /** Production en plus quand la série est pleine (G2, G4, Mine d'or, Éperons), et répit avant qu'elle redescende (G5). */
 export const streakMax = (state: GameState): number => BALANCE.streakBonus + sumNodes(state, 'streakMaxAdd') + specialty(state, 'streak') + trinketValue(state, 'streak')
-export const streakGrace = (state: GameState): number => BALANCE.streakGraceMs + sumNodes(state, 'streakGraceAdd')
+export const streakGrace = (state: GameState): number => (hasLaw(state, 'quickTrigger') ? Infinity : BALANCE.streakGraceMs + sumNodes(state, 'streakGraceAdd'))
 export const streakMultiplier = (state: GameState): number => 1 + (streakMax(state) * Math.min(state.run.streak, BALANCE.streakShots)) / BALANCE.streakShots
 /** Plafond de critique : 75 %, 85 % avec G5. */
 export const critCap = (state: GameState): number => BALANCE.critCap + sumNodes(state, 'critCapAdd')
@@ -219,7 +223,7 @@ export function alwaysCrit(state: GameState): boolean {
 
 /** Multiplicateur de prime : Chasseur de primes × avis de recherche × nœuds × mur des primes. */
 export function bountyModifier(state: GameState): number {
-  return multiplyAllies(state, 'bountyMult') * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * wallBountyMultiplier(state) * shotMultiplier(state)
+  return harshen(state, multiplyAllies(state, 'bountyMult') * wallBountyMultiplier(state)) * multiplyBuffs(state, 'bountyMult') * multiplyNodes(state, 'bountyMult') * shotMultiplier(state)
 }
 
 /** Renommée : Chapeau × Revolver × Armurier × nœuds. Elle multiplie la prime et attire de plus gros bandits. */
@@ -240,24 +244,34 @@ export function lineProductionMultiplier(state: GameState): number {
 }
 
 /** Dolly mythique : les villes d'avant envoient leur part. */
-const oldTowns = (state: GameState): number => (hasPower(state, 'oldTowns') ? 1 + powerOf(state, 'oldTowns').perTown * state.layer1.townsFounded : 1)
+const oldTowns = (state: GameState): number => (hasPower(state, 'oldTowns') ? 1 + powerOf(state, 'oldTowns').perTown * townsEver(state) : 1)
 
-/** Multiplicateur de production globale : Veste × Pantalon × succès × Maire × bonus temporaires × nœuds × série × mur des primes × gares × Télégraphe × Gourde × Lanterne × pièces mythiques × étoiles des alliés. */
+/** Lois qui touchent toute la production (GDD §10.7). */
+const lawProduction = (state: GameState): number => (hasLaw(state, 'cleanHands') ? LAW.cleanHands.production : 1) * (hasLaw(state, 'quickTrigger') ? LAW.quickTrigger.production : 1)
+/** « Monopole » : le bâtiment choisi, et tous les autres. */
+export const monopolyMultiplier = (state: GameState, buildingId: string): number => (!hasLaw(state, 'monopoly') ? 1 : state.layer1.monopoly === buildingId ? LAW.monopoly.chosen : LAW.monopoly.others)
+
+/** Bonus gardés en changeant de territoire : succès × Maire × mur des primes × gares × Gourde × Lanterne × pièces mythiques × Dolly × étoiles des alliés. */
+export const keptProduction = (state: GameState): number =>
+  achievementMultiplier(state) *
+  multiplyAllies(state, 'prodMult') *
+  wallProductionMultiplier(state) *
+  lineProductionMultiplier(state) *
+  (1 + trinketValue(state, 'production')) *
+  lanternMultiplier(state) *
+  mythicProduction(state) *
+  oldTowns(state) *
+  (1 + STAR.production * totalStars(state))
+
+/** Multiplicateur de production globale : Veste × Pantalon × bonus temporaires × nœuds × série × Télégraphe × lois × bonus gardés, réduits par la rudesse du territoire. */
 export const productionMultiplier = perState((state: GameState): number => (
     multiplyEquipment(state, 'prodMult') *
-    achievementMultiplier(state) *
-    multiplyAllies(state, 'prodMult') *
     multiplyBuffs(state, 'prodMult') *
     multiplyNodes(state, 'prodMult') *
     streakMultiplier(state) *
-    wallProductionMultiplier(state) *
-    lineProductionMultiplier(state) *
     (1 + specialty(state, 'production')) *
-    (1 + trinketValue(state, 'production')) *
-    lanternMultiplier(state) *
-    mythicProduction(state) *
-    oldTowns(state) *
-    (1 + STAR.production * totalStars(state))
+    lawProduction(state) *
+    harshen(state, keptProduction(state))
 ))
 
 /** Multiplicateur de fréquence des événements : Ceinture × nœuds × girafe × Relais × Cloche. */
@@ -285,6 +299,6 @@ export function offlineSettings(state: GameState): { capHours: number; rate: num
   const level = equipmentLevel(state, horse.id)
   return {
     capHours: horse.effect.capHours[level] + sumNodes(state, 'offlineCapAdd') + vault,
-    rate: Math.min(1, horse.effect.rate[level] + sumNodes(state, 'offlineRateAdd')),
+    rate: Math.min(1, horse.effect.rate[level] + sumNodes(state, 'offlineRateAdd')) * (hasLaw(state, 'curfew') ? LAW.curfew.offline : 1),
   }
 }

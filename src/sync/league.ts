@@ -1,3 +1,4 @@
+import { townsEver } from '../core/formulas/territory'
 import { BILLY_LAYERS, MYTHIC_LOOK, type BillyLayer } from '../assets/sprites/billy'
 import { SKINS_BY_ID, type SkinId } from '../content/skins'
 import { wornSkin } from '../core/engine/skins'
@@ -37,7 +38,7 @@ export function toScore(state: GameState): Score {
     name: card.name,
     town: card.town,
     earned: digits ? `${Number(digits.toFixed(6))}e${exponent}` : '0e0',
-    towns: state.layer1.townsFounded,
+    towns: townsEver(state),
     reaction: Math.round(card.bestReactionMs),
     posters: card.posters.found,
     kills: Math.floor(card.kills),

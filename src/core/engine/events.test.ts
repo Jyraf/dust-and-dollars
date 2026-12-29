@@ -235,7 +235,7 @@ describe('enlèvements et sauvetages', () => {
   it('un seul sauvetage par ville, et rien à l’arrivée dans la suivante : il faut y atteindre le seuil suivant', () => {
     const [, second] = ALLIES_BY_ID.rosieLasso.thresholds
     const rich = ranches(500)
-    rich.permanent.stats.totalEarned = new Decimal(1e13)
+    rich.layer1.earned = new Decimal(1e13)
     const rescued = resolveRescue(checkKidnappings(rich).state, 'rosieLasso', win)
     expect(checkKidnappings(rescued)).toEqual({ state: rescued, kidnapped: [] })
 
@@ -265,7 +265,7 @@ describe('enlèvements et sauvetages', () => {
 
     // Le compteur suit le joueur d'une ville à l'autre.
     const halfway = withKills(saved, second - 1)
-    halfway.permanent.stats.totalEarned = new Decimal(1e13)
+    halfway.layer1.earned = new Decimal(1e13)
     const arrival = foundTown(halfway, 0, createRng(3))
     arrival.run.equipment.revolver = 5
     expect(checkKidnappings(arrival).kidnapped).toEqual([])
@@ -282,7 +282,7 @@ describe('enlèvements et sauvetages', () => {
 
   it('un avis pas encore réglé suit dans la ville suivante', () => {
     const state = checkKidnappings(ranches(40)).state
-    state.permanent.stats.totalEarned = new Decimal(1e13)
+    state.layer1.earned = new Decimal(1e13)
     expect(noticeVisible(foundTown(state, 0, createRng(2)), 'rosieLasso')).toBe(true)
   })
 
@@ -331,7 +331,7 @@ describe('enlèvements et sauvetages', () => {
 
   it('un avis apporté d’une autre ville attend le Revolver, sans rien perdre', () => {
     const noticed = checkKidnappings(ranches(40)).state
-    noticed.permanent.stats.totalEarned = new Decimal(1e13)
+    noticed.layer1.earned = new Decimal(1e13)
     const arrival = foundTown(noticed, 0, createRng(2))
     expect(noticeVisible(arrival, 'rosieLasso')).toBe(true)
     expect(rescueReady(arrival, 'rosieLasso')).toBe(false)

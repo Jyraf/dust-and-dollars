@@ -9,6 +9,8 @@ import { isAlone, LEGEND, LEGENDS } from '../../content/line'
 import { banditStars, banditTypeForLevel, BANDIT_FIRST_NAMES, BANDIT_NICKNAMES } from '../../content/bandits'
 import { BUILDINGS } from '../../content/buildings'
 import { isForSale, visualTier } from '../../core/formulas/buildings'
+import { LawSign } from '../panels/GovernorPanel'
+import { shotsPay } from '../../core/formulas/territory'
 import { bountyFor, shotProduction, shotShare } from '../../core/formulas/combat'
 import { goldenGain } from '../../core/engine/actions'
 import { tutorialStep } from '../../core/engine/tutorial'
@@ -195,10 +197,10 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         puff(x - 24, y + 10)
         puff(x + 24, y + 10)
       }
-      floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit || result.golden || result.blast ? 'jackpot' : 'money')
+      if (result.bounty.gt(0)) floatText(x + (Math.random() - 0.5) * 40, y, `+${formatNumber(result.bounty)} $`, result.crit || result.golden || result.blast ? 'jackpot' : 'money')
       // Un bandit tombe à chaque tir : peu de billets, sauf sur un critique (GDD §14.4).
       const size = Math.floor(result.bounty.max(1).log10())
-      dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
+      if (result.bounty.gt(0)) dropBills(x, y, result.golden ? 14 : result.crit ? Math.min(8, 4 + Math.floor(size / 3)) : Math.min(3, 1 + Math.floor(size / 4)))
       const now = performance.now()
       const fall = fallOf(falls.current++, look, now - lastFall.current > HAT_READY_MS, !!result.blast || result.power === 'chain')
       // Le premier coup de feu après un moment de calme fait sursauter la rue
@@ -519,6 +521,7 @@ const Hud = memo(function Hud() {
         <StreakBar />
         <GloryButton />
         <BuffBar />
+        <LawSign className="mt-1 border-t border-line/30 pt-1" />
       </div>
     </div>
   )
@@ -543,8 +546,8 @@ const BanditCard = memo(function BanditCard() {
         </span>
       </div>
       <div className={`truncate text-xs italic ${bandit.golden ? 'font-bold text-coin' : 'text-accent'}`}>{t(bandit.golden ? 'bandit.golden' : `${type.i18nKey}.name`)}</div>
-      <div className="mt-0.5 truncate font-bold text-good">{t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) })}</div>
-      {share.gte(0.1) && <div className="truncate text-[11px] font-bold text-good">{bandit.golden ? t('bandit.lot', { value: formatNumber(goldenGain(game)) }) : t('bandit.share', { value: formatNumber(share), percent: formatDecimal(shotShare(game) * 100, 1) })}</div>}
+      <div className="mt-0.5 truncate font-bold text-good">{shotsPay(game) ? t('bandit.bounty', { bounty: formatNumber(bountyFor(game)) }) : t('governor.noBounty')}</div>
+      {share.gte(0.1) && shotsPay(game) && <div className="truncate text-[11px] font-bold text-good">{bandit.golden ? t('bandit.lot', { value: formatNumber(goldenGain(game)) }) : t('bandit.share', { value: formatNumber(share), percent: formatDecimal(shotShare(game) * 100, 1) })}</div>}
     </div>
   )
 })

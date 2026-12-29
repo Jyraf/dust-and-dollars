@@ -1,3 +1,4 @@
+import { ingotsEver, townsEver } from '../formulas/territory'
 import { DAY_MS } from '../../content/daylight'
 import { QUICK_DRAW_MS, SKINS, SKINS_BY_ID, type SkinCondition, type SkinDef, type SkinId } from '../../content/skins'
 import { TRINKET_MAX_LEVEL } from '../../content/trinkets'
@@ -13,8 +14,8 @@ const COUNTERS: Record<SkinCondition, (state: GameState) => number> = {
   quickDraw: ({ permanent: { stats } }) => (stats.bestReactionMs > 0 && stats.bestReactionMs <= QUICK_DRAW_MS ? 1 : 0),
   nights: (s) => Math.floor(s.permanent.stats.playTimeMs / DAY_MS),
   posters: (s) => Object.values(s.permanent.bosses).filter((wins) => wins > 0).length,
-  ingots: (s) => Math.floor(s.layer1.ingotsEarned.toNumber()),
-  towns: (s) => s.layer1.townsFounded,
+  ingots: (s) => Math.floor(ingotsEver(s).toNumber()),
+  towns: (s) => townsEver(s),
   kills: (s) => s.permanent.stats.kills,
   companions: (s) => Object.keys(s.permanent.companion.unlocked).length,
   pacific: (s) => (isBuilt(s, 'pacific') ? 1 : 0),

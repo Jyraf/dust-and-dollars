@@ -37,7 +37,7 @@ function Foundation({ game }: { game: GameState }) {
   const bonus = ingotBonus(game)
   const gain = ingotGain(game).add(bonus)
   const ready = gain.gte(1)
-  const earned = game.permanent.stats.totalEarned
+  const earned = game.layer1.earned
 
   // Progression vers le lingot suivant, en dollars gagnés depuis le début de la partie.
   const total = totalIngots(earned)

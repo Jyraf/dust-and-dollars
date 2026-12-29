@@ -64,6 +64,8 @@ export interface ShelfItem {
   savedAt: number
   town: string
   towns: number
+  /** Territoires quittés. */
+  territories: number
   earned: Decimal
 }
 
@@ -96,9 +98,9 @@ export function shelve(store: KeyValueStore, state: GameState, savedAt: number, 
 
 export function listShelf(store: KeyValueStore): ShelfItem[] {
   return readShelf(store).map(({ id, save }) => {
-    const { layer1, permanent } = save.state as { layer1?: { townName?: string; townsFounded?: number }; permanent?: { stats?: { totalEarned?: string } } }
+    const { layer1, permanent } = save.state as { layer1?: { townName?: string; townsFounded?: number }; permanent?: { stats?: { totalEarned?: string }; governor?: { archive?: unknown[] } } }
     const earned = new Decimal(String(permanent?.stats?.totalEarned ?? '0').replace(/^D:/, ''))
-    return { id, savedAt: save.savedAt, town: layer1?.townName ?? '?', towns: layer1?.townsFounded ?? 0, earned }
+    return { id, savedAt: save.savedAt, town: layer1?.townName ?? '?', towns: layer1?.townsFounded ?? 0, territories: permanent?.governor?.archive?.length ?? 0, earned }
   })
 }
 

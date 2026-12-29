@@ -1,3 +1,4 @@
+import { townsEver } from '../../core/formulas/territory'
 import { Sprite } from '../../assets/sprites'
 import { BUILDINGS_BY_ID } from '../../content/buildings'
 import { companionAt, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
@@ -14,7 +15,7 @@ const seconds = (ms: number): string => formatDecimal(ms / 1000, 2)
 
 /** Onglet Compagnons (GDD §6.7) : l'expérience, commune à tous, puis chaque animal. */
 export function CompanionsTab() {
-  const townsFounded = useGame((s) => s.game.layer1.townsFounded)
+  const townsFounded = useGame((s) => townsEver(s.game))
   const two = useGame((s) => companionSlots(s.game) > 1)
   const active = useGame((s) => workingCompanions(s.game)[0])
   return (

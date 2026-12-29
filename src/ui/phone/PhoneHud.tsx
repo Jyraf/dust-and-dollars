@@ -2,6 +2,8 @@ import { memo } from 'react'
 import { BALANCE } from '../../content/balance'
 import { BANDIT_FIRST_NAMES, BANDIT_NICKNAMES, banditStars, banditTypeForLevel } from '../../content/bandits'
 import { totalProduction } from '../../core/formulas/buildings'
+import { shotsPay } from '../../core/formulas/territory'
+import { LawSign } from '../panels/GovernorPanel'
 import { bountyFor, shotProduction } from '../../core/formulas/combat'
 import { streakMultiplier } from '../../core/formulas/modifiers'
 import { formatNumber } from '../../core/numbers/format'
@@ -22,7 +24,7 @@ export const PhoneHud = memo(function PhoneHud() {
         </div>
         <Streak />
       </div>
-      <div className="ml-1.5 mt-1.5 w-44"><GloryButton /><BuffBar /></div>
+      <div className="ml-1.5 mt-1.5 w-44"><GloryButton /><BuffBar /><LawSign className="mt-1 rounded bg-wood/80 px-1.5 py-1 text-paper" /></div>
     </div>
   )
 })
@@ -48,7 +50,7 @@ function Target() {
   return (
     <div className="min-w-0 flex-[2] border-l border-line/40 pl-2 text-right leading-tight" title={t(`${banditTypeForLevel(bandit.level).i18nKey}.name`)}>
       <div className={`truncate text-[13px] font-bold ${bandit.golden ? 'text-coin' : ''}`}>{bandit.golden ? t('bandit.golden') : name}</div>
-      <div className="truncate text-[13px] font-bold text-good">+{formatNumber(bountyFor(game).add(shotProduction(game)), 'short')} $</div>
+      <div className="truncate text-[13px] font-bold text-good">{shotsPay(game) ? `+${formatNumber(bountyFor(game).add(shotProduction(game)), 'short')} $` : '0 $'}</div>
       <div className="text-[11px] font-bold text-alert">{t('bandit.level', { level: bandit.level })}{stars > 0 && ` ${t('bandit.stars', { stars })}`}</div>
     </div>
   )

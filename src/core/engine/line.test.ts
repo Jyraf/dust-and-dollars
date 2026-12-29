@@ -59,7 +59,7 @@ describe('Ligne du Pacifique (GDD §10.8)', () => {
   })
 
   it('les versements survivent à une nouvelle ville et à la sauvegarde', () => {
-    const half = deposit(game((s) => { s.run.dollars = COST.dollars.div(2); s.permanent.stats.totalEarned = new Decimal(1e22) }), 'canyon', 'dollars', 1)
+    const half = deposit(game((s) => { s.run.dollars = COST.dollars.div(2); s.layer1.earned = new Decimal(1e22) }), 'canyon', 'dollars', 1)
     const moved = foundTown(half, 9, createRng(3))
     expect(moved.layer1.townsFounded).toBe(LINE.unlockTowns + 1)
     const loaded = deserializeSave(JSON.parse(JSON.stringify(serializeState(moved, 1))), 2, createRng(1)).state

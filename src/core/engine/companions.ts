@@ -1,3 +1,4 @@
+import { townsEver } from '../formulas/territory'
 import { BOND, COMPANION, COMPANION_MAX_LEVEL, COMPANIONS, type CompanionDef } from '../../content/companions'
 import { bountyFor, critChance, shotProduction, spawnBandit, banditLevel } from '../formulas/combat'
 import { companionSlots, companionSpeed, companionStage, critMultiplier, isBuilt, workingCompanions } from '../formulas/modifiers'
@@ -24,7 +25,7 @@ export const hasCompanion = (state: GameState, id: string): boolean => (state.pe
 export function companionProgress(state: GameState, { condition }: CompanionDef): { value: number; goal: number } {
   const { stats } = state.permanent
   const value = {
-    towns: () => state.layer1.townsFounded,
+    towns: () => townsEver(state),
     tumbleweeds: () => stats.tumbleweedsCaught,
     duelsLost: () => stats.duelsLost,
     events: () => stats.eventsCaught,
@@ -44,7 +45,7 @@ export function companionProgress(state: GameState, { condition }: CompanionDef)
 
 /** Débloque les compagnons mérités ; le premier se met tout de suite au travail. État inchangé (même référence) sinon. */
 export function checkCompanions(state: GameState, now: number): { state: GameState; joined: string[] } {
-  if (state.layer1.townsFounded < COMPANION.fromTowns) return { state, joined: [] }
+  if (townsEver(state) < COMPANION.fromTowns) return { state, joined: [] }
   const joined = COMPANIONS.filter((def) => {
     if (hasCompanion(state, def.id)) return false
     const { value, goal } = companionProgress(state, def)
@@ -167,6 +168,7 @@ function credit(state: GameState, amount: Decimal): GameState {
       dollars: state.run.dollars.add(amount),
       stats: { ...stats, earned: stats.earned.add(amount), earnedFromCompanion: stats.earnedFromCompanion.add(amount) },
     },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(amount) },
     permanent: { ...state.permanent, stats: { ...perm, totalEarned: perm.totalEarned.add(amount) } },
   }
 }

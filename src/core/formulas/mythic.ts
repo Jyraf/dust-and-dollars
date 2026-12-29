@@ -1,3 +1,4 @@
+import { townsEver } from './territory'
 import { EQUIPMENT_MAX_LEVEL } from '../../content/equipment'
 import { MYTHIC, MYTHICS } from '../../content/mythic'
 import { Decimal } from '../numbers/decimal'
@@ -7,7 +8,7 @@ import { equipmentLevel, mythicLevel } from './modifiers'
 /** La Forge (GDD §5.10) : une seule cagnotte, puis le joueur choisit la pièce. */
 export const mythicCount = (state: GameState): number => MYTHICS.filter((def) => mythicLevel(state, def.id) > 0).length
 export const mythicStars = (state: GameState): number => MYTHICS.reduce((sum, def) => sum + Math.max(0, mythicLevel(state, def.id) - 1), 0)
-export const forgeOpen = (state: GameState): boolean => state.layer1.townsFounded >= MYTHIC.towns
+export const forgeOpen = (state: GameState): boolean => townsEver(state) >= MYTHIC.towns
 /** Les huit pièces réunies, la Forge ne fait plus que des étoiles. */
 export const forgeStars = (state: GameState): boolean => mythicCount(state) === MYTHICS.length
 

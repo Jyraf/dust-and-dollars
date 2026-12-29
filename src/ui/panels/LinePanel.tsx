@@ -7,6 +7,7 @@ import { formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useDuel } from '../../store/duelStore'
 import { useCalmGame } from '../../store/calm'
+import { useUi } from '../../store/uiStore'
 import { useGame } from '../../store/gameStore'
 import { FoeSprite } from '../scene/FoeSprite'
 
@@ -24,6 +25,7 @@ export function LinePanel() {
       {canyon && <Contracts />}
       {canyon && <Scenery />}
       {!current && <p className="text-center text-ink/80">{t('line.finished')}</p>}
+      {!current && <button type="button" onClick={() => useUi.getState().togglePanel('governor')} className="ui-chip mx-auto block rounded border border-line bg-surface px-3 py-1 font-bold hover:bg-shade/50">{t('governor.title')}</button>}
     </div>
   )
 }

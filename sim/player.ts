@@ -24,10 +24,12 @@ import { buyBuilding, buyEquipment, dynamiteGain, goldenGain } from '../src/core
 import { equipmentVisibility, quoteEquipment } from '../src/core/formulas/equipment'
 import { tick } from '../src/core/engine/tick'
 import type { CompanionDef } from '../src/content/companions'
-import { buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
+import { buildingLimit, buildingCost, buildingVisibility, totalProduction } from '../src/core/formulas/buildings'
 import { checkKidnappings } from '../src/core/engine/allies'
 import { canFaceLegend, currentStation, deposit, isLineOpen, missing, resolveLegend } from '../src/core/engine/line'
 import { foundTown } from '../src/core/engine/prestige'
+import { canLeave, leaveTerritory, signaturesFor, territoryIngots, type Ballot } from '../src/core/engine/governor'
+import { hasLaw, shotsPay } from '../src/core/formulas/territory'
 import { ingotGain } from '../src/core/formulas/prestige'
 import { applyOffline } from '../src/core/engine/offline'
 import { withoutBuffs } from '../src/core/engine/events'
@@ -77,6 +79,11 @@ export interface SimOptions {
   towns?: number
   /** Ouvrir les malles et porter des accessoires. Par défaut : oui. */
   trinkets?: boolean
+  /** Partie de départ, au lieu d'une partie neuve. */
+  start?: GameState
+  /** Lois des territoires suivants : il part dès qu'il a `signatures` (GDD §10.7). */
+  ballots?: Ballot[]
+  signatures?: number
 }
 
 export interface TownResult {
@@ -116,12 +123,15 @@ export interface SimResult {
   snapshots: { atMs: number; earned: Decimal; production: Decimal; clickIncome: Decimal }[]
   /** Date de libération de chaque allié mythique, et rang de la ville. */
   mythicAlliesMs: Record<string, { atMs: number; town: number }>
+  /** Date de chaque signature, territoire par territoire, avec le rang de la ville. */
+  signatures: { atMs: number; count: number; town: number }[][]
+  leftMs: number[]
   /** Ouverture de chaque gare de la Ligne. */
   stationsMs: Record<string, number>
 }
 
 /** Série moyenne : il tire par rafales d'environ 3 tirs par seconde, et la laisse retomber entre deux. */
-export const withStreak = (state: GameState, cps: number): GameState => ({ ...state, run: { ...state.run, streak: BALANCE.streakShots * Math.min(1, cps / 3) } })
+export const withStreak = (state: GameState, cps: number): GameState => ({ ...state, run: { ...state.run, streak: BALANCE.streakShots * (hasLaw(state, 'quickTrigger') ? 1 : Math.min(1, cps / 3)) } })
 
 /** Bandits en or par tir : avec les Dés pipés, l'un en amène parfois un autre. */
 const goldenPerShot = (state: GameState): number => {
@@ -144,6 +154,7 @@ const powersPerShot = (state: GameState, cps: number): number => {
 
 /** Revenu moyen des tirs, bandits en or et dynamite compris. */
 export function clickIncomePerSecond(state: GameState, cps: number): Decimal {
+  if (!shotsPay(state)) return new Decimal(0)
   return expectedIncomePerClick(state).mul(cps * volleys(state) * powersPerShot(state, cps)).add(extraPerShot(state).mul(cps))
 }
 
@@ -158,7 +169,7 @@ function creditClicks(state: GameState, clicks: number, dtMs: number, cps: numbe
   const wanted = state.run.buffs.wanted
   const plain = wanted > 0 ? { ...state, run: { ...state.run, buffs: { ...state.run.buffs, wanted: 0 } } } : state
   const boosted = Math.min(clicks, wanted)
-  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).mul(volleys(state) * powersPerShot(state, cps)).add(extraPerShot(state).mul(clicks))
+  const amount = expectedIncomePerClick(plain).mul(clicks - boosted).add(expectedIncomePerClick(state).mul(boosted)).mul(volleys(state) * powersPerShot(state, cps)).add(extraPerShot(state).mul(clicks)).mul(shotsPay(state) ? 1 : 0)
   const crits = clicks * critChance(state)
   const perm = state.permanent.stats
   return {
@@ -179,6 +190,7 @@ function creditClicks(state: GameState, clicks: number, dtMs: number, cps: numbe
         msSinceLastClick: -dtMs,
       },
     },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(amount) },
     permanent: {
       ...state.permanent,
       stats: {
@@ -221,6 +233,7 @@ function creditCompanion(state: GameState, dtMs: number): GameState {
   return {
     ...state,
     run: { ...run, dollars: run.dollars.add(amount), stats: { ...run.stats, earned: run.stats.earned.add(amount), earnedFromCompanion: run.stats.earnedFromCompanion.add(amount) } },
+    layer1: { ...state.layer1, earned: state.layer1.earned.add(amount) },
     permanent: { ...permanent, companion: { ...companion, xp }, stats: { ...permanent.stats, totalEarned: permanent.stats.totalEarned.add(amount) } },
   }
 }
@@ -328,6 +341,7 @@ function options(state: GameState, cps: number): Option[] {
   BUILDINGS.forEach((def, index) => {
     if (buildingVisibility(state, def, index) !== 'revealed') return
     const owned = state.run.buildings[def.id] ?? 0
+    if (owned >= buildingLimit(state)) return
     const missing = def.specialty.every - (owned % def.specialty.every)
     for (const amount of missing > 1 && missing <= 5 ? [1, missing] : [1]) {
       const next = { ...state, run: { ...state.run, buildings: { ...state.run.buildings, [def.id]: owned + amount } } }
@@ -352,8 +366,9 @@ const progress = (state: GameState, id: string): number => {
   return value / threshold
 }
 
-export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true, raidDamage }: SimOptions): SimResult {
-  let state = createInitialState(0, createRng(42))
+export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = true, allies = true, events: catchRate = 0, seed = 11, session, line = false, towns: maxTowns = 0, trinkets = true, raidDamage, start, ballots = [], signatures: goal = Infinity }: SimOptions): SimResult {
+  let state = start ?? createInitialState(0, createRng(42))
+  const signatures: SimResult['signatures'] = [[]], leftMs: number[] = []
   let now = 0
   let lastPurchaseMs = 0
   let nextSnapshot = 0
@@ -376,6 +391,16 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
   const rescues: SimResult['rescues'] = []
 
   while (now < durationMs) {
+    const signed = signaturesFor(territoryIngots(state)), seen = signatures.at(-1)!
+    if (signed > (seen.at(-1)?.count ?? 0)) seen.push({ atMs: now, count: signed, town: state.layer1.townsFounded + 1 })
+    if (leftMs.length < ballots.length && signed >= goal && canLeave(state)) {
+      const away = leaveTerritory(state, ballots[leftMs.length], now, rng)
+      if (away === state) throw new Error('départ refusé')
+      state = away
+      leftMs.push(now)
+      signatures.push([])
+      lastPurchaseMs = now
+    }
     if (session && now >= nextBreakMs) {
       state = applyOffline(state, session.awayMs).state
       awayMs += session.awayMs
@@ -508,5 +533,5 @@ export function simulate({ cps, durationMs, maxStepMs = 60_000, achievements = t
     now += step
   }
 
-  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationsMs, mythicAlliesMs }
+  return { state, purchases, firstPurchaseMs, longestWait, rescuesMs, rescueCount, rescues, towns, snapshots, stationsMs, mythicAlliesMs, signatures, leftMs }
 }

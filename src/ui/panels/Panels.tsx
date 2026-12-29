@@ -1,3 +1,4 @@
+import { townsEver } from '../../core/formulas/territory'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ACHIEVEMENTS } from '../../content/achievements'
 import { AchievementsPanel } from '../achievements/AchievementsPanel'
@@ -9,15 +10,16 @@ import { useCalmGame } from '../../store/calm'
 import { useUi, type PanelId } from '../../store/uiStore'
 import { useTutorialTarget } from '../tutorial/Tutorial'
 import { ChestsPanel } from './ChestsPanel'
+import { GovernorPanel } from './GovernorPanel'
 import { LeaguePanel } from './LeaguePanel'
 import { LinePanel } from './LinePanel'
-import { MORE, useCanSpend, useChests, useKnowsChests, useLineCalls, useLineOpen } from './menu'
+import { MORE, useCanSpend, useChests, useGovernorCalls, useGovernorOpen, useKnowsChests, useLineCalls, useLineOpen } from './menu'
 import { OptionsPanel } from './OptionsPanel'
 import { PrestigePanel } from './PrestigePanel'
 import { WardrobePanel } from './WardrobePanel'
 import { WallPanel } from './WallPanel'
 
-const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', line: 'N', stats: 'T', options: 'O' }
+const MENU_KEYS: Record<PanelId, string> = { prestige: 'P', achievements: 'S', wall: 'W', league: 'R', chests: 'L', wardrobe: 'V', line: 'N', governor: 'U', stats: 'T', options: 'O' }
 
 /** Boutons du bas de la colonne droite (GDD §14.3) : ce qui sert en jouant, puis un menu pour le reste. */
 export function MenuBar() {
@@ -52,7 +54,8 @@ function MoreMenu({ className }: { className: string }) {
   const togglePanel = useUi((s) => s.togglePanel)
   // La Ligne n'apparaît qu'une fois le chantier ouvert.
   const line = useLineOpen()
-  const calls = useLineCalls()
+  const lineCalls = useLineCalls(), governor = useGovernorOpen(), unionCalls = useGovernorCalls()
+  const calls = lineCalls || unionCalls
 
   useEffect(() => {
     if (!open) return
@@ -79,12 +82,12 @@ function MoreMenu({ className }: { className: string }) {
       </button>
       {open && (
         <ul className="paper ui-tip fx-pop-in absolute bottom-full right-0 z-50 mb-2 w-44 space-y-1.5 rounded border-2 border-line p-1.5 shadow-[3px_3px_0_rgba(59,36,22,0.5)]">
-          {MORE.filter((id) => id !== 'line' || line).map((id) => (
+          {MORE.filter((id) => (id !== 'line' || line) && (id !== 'governor' || governor)).map((id) => (
             <li key={id}>
               <button
                 type="button"
                 onClick={() => { togglePanel(id); setOpen(false) }}
-                className={`ui-chip flex w-full items-baseline justify-between rounded border-2 border-line px-2.5 py-1 text-left font-western font-bold ${id === 'line' && calls ? 'fx-glow' : ''} ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
+                className={`ui-chip flex w-full items-baseline justify-between rounded border-2 border-line px-2.5 py-1 text-left font-western font-bold ${(id === 'line' && lineCalls) || (id === 'governor' && unionCalls) ? 'fx-glow' : ''} ${panel === id ? 'bg-bar text-gold' : 'bg-surface hover:bg-shade/50'}`}
               >
                 {t(`menu.${id}`)}
                 <kbd className="font-sans text-xs opacity-60 max-sm:hidden">{MENU_KEYS[id]}</kbd>
@@ -109,7 +112,7 @@ export function PanelOverlay() {
         onClick={(e) => e.stopPropagation()}
       >
         <header className="ui-title flex items-center justify-between border-b-2 border-line bg-bar px-3 py-1.5">
-          <h2 className="font-western text-lg tracking-wider text-gold max-sm:text-base max-sm:tracking-normal">{t(panel === 'wall' || panel === 'league' || panel === 'line' ? `${panel}.title` : `menu.${panel}`)}</h2>
+          <h2 className="font-western text-lg tracking-wider text-gold max-sm:text-base max-sm:tracking-normal">{t(panel === 'wall' || panel === 'league' || panel === 'line' || panel === 'governor' ? `${panel}.title` : `menu.${panel}`)}</h2>
           <button type="button" onClick={closePanel} title={t('panel.close')} className="px-1 text-paper hover:text-gold max-sm:-my-1 max-sm:px-3 max-sm:py-1 max-sm:text-2xl">
             ✕
           </button>
@@ -124,6 +127,7 @@ export function PanelOverlay() {
           {panel === 'chests' && <ChestsPanel />}
           {panel === 'wardrobe' && <WardrobePanel />}
           {panel === 'line' && <LinePanel />}
+          {panel === 'governor' && <GovernorPanel />}
         </div>
       </div>
     </div>
@@ -177,7 +181,7 @@ function StatsPanel() {
         <Stat label={t('stats.bestReaction')} value={perm.bestReactionMs > 0 ? `${perm.bestReactionMs} ms` : '—'} />
         <Stat label={t('stats.rescues')} value={formatNumber(perm.rescues)} />
         <Stat label={t('stats.rescueDefeats')} value={formatNumber(perm.rescueDefeats)} />
-        <Stat label={t('stats.townsFounded')} value={formatNumber(game.layer1.townsFounded)} />
+        <Stat label={t('stats.townsFounded')} value={formatNumber(townsEver(game))} />
         <Stat label={t('stats.ingotsEarned')} value={formatNumber(game.layer1.ingots.add(game.layer1.ingotsSpent))} />
         <Stat label={t('stats.ingotsSpent')} value={formatNumber(game.layer1.ingotsSpent)} />
         <Stat label={t('stats.playTime')} value={formatDuration(perm.playTimeMs)} />

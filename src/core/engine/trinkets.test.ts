@@ -76,7 +76,7 @@ describe('malles', () => {
     expect(chests(resolveBossDuel(game(), { type: 'win', reactionMs: 200 }, 'cole').state)).toBe(1)
     expect(chests(resolveBossDuel(game(), { type: 'lose' }, 'cole').state)).toBe(0)
     const rich = game()
-    rich.permanent.stats.totalEarned = rich.permanent.stats.totalEarned.add(1e16)
+    rich.layer1.earned = rich.layer1.earned.add(1e16)
     expect(chests(foundTown(rich, 1, createRng(1)))).toBe(1)
     const golden = game()
     golden.run.bandit.golden = true

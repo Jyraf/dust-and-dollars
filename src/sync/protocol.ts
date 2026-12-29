@@ -1,3 +1,4 @@
+import { townsEver } from '../core/formulas/territory'
 import type { GameState } from '../core/state/types'
 
 /** Règles de la synchro (GDD §15.10), sans réseau ni interface. */
@@ -32,21 +33,25 @@ export interface SyncLink {
   sent?: string
 }
 
+/** Bâtiments achetés par le joueur lui-même, sans ceux du Contremaître. */
+const ownPurchases = ({ stats, governor }: GameState['permanent']): number => stats.buildingsBought - governor.autoBuilt
+
 /**
  * Change dès que le joueur fait quelque chose, mais pas quand le jeu tourne tout seul :
  * un onglet oublié sur le PC ne doit pas entrer en conflit avec le téléphone.
  */
 export function playerActions({ run, layer1, permanent }: GameState): string {
-  const { stats } = permanent
+  const { stats, governor } = permanent
   const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0)
-  return [permanent.createdAt, stats.clicks, stats.buildingsBought, sum(run.equipment) + sum(permanent.mythics), sum(layer1.nodes), layer1.townsFounded, stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost, permanent.companion.active].join('/') + permanent.league.group
+  return [permanent.createdAt, stats.clicks, ownPurchases(permanent), sum(run.equipment) - run.tailored + sum(permanent.mythics), sum(layer1.nodes), townsEver({ run, layer1, permanent }), governor.archive.length + sum(governor.unlocked), stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost, permanent.companion.active].join('/') + permanent.league.group
 }
 
 /** Vrai si `game` ne peut pas être la suite de `before` : autre partie, ou compteur qui a reculé. */
 export function goesBack(game: GameState, before: GameState): boolean {
   const [a, b] = [game.permanent, before.permanent]
-  if (a.createdAt !== b.createdAt || game.layer1.townsFounded < before.layer1.townsFounded) return true
-  const counters = ['clicks', 'buildingsBought', 'eventsCaught', 'duelsWon', 'duelsLost'] as const
+  if (a.createdAt !== b.createdAt || townsEver(game) < townsEver(before)) return true
+  if (ownPurchases(a) < ownPurchases(b)) return true
+  const counters = ['clicks', 'eventsCaught', 'duelsWon', 'duelsLost'] as const
   return counters.some((key) => a.stats[key] < b.stats[key])
 }
 

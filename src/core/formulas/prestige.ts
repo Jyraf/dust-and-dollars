@@ -20,7 +20,7 @@ export function dollarsForIngots(ingots: Decimal): Decimal {
 
 /** Lingots gagnés si l'on fonde une nouvelle ville maintenant. */
 export function ingotGain(state: GameState): Decimal {
-  return Decimal.max(0, totalIngots(state.permanent.stats.totalEarned).sub(state.layer1.ingotsEarned))
+  return Decimal.max(0, totalIngots(state.layer1.earned).sub(state.layer1.ingotsEarned))
 }
 
 /** Lingots offerts en plus par les Routes. Ils ne comptent pas dans `ingotsEarned`, sinon ils manqueraient à la ville suivante. */

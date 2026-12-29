@@ -1,3 +1,4 @@
+import { hasDecree, territoriesLeft, townsEver } from '../core/formulas/territory'
 import { Decimal } from '../core/numbers/decimal'
 import type { GameState } from '../core/state/types'
 import { BANDIT_TYPES } from './bandits'
@@ -5,6 +6,7 @@ import { BUILDINGS } from './buildings'
 import { EQUIPMENT, EQUIPMENT_MAX_LEVEL } from './equipment'
 import { MYTHICS } from './mythic'
 import { ALLIES } from './allies'
+import { DECREES, LAWS } from './laws'
 import { MYTHIC_STAGE } from './mythicAllies'
 
 /**
@@ -23,13 +25,14 @@ export type AchievementCategory =
   | 'duels'
   | 'rescues'
   | 'towns'
+  | 'governor'
   | 'events'
   | 'equipment'
   | 'secret'
 
 export const ACHIEVEMENT_CATEGORIES: readonly AchievementCategory[] = [
   'kills', 'crits', 'clicks', 'banditLevel', 'owned', 'town', 'earned', 'equipment',
-  'events', 'duels', 'rescues', 'towns', 'secret',
+  'events', 'duels', 'rescues', 'towns', 'governor', 'secret',
 ]
 
 export interface AchievementText {
@@ -183,7 +186,29 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     condition: (s) => ALLIES.every((a) => isMythic(s, a.id)),
   },
 
-  ...series('towns', [1, 5, 10, 25, 50, 100], (s) => s.layer1.townsFounded),
+  ...series('towns', [1, 5, 10, 25, 50, 100], townsEver),
+
+  ...[1, 3, 10].map((n, i): AchievementDef => ({
+    id: `territories-${n}`,
+    category: 'governor',
+    name: { key: `achievements.names.territories.${i}` },
+    description: { key: 'achievements.desc.territories', amount: n },
+    condition: (s) => territoriesLeft(s) >= n,
+  })),
+  {
+    id: 'governor-laws',
+    category: 'governor',
+    name: { key: 'achievements.names.governor.0' },
+    description: { key: 'achievements.desc.allLaws' },
+    condition: (s) => LAWS.every(({ id }) => s.layer1.laws.includes(id) || s.permanent.governor.archive.some((r) => r.laws.includes(id))),
+  },
+  {
+    id: 'governor-decrees',
+    category: 'governor',
+    name: { key: 'achievements.names.governor.1' },
+    description: { key: 'achievements.desc.allDecrees' },
+    condition: (s) => DECREES.every(({ id }) => hasDecree(s, id)),
+  },
 
   {
     id: 'secret-tickle',

@@ -6,6 +6,7 @@ import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t } from '../../i18n'
 import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
+import { HelperChip } from '../panels/Decrees'
 import { ForgeCard } from './ForgeCard'
 import { mythicText } from './mythicText'
 import { useTutorialTarget } from '../tutorial/Tutorial'
@@ -18,6 +19,7 @@ export function EquipmentTab() {
   return (
     <div className="flex-1 overflow-y-auto p-2">
       <ForgeCard />
+      <HelperChip id="tailor" className="mb-2" />
       {EQUIPMENT.map((def) => (
         <EquipmentRow key={def.id} def={def} />
       ))}

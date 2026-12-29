@@ -69,16 +69,21 @@ function ToastItem({ toast }: { toast: Toast }) {
   const achievement = toast.kind === 'achievement' && toast.refId ? ACHIEVEMENTS_BY_ID[toast.refId] : undefined
   const specialty = toast.kind === 'specialty' && toast.refId ? specialtyInfo(toast.refId) : undefined
   const line = toast.kind === 'line'
+  const territory = toast.kind === 'territory', union = toast.kind === 'union'
   const contract = toast.kind === 'contract'
   const siege = toast.kind === 'siege'
-  const label = siege ? toast.refId : line ? t('line.toast') : contract ? t(`contracts.list.${toast.refId}`, { count: CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0, goal: formatNumber(CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0) }) : skin ? t(`skins.${toast.refId}.name`) : chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
+  const label = territory ? toast.refId : union ? t('governor.called') : siege ? toast.refId : line ? t('line.toast') : contract ? t(`contracts.list.${toast.refId}`, { count: CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0, goal: formatNumber(CONTRACTS_BY_ID[toast.refId ?? '']?.goal ?? 0) }) : skin ? t(`skins.${toast.refId}.name`) : chest ? t('chests.toast') : specialty ? specialty.text : companion ? (toast.refId ? t(`companions.${toast.refId}.name`) : t('companions.joinedMore', { count: toast.more ?? 0 })) : synced ? t('sync.taken') : poster ? t(`bosses.${toast.refId}.name`) : town ? toast.refId : kidnapping ? kidnappingLabel(toast) : achievementLabel(toast)
   return (
     <button
       type="button"
       onClick={() => {
         dismiss(toast.id)
         const ui = useUi.getState()
-        if (town || synced) return
+        if (town || synced || territory) return
+        if (union) {
+          if (ui.panel !== 'governor') ui.togglePanel('governor')
+          return
+        }
         if (siege) {
           if (ui.panel !== 'league') ui.togglePanel('league')
         } else if (line || contract) {
@@ -113,7 +118,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       )}
       <span className="text-left leading-tight">
         <span className="block text-[10px] uppercase tracking-wider text-sun">
-          {siege ? t('raid.toastTitle') : line ? t('line.title') : contract ? t('contracts.toast') : skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : grand ? 'mythicAllies.toast' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
+          {territory ? t('governor.arrived') : union ? t('menu.governor') : siege ? t('raid.toastTitle') : line ? t('line.title') : contract ? t('contracts.toast') : skin ? t('skins.toast') : chest ? t('chests.toastTitle') : specialty ? `${specialty.name} · ${t('shop.specialtyUp', { level: specialty.level })}` : t(companion ? 'companions.joined' : synced ? 'sync.takenTitle' : poster ? 'wall.newPoster' : town ? 'prestige.arrived' : grand ? 'mythicAllies.toast' : ready ? 'allies.ready' : kidnapping ? 'allies.kidnapped' : 'achievements.unlocked')}
         </span>
         <span className="font-western">{label}</span>
       </span>
