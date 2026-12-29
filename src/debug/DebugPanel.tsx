@@ -219,6 +219,7 @@ export function DebugPanel() {
         <Button onClick={() => useUi.getState().shiftTime(DAY_MS / 4)}>{t('debug.time')}</Button>
         <Button onClick={() => useDuel.getState().startBossDuel()}>{t('debug.duel')}</Button>
         <Button onClick={() => useRaid.getState().rehearse()}>{t('debug.raid')}</Button>
+        {!rehearsing && <Button onClick={() => useRaid.getState().rehearse(3)}>{t('debug.raidTrain')}</Button>}
         {rehearsing && <Button onClick={() => useRaid.getState().skipStage()}>{t('debug.raidSkip')}</Button>}
         {rehearsing && <Button onClick={() => useRaid.getState().endRehearsal()}>{t('debug.raidEnd')}</Button>}
         <Button onClick={actions.debugMedals}>{t('debug.medals')}</Button>

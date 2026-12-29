@@ -33,6 +33,11 @@ const HEAD = 12
 
 /** L'ennemi : arrivée, salves, point faible, et ce qu'il en reste à chaque étape (GDD §9.12). */
 export function RaidBoss() {
+  const enemy = useRaid((s) => raidEnemy(s.raid?.number ?? 1))
+  return enemy === 'train' ? null : <Boss enemy={enemy} />
+}
+
+function Boss({ enemy }: { enemy: 'fort' | 'gang' }) {
   const { raid, news, won, damage, calmUntil } = useRaid()
   const now = useServerClock(100)
   const body = useRef<HTMLDivElement>(null)
@@ -40,7 +45,7 @@ export function RaidBoss() {
     if (damage > 0) body.current?.animate([{ filter: 'none' }, { filter: 'brightness(1.4)', offset: 0.3 }, { filter: 'none' }], 110)
   }, [damage])
   if (!raid) return null
-  const enemy = raidEnemy(raid.number), hurt = Math.min(raid.stage, STAGES - 1)
+  const hurt = Math.min(raid.stage, STAGES - 1)
   const drop = enemy === 'gang' && hurt ? WAGON_DROP : 0
   const spots = RAID_SPOTS[enemy][hurt], muzzles = RAID_MUZZLES[enemy][hurt]
   const guns = won ? 'calm' : gunsNow(raid, calmUntil, now)
@@ -85,7 +90,7 @@ export function RaidBoss() {
           {[[60, 110], [130, 80], [175, 60], [105, 130]].map(([x, y], i) => <div key={x} aria-hidden className="fx-raid-boom absolute rounded-full" style={{ ...at(x - 24, y - 24, 48), height: u(48), animationDelay: `${i * 190}ms` }} />)}
           {won && [0, 1, 2, 3, 4, 5].map((i) => <span key={i} aria-hidden className="fx-smoke absolute rounded-full bg-[#8a7a70]/80" style={{ ...at(30 + i * 28, 120, 16), height: u(15), animationDelay: `${i * -0.5}s` }} />)}
           {Array.from({ length: won ? 16 : 7 }, (_, i) => (
-            <div key={i} aria-hidden className="fx-loot absolute" style={{ ...at(70 + ((i * 29) % 70), 100, 13), '--dx': u(-60 - ((i * 47) % 170)), '--dy': u(44 + ((i * 13) % 24)), animationDelay: `${300 + i * 90}ms` } as CSSProperties}>
+            <div key={i} aria-hidden className="fx-loot fx-raid-loot absolute" style={{ ...at(70 + ((i * 29) % 70), 100, 13), '--dx': u(-60 - ((i * 47) % 170)), '--dy': u(44 + ((i * 13) % 24)), animationDelay: `${300 + i * 90}ms` } as CSSProperties}>
               <Sprite id="fx.loot" className="w-full" />
             </div>
           ))}
@@ -134,8 +139,8 @@ function Gang({ hurt, chief, beaten }: { hurt: number; chief: Canvas; beaten: bo
   )
 }
 
-/** Les amis qui se battent en ce moment, alignés dans la rue. */
-export const RaidMates = memo(function RaidMates() {
+/** Les amis présents, et ceux qui viennent de tirer. */
+export function useMates(): { mates: readonly RaidFighter[]; busy: readonly string[] } {
   const { raid, fighting } = useRaid()
   // Ceux dont les dégâts viennent de monter tirent à l'écran.
   const known = useRef<Record<string, number>>({})
@@ -145,12 +150,17 @@ export const RaidMates = memo(function RaidMates() {
     setBusy(list.filter((f) => f.damage > (known.current[f.id] ?? f.damage)).map((f) => f.id))
     known.current = Object.fromEntries(list.map((f) => [f.id, f.damage]))
   }, [raid])
-  if (!raid || !fighting) return null
-  const mates = raid.fighters.filter((f) => f.here && !f.me).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, MATES_SHOWN)
+  if (!raid || !fighting) return { mates: [], busy: [] }
+  return { mates: raid.fighters.filter((f) => f.here && !f.me).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, MATES_SHOWN), busy: raid.stage < STAGES ? busy : [] }
+}
+
+/** Les amis qui se battent en ce moment, alignés dans la rue. */
+export const RaidMates = memo(function RaidMates() {
+  const { mates, busy } = useMates()
   return (
     <>
       {mates.map((mate, i) => ({ mate, spot: FILL[i] })).sort((a, b) => a.spot - b.spot).map(({ mate, spot }) => (
-        <Mate key={mate.id} mate={mate} spot={spot} shooting={raid.stage < STAGES && busy.includes(mate.id)} />
+        <Mate key={mate.id} mate={mate} spot={spot} shooting={busy.includes(mate.id)} />
       ))}
     </>
   )

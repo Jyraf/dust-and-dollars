@@ -874,17 +874,25 @@ Un ennemi énorme que tout le groupe de Rivaux (9.8) use ensemble, **sans chrono
 
 - **Au repaire des bandits** : le siège se passe loin de la ville, dans un canyon en cul-de-sac (grottes, passerelles, pont de corde, camp), de jour comme de nuit. Un court fondu fait le trajet. Demandé par le joueur : la ville derrière le fort n'avait pas de sens.
 - **On entre et on sort quand on veut** : pastille au bas de la rue, ou panneau Rivaux ; bouton doré « Revenir en ville » pendant le combat. Les dégâts restent, des jours s'il le faut. Pendant qu'on se bat, événements et compagnon attendent ; après 3 min sans un tir, on rentre en ville tout seul.
-- **Dès que l'ennemi tombe, n'importe qui lance le suivant.** Le fort et le gang se relaient ; un des 13 chefs du Mur des primes, tiré au sort, commande.
+- **Dès que l'ennemi tombe, n'importe qui lance le suivant.** Le fort, le gang et le train blindé (v1.40) se relaient ; un des 13 chefs du Mur des primes, tiré au sort, commande.
 - **Quatre étapes**, et l'ennemi se casse à vue d'œil :
 
-| Étape | Fort Sans-Loi | Le gang au complet | Vie par combattant | Médailles |
-|---|---|---|---|---|
-| 1 | Palissade | Roues | 9 000 | 2 |
-| 2 | Tours | Blindage | 10 500 | 2 |
-| 3 | Porte | Mitrailleuse | 12 000 | 2 |
-| 4 | Le chef, dans le portail béant | Le chef, sur l'épave | 13 500 | 6 |
+| Étape | Fort Sans-Loi | Le gang au complet | Le train blindé | Vie par combattant | Médailles |
+|---|---|---|---|---|---|
+| 1 | Palissade | Roues | Fourgon de queue | 9 000 | 2 |
+| 2 | Tours | Blindage | Wagon-canon | 10 500 | 2 |
+| 3 | Porte | Mitrailleuse | Wagon-coffre | 12 000 | 2 |
+| 4 | Le chef, dans le portail béant | Le chef, sur l'épave | Le chef, sur la locomotive | 13 500 | 6 |
 
 **Combat** : chaque clic ou Espace est un tir, sans limite, et tout le monde frappe pareil, riche ou fauché. La **cible jaune** change de place toutes les 3 s et vaut **5 tirs, 6 dès qu'un ami est présent**. Une **salve** toutes les 17 s en moyenne : après 1,1 s d'avertissement, tirer pendant 1,5 s laisse sonné 3 s. Les canons se taisent 4 s à l'arrivée et après chaque étape. Les amis présents sont dans la rue, dans leur tenue ; une cloche annonce un renfort.
+
+**Le train blindé** (v1.40) : même vie, mêmes étapes, mêmes récompenses ; c'est le geste qui change.
+- *La poursuite* : elle se passe dans la grande plaine, de jour comme de nuit. Tout le monde est au galop, dans sa tenue : Billy sur son cheval (à défaut, une mule empruntée), les amis derrière lui.
+- *La cible court* sur les toits, d'un wagon à l'autre : 1,9 s de course (110 pixels de la scène par seconde au plus), puis 1,1 s d'arrêt. Elle est portée par un bandit masqué, et par le chef à la dernière étape. La zone à toucher fait 32 px de rayon au moins, contre 24 ailleurs.
+- *Les tunnels remplacent les salves*, au même rythme : coup de sifflet de 1,1 s, puis 1,5 s derrière la colline. Tirer dans la roche laisse sonné 3 s.
+- *Chaque étape décroche un wagon*, qui reste en arrière ; le suivant prend sa place. À moitié de sa vie, un wagon montre ses trous.
+- *Vérifié* en visant avec 0,18 s de retard : toutes les balles touchent la cible, sur PC comme sur téléphone. La durée reste donc celle du fort.
+- Pour tous les ennemis, une salve commencée pendant le répit d'arrivée ne compte plus : on n'arrive jamais au milieu.
 
 **Vie** : 45 000 par combattant attendu, soit une demi-heure de tir, durée voulue par le joueur (repère : 7 clics/s, 70 % sur la cible, salves évitées, 22 à 27 dégâts/s ; un cliqueur très rapide mettra moins). Elle est fixée au lancement et ne bouge plus.
 - *Combattants attendus* : ceux qui ont fait au moins 5 % des dégâts du siège précédent ; au tout premier, les membres du groupe vus ces 3 derniers jours.
@@ -906,7 +914,7 @@ Un ennemi énorme que tout le groupe de Rivaux (9.8) use ensemble, **sans chrono
 
 - **Réseau** : le serveur garde les étapes passées et les dégâts de chacun à chaque étape. Le jeu envoie son total toutes les 2 s (5 s sans tirer), montre ses propres tirs tout de suite et garde ceux d'une coupure tant que la page reste ouverte. Hors du combat, il regarde une fois par minute, toutes les 15 s si un ami se bat. Salves et cibles se calculent à partir de l'heure : tout le monde voit les mêmes sans rien échanger. Quitter le groupe retire ses dégâts du siège en cours.
 - **Triche** : le serveur écarte seulement plus de 100 dégâts par seconde ; les récompenses sont calculées par le jeu. Accepté entre amis.
-- **Code** : règles partagées dans `content/raid.ts`, `RAID_REWARD` dans `content/events.ts`, `core/engine/raids.ts`, `store/raidStore.ts`, `RaidCast.tsx`, `RaidOverlay.tsx`, `StageBar.tsx`, `RaidBanner.tsx`, `RaidCard.tsx`, `server/src/raid.ts`. Debug : « Essai du siège » lance une répétition sans récompense, à la vraie durée, avec trois faux équipiers ; elle garde ses dégâts quand on repart en ville. « Étape suivante » saute une étape, « Arrêter l'essai » la termine. Décor : `assets/street/hideout.ts`, paroi `hideout` dans `skyline.ts`.
+- **Code** : règles partagées dans `content/raid.ts`, `RAID_REWARD` dans `content/events.ts`, `core/engine/raids.ts`, `store/raidStore.ts`, `RaidCast.tsx`, `RaidOverlay.tsx`, `StageBar.tsx`, `RaidBanner.tsx`, `RaidCard.tsx`, `server/src/raid.ts`. Le train : `runner` dans `content/raid.ts`, `sprites/raidTrain.ts`, `street/chase.ts` (sol qui défile, colline, cavaliers), galop dans `sprites/horse.ts`, `RaidTrain.tsx`. Debug : « Essai du siège » (ou « Essai du train blindé ») lance une répétition sans récompense, à la vraie durée, avec trois faux équipiers ; elle garde ses dégâts quand on repart en ville. « Étape suivante » saute une étape, « Arrêter l'essai » la termine. Décor : `assets/street/hideout.ts`, paroi `hideout` dans `skyline.ts`.
 
 ## 10. Prestige : « Fonder une nouvelle ville »
 
@@ -1714,3 +1722,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-29 | **v1.37.2** : un ami a perdu une partie en changeant d'appareil. La synchro ne reprend plus sans question une partie moins avancée, un PC resté ouvert ne provoque plus de faux choix, les cinq dernières parties remplacées sont récupérables (15.5) et une panne de synchro se voit (15.10). |
 | 2026-12-29 | **v1.38** : le Gouverneur (10.7). Après le Pacifique, on peut quitter le territoire contre des signatures et voter deux lois parmi six pour le suivant. Quatre décrets permanents et cinq succès. |
 | 2026-12-29 | **v1.39** : expéditions (10.10). Un allié libéré et deux compagnons au repos partent 1, 4 ou 8 h, même jeu fermé, et rapportent complicité, dollars et parfois une malle. |
+| 2026-12-29 | **v1.40** : troisième ennemi en coop, le train blindé (9.12). On le poursuit à cheval, la cible court sur les toits et les tunnels remplacent les salves. Rien ne change côté serveur ni côté récompenses. |

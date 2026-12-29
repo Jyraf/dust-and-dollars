@@ -14,6 +14,8 @@ import { useServerClock } from './useServerClock'
 
 /** Au doigt, la cible est plus large que son dessin. */
 const REACH_PX = 24
+/** Sur le train, elle court : un peu d'indulgence. */
+const REACH_RUNNING_PX = 32
 const NAMES_SHOWN = 6
 const HELP_MS = 7_000, NEWS_MS = 4_500
 
@@ -24,9 +26,9 @@ export function RaidOverlay() {
   return fighting && raid ? <Fight raid={raid} /> : null
 }
 
-const onWeakSpot = (x: number, y: number): boolean => {
+const onWeakSpot = (x: number, y: number, reach: number): boolean => {
   const box = document.getElementById(WEAK_SPOT)?.getBoundingClientRect()
-  return !!box && Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2) <= Math.max(REACH_PX, box.width / 2)
+  return !!box && Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2) <= Math.max(reach, box.width / 2)
 }
 
 function Fight({ raid }: { raid: Raid }) {
@@ -36,12 +38,13 @@ function Fight({ raid }: { raid: Raid }) {
   const { layer, floatText, dropBills } = useEffectsLayer()
   const guns = won ? 'calm' : gunsNow(raid, calmUntil, now)
   const stunned = !won && now < stunnedUntil
+  const train = raidEnemy(raid.number) === 'train'
   const name = enemyName(raid), weak = weakDamage(friendsHere(raid))
   const fresh = !won && news && Date.now() - news.at < NEWS_MS ? news : null
 
   useEffect(() => {
-    if (guns === 'warning') play('challenge')
-    if (guns === 'firing') play('cannon')
+    if (guns === 'warning') play(train ? 'whistle' : 'challenge')
+    if (guns === 'firing') play(train ? 'tunnel' : 'cannon')
   }, [guns])
   useEffect(() => {
     if (!news || !area.current) return
@@ -52,7 +55,7 @@ function Fight({ raid }: { raid: Raid }) {
   const press = (e: PointerEvent) => {
     // Chaque doigt compte, seulement le bouton gauche à la souris.
     if (e.button !== 0 || !area.current) return
-    const onSpot = onWeakSpot(e.clientX, e.clientY)
+    const onSpot = onWeakSpot(e.clientX, e.clientY, train ? REACH_RUNNING_PX : REACH_PX)
     if (useRaid.getState().shoot(onSpot) !== 'hit') return
     const box = area.current.getBoundingClientRect()
     floatText(e.clientX - box.left - 8 + (Math.random() - 0.5) * 24, e.clientY - box.top - 24, `−${onSpot ? weak : 1}`, onSpot ? 'jackpot' : 'crit')
@@ -72,10 +75,10 @@ function Fight({ raid }: { raid: Raid }) {
         {won ? <Result raid={raid} news={news} /> : (
           <div className="[text-shadow:2px_2px_0_#2a1614,-1px_-1px_0_#2a1614]">
             {guns !== 'calm' ? (
-              <p role="alert" className={`fx-pop-in font-western text-4xl font-bold max-sm:text-3xl ${guns === 'firing' ? 'text-[#ff8a5c]' : 'text-[#ff6a55]'}`}>{t(`raid.${guns}`)}</p>
+              <p role="alert" className={`fx-pop-in font-western text-4xl font-bold max-sm:text-3xl ${guns === 'firing' ? 'text-[#ff8a5c]' : 'text-[#ff6a55]'}`}>{t(train && guns === 'firing' ? 'raid.tunnel' : `raid.${guns}`)}</p>
             ) : fresh ? <Broken raid={raid} news={fresh} />
-              : now - enteredAt < HELP_MS && !stunned && <p className="fx-pop-in rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t('raid.instruction', { n: weak })}</p>}
-            {stunned && <p className="mt-1 font-western text-2xl font-bold text-gold">{t('raid.stunned')} <span className="block font-sans text-xs text-paper">{t('raid.stunnedText')}</span></p>}
+              : now - enteredAt < HELP_MS && !stunned && <p className="fx-pop-in rounded bg-wood/85 px-3 py-1 text-sm text-paper">{t(train ? 'raid.instructionTrain' : 'raid.instruction', { n: weak })}</p>}
+            {stunned && <p className="mt-1 font-western text-2xl font-bold text-gold">{t('raid.stunned')} <span className="block font-sans text-xs text-paper">{t(train ? 'raid.stunnedTunnel' : 'raid.stunnedText')}</span></p>}
             {offline && <p className="mt-1 rounded bg-wood/85 px-2 text-xs text-paper">{t('raid.lost')}</p>}
           </div>
         )}

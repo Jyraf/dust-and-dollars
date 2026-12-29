@@ -38,7 +38,7 @@ vi.mock('../sync/client', () => ({
   },
 }))
 const { useGame } = await import('./gameStore')
-const { useRaid, serverNow } = await import('./raidStore')
+const { useRaid, serverNow, gunsNow } = await import('./raidStore')
 const { useUi } = await import('./uiStore')
 
 const raid = () => useRaid.getState()
@@ -151,6 +151,13 @@ it('tirer pendant une salve laisse sonné trois secondes ; l’arrivant a un ré
   raid().leave()
   raid().enter()
   expect(raid().shoot(false)).toBe('hit')
+})
+
+it('une salve commencée pendant le répit ne compte pas', () => {
+  const id = 1_798_000_000_000, at = volleyAt(id, Math.floor(id / RAID.volleyEveryMs) + 5), firing = at + RAID.warnMs + 200
+  const raid = { id } as Raid
+  expect(gunsNow(raid, 0, firing)).toBe('firing')
+  expect(gunsNow(raid, at + 500, firing)).toBe('calm')
 })
 
 it('coupure de réseau : les tirs attendent le retour du serveur', async () => {

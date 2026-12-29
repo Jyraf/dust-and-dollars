@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest'
 import { RAID_REWARD } from '../../content/events'
-import { cannons, crowdOf, RAID, RAID_STAGES, stageHp, STAGES, volleyAt, weakDamage, weakSpot } from '../../content/raid'
+import { cannons, crowdOf, RAID, RAID_STAGES, raidEnemy, runner, stageHp, STAGES, volleyAt, weakDamage, weakSpot } from '../../content/raid'
 import { RAID_MUZZLES, RAID_SMOKE, RAID_SPOTS } from '../../assets/sprites/raid'
+import { CARS, roofAt, TRAIN_HEIGHT, TRAIN_STOPS } from '../../assets/sprites/raidTrain'
+import { BANDS, bandCanvas, PERIOD, saddleLeg } from '../../assets/street/chase'
+import { getBilly, getSprite, isMissing } from '../../assets/sprites'
+import { SKINS } from '../../content/skins'
 import { createRng } from '../rng'
 import { createInitialState } from '../state/initialState'
 import { serializeState } from '../save/serialize'
@@ -91,4 +95,50 @@ it('chaque étape a son dessin complet, et sa cible change toujours de place', (
     for (const list of [RAID_SPOTS, RAID_MUZZLES, RAID_SMOKE]) expect(list[enemy]).toHaveLength(STAGES)
     for (const spots of RAID_SPOTS[enemy]) expect(new Set(spots.map((s) => `${s.x},${s.y}`)).size).toBe(spots.length)
   }
+})
+
+it('le fort, le gang et le train se relaient', () => {
+  expect([1, 2, 3, 4, 5, 6].map(raidEnemy)).toEqual(['fort', 'gang', 'train', 'fort', 'gang', 'train'])
+})
+
+it('la cible du train court sans jamais sauter, à une vitesse qu’on peut suivre', () => {
+  expect(TRAIN_STOPS).toHaveLength(STAGES)
+  for (const stops of TRAIN_STOPS) for (const id of [1_798_000_000_000, 1_798_003_600_123]) {
+    let before = runner(id, 1_798_100_000_000, stops), still = 0
+    for (let i = 1; i <= 3_000; i++) {
+      const now = runner(id, 1_798_100_000_000 + i * 100, stops)
+      // Moins de 110 pixels de la scène par seconde
+      expect(Math.abs(now.x - before.x)).toBeLessThan(11)
+      if (now.way) expect((now.x - before.x) * now.way).toBeGreaterThanOrEqual(0)
+      else still++
+      before = now
+    }
+    // Elle s'arrête environ un tiers du temps
+    expect(still / 3_000).toBeGreaterThan(0.3)
+    expect(still / 3_000).toBeLessThan(0.42)
+  }
+})
+
+it('le train est dessiné en entier, et la cible reste sur ses toits', () => {
+  expect(RAID_STAGES.train).toHaveLength(STAGES)
+  expect(CARS).toHaveLength(STAGES)
+  for (const [stage, car] of CARS.entries()) {
+    for (const id of [`raid.car.${car.id}`, `raid.car.${car.id}.hit`, `raid.train.${stage}`]) expect(isMissing(id)).toBe(false)
+    expect(getSprite(`raid.car.${car.id}`)).toMatchObject({ width: car.width, height: TRAIN_HEIGHT })
+    const last = CARS[STAGES - 1]!
+    for (const x of TRAIN_STOPS[stage]!) {
+      expect(car.x + x).toBeLessThan(last.x + last.width)
+      expect(roofAt(car.x + x)).toBeGreaterThan(20)
+    }
+  }
+})
+
+it('le sol défile sans couture, et chaque tenue a sa jambe en selle', () => {
+  for (const band of BANDS) {
+    const canvas = bandCanvas(band)
+    expect(canvas.width).toBe(PERIOD * 3)
+    for (let y = 0; y < band.height; y += 7) expect(canvas.get(0, y)).toBe(canvas.get(PERIOD, y))
+  }
+  const levels = { pants: 2, boots: 2, vest: 2, belt: 1, scarf: 2, hat: 2, revolver: 1 }
+  for (const skin of ['', ...SKINS.map((s) => s.id)] as const) expect(saddleLeg(getBilly(levels, skin)).cells.filter(Boolean).length).toBeGreaterThan(300)
 })

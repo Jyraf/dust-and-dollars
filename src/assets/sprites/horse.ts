@@ -61,15 +61,19 @@ interface Pose {
   /** Queue balancée (en pixels du repère), oreille rabattue. */
   tail?: number
   ear?: boolean
+  /** Moment de la foulée au galop, de 0 à 1. */
+  gallop?: number
+  /** Agrandissement, pour un cheval vu de plus près. */
+  zoom?: number
 }
 /** Où il boit, sur la toile du poste d'attache. */
 const DRINK = { x: 84, y: 60 }
 /** Base de l'encolure, autour de laquelle elle s'abaisse. */
 const ROOT = [60, 37] as const, POLL = [79, 8] as const
 
-function drawHorse(s: Sheet, level: number, { harnessed = false, tied, bow = 0, tail = 0, ear: flick = false }: Pose = {}): Sheet {
+function drawHorse(s: Sheet, level: number, { harnessed = false, tied, bow = 0, tail = 0, ear: flick = false, gallop, zoom = 1 }: Pose = {}): Sheet {
   const o = HORSES[Math.max(1, level) - 1]!
-  const k = harnessed ? 0.7 : 0.9 * o.size, ground = s.height - 2, big = o.head ?? 1
+  const k = harnessed ? 0.7 : 0.9 * o.size * zoom, hop = gallop === undefined ? 0 : Math.round(Math.sin(gallop * Math.PI * 2) * 2 + 2), ground = s.height - (gallop === undefined ? 2 : 6) - hop, big = o.head ?? 1
   // Encolure baissée : la nuque descend sur un arc jusqu'à ce que la bouche touche l'eau
   const reach = Math.hypot(POLL[0] - ROOT[0], POLL[1] - ROOT[1]), up = Math.atan2(POLL[1] - ROOT[1], POLL[0] - ROOT[0])
   const water = 82 - (ground - DRINK.y) / k, down = Math.asin(Math.min(0.95, (water - 20.4 * big - ROOT[1]) / reach))
@@ -103,11 +107,18 @@ function drawHorse(s: Sheet, level: number, { harnessed = false, tied, bow = 0, 
     }
     return o.pinto && spots.some((spot) => spot(x, y)) ? WHITE : o.coat
   }
-  const hoof = (x: number, darker = 0) => sculpt(s, [[T([[x, 78.4], [x + 4.6, 78.4], [x + 6.6, 82.4], [x - 0.4, 82.4]]), 2 * k]], o.hoof, { darker })
+  /** Au galop, la jambe balance depuis la hanche ou l'épaule, et le bas se replie quand elle revient vers l'avant. */
+  const stride = (points: readonly Point[], fore: boolean, far = false): readonly Point[] => {
+    if (gallop === undefined) return points
+    const t = (gallop + (fore ? 0 : 0.45) + (far ? 0.14 : 0)) * Math.PI * 2, swing = Math.cos(t) * (fore ? 0.62 : 0.55), fold = Math.max(0, Math.sin(t)) * (fore ? 1.25 : 0.9)
+    const hip: Point = fore ? [63, 43] : [23, 40], joint: Point = fore ? [61.6, 63] : [18.4, 65]
+    return points.map((p) => spin(p[1] > joint[1] ? spin(p, joint, fold * clamp((p[1] - joint[1]) / 3)) : p, hip, swing * clamp((p[1] - hip[1]) / 9)))
+  }
+  const hoof = (x: number, darker = 0) => sculpt(s, [[T(stride([[x, 78.4], [x + 4.6, 78.4], [x + 6.6, 82.4], [x - 0.4, 82.4]], x > 40, darker > 0), darker ? (x > 40 ? 7.5 : 8.5) : 0), 2 * k]], o.hoof, { darker })
 
   // Jambes du fond, dans l'ombre
-  sculpt(s, [[T(HIND, 8.5, -0.8), 3 * k]], coat, { darker: 2 }); sculpt(s, [[T(FORE, 7.5, -0.8), 3 * k]], coat, { darker: 2 })
-  hoof(28.8, 1); hoof(68.2, 1)
+  sculpt(s, [[T(stride(HIND, false, true), 8.5, -0.8), 3 * k]], coat, { darker: 2 }); sculpt(s, [[T(stride(FORE, true, true), 7.5, -0.8), 3 * k]], coat, { darker: 2 })
+  hoof(20.3, 1); hoof(60.7, 1)
   // Queue : du crin, ou un toupet pour l'âne et la mule
   if (o.donkey) {
     s.limb(T([[17, 35], [12.6 - tail * 0.3, 42], [12 - tail, 54 - Math.abs(tail) * 0.3]]), 0.9, 'dark', { shade: 1 })
@@ -118,7 +129,7 @@ function drawHorse(s: Sheet, level: number, { harnessed = false, tied, bow = 0, 
   sculpt(s, [V(H([[80.6, 8], [80.4 + ear * 0.05, 7.6 - ear * 0.62], [81.6 + ear * 0.1, 7.6 - ear * 0.9], [83.4, 7.6 - ear * 0.5], [83.4, 9]]), 1.4)], o.coat, { darker: 2 })
 
   // Tout le corps d'un seul tenant : les muscles se fondent
-  sculpt(s, [V(TORSO, 13), V(bend(NECK), 7), V(H(HEAD), 5, 1), V(HIND, 4.6, 6.4), V(FORE, 3.6, 7)], coat, { bumps: bumps(bow ? MUSCLES.filter(([, y]) => y > 20) : MUSCLES) })
+  sculpt(s, [V(TORSO, 13), V(bend(NECK), 7), V(H(HEAD), 5, 1), V(stride(HIND, false), 4.6, 6.4), V(stride(FORE, true), 3.6, 7)], coat, { bumps: bumps(bow ? MUSCLES.filter(([, y]) => y > 20) : MUSCLES) })
   hoof(20.3); hoof(60.7)
 
   // Tête : liste, œil, naseau, bouche
@@ -186,6 +197,10 @@ function drawHorse(s: Sheet, level: number, { harnessed = false, tied, bow = 0, 
   if (level === 5) for (const [x, y] of [[71, 40], [68.6, 43.6], [65.4, 46]]) s.stamp(...R(x!, y!), ['lm', 'md'], keys('gold'))
   return s
 }
+
+/** Le cheval au galop (GDD §9.12), en six images. La selle est au milieu ; le cavalier est posé par-dessus. */
+export const GALLOP = { width: 128, height: 100, frames: 6, zoom: 1.22 } as const
+export const gallopCanvas = (level: number, frame: number): Canvas => drawHorse(new Sheet(GALLOP.width, GALLOP.height), level, { gallop: frame / GALLOP.frames, zoom: GALLOP.zoom, tail: 7 })
 
 /** Poste d'attache : le cheval, sa barre et son abreuvoir (GDD §14.3), tourné vers la gauche. Le sol est à deux pixels du bas. */
 export const HITCH = { width: 122, height: 78 } as const

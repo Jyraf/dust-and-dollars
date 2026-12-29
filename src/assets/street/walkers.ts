@@ -18,6 +18,8 @@ interface WalkerArt {
   braid?: boolean
   beard?: Material
   hat?: { kind: 'cowboy' | 'bowler' | 'top' | 'bonnet' | 'cap'; felt: Material; band: Material }
+  /** Foulard sur le nez : un bandit. */
+  mask?: Material
   hold?: 'parasol' | 'basket' | 'cane' | 'sack' | 'guitar' | 'pick'
   /** Plus petit que les autres. */
   child?: boolean
@@ -31,6 +33,7 @@ export const WALKERS = {
   porter: { coat: 'cream', pants: 'rags', boots: 'brown', hair: 'black', skin: 'ebony', hat: { kind: 'bowler', felt: 'brown', band: 'dark' }, hold: 'sack' },
   player: { coat: 'purple', sleeve: 'white', pants: 'slate', boots: 'leather', hair: 'ginger', skin: 'tawny', beard: 'ginger', hat: { kind: 'cowboy', felt: 'black', band: 'red' }, hold: 'guitar' },
   boy: { coat: 'orange', pants: 'denim', boots: 'brown', hair: 'ginger', child: true, hat: { kind: 'cap', felt: 'slate', band: 'dark' } },
+  outlaw: { coat: 'slate', sleeve: 'slate', pants: 'brown', boots: 'dark', hair: 'black', long: true, mask: 'red', hat: { kind: 'cowboy', felt: 'black', band: 'red' } },
   girl: { coat: 'green', pants: 'green', boots: 'dark', hair: 'blond', dress: true, braid: true, child: true },
 } as const satisfies Record<string, WalkerArt>
 export type WalkerId = keyof typeof WALKERS
@@ -83,6 +86,7 @@ function walker(o: WalkerArt, step: number, wave = 0): Canvas {
   if (o.bun) s.disc(11, y + 1, 2.6, 2.4, o.hair, { shade: 1 })
   if (o.braid) s.limb([[12, y + 5], [10 - swing / 4, y + 14]], 1.2, o.hair, { shade: 1 }).rect(Math.round(9 - swing / 4), y + 15, 3, 1, tone('red', 0))
   if (o.beard) s.spans([[y + 7, 16, 21], [y + 10, 16, 21], [y + 13, 18, 20]], o.beard, { shade: 1 })
+  if (o.mask) s.spans([[y + 6, 13, 21], [y + 8, 13, 21], [y + 11, 16, 20]], o.mask, { shade: 1 }).limb([[12, y + 7], [8 - swing / 3, y + 9]], 0.9, o.mask, { shade: 0 })
   if (o.hat) {
     const { kind, felt, band } = o.hat
     if (kind === 'bonnet') s.spans([[y - 1, 13, 18], [y + 3, 10, 18], [y + 7, 11, 14]], felt, { shade: 1 }).rect(17, y, 2, 4, tone(band, 1))

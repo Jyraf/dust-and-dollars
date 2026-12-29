@@ -30,6 +30,8 @@ export const RAID = {
   stunMs: 3_000,
   /** Les canons laissent ce répit à celui qui arrive, et après chaque étape. */
   arrivalMs: 4_000,
+  /** Train : la cible court ce temps-là vers sa place suivante, puis y reste jusqu'au changement. */
+  runMs: 1_900,
 } as const
 
 export const STAGES = RAID.stageHp.length
@@ -37,6 +39,7 @@ export const STAGES = RAID.stageHp.length
 export const RAID_STAGES = {
   fort: ['palisade', 'towers', 'gate', 'chief'],
   gang: ['wheels', 'armour', 'gun', 'chief'],
+  train: ['caboose', 'cannon', 'safe', 'chief'],
 } as const
 export type RaidEnemy = keyof typeof RAID_STAGES
 
@@ -61,15 +64,18 @@ const chance = (seed: number, n: number): number => {
 
 /** Début de l'avertissement de la salve numéro `n`. */
 export const volleyAt = (siege: number, n: number): number => n * RAID.volleyEveryMs + Math.round(3_000 + chance(siege, n) * 6_000)
+/** Début de l'avertissement de la salve de cette période, passée ou à venir. */
+export const lastVolley = (siege: number, now: number): number => volleyAt(siege, Math.floor(now / RAID.volleyEveryMs))
 
-/** Ce que font les canons à cet instant. */
+/** Ce que font les canons à cet instant ; pour le train, le sifflet puis le tunnel. */
 export function cannons(siege: number, now: number): 'calm' | 'warning' | 'firing' {
-  const since = now - volleyAt(siege, Math.floor(now / RAID.volleyEveryMs))
+  const since = now - lastVolley(siege, now)
   return since < 0 || since >= RAID.warnMs + RAID.volleyMs ? 'calm' : since < RAID.warnMs ? 'warning' : 'firing'
 }
 
-/** Le fort et le gang se relaient. */
-export const raidEnemy = (number: number): RaidEnemy => (number % 2 ? 'fort' : 'gang')
+const ENEMIES: readonly RaidEnemy[] = ['fort', 'gang', 'train']
+/** Le fort, le gang et le train se relaient. */
+export const raidEnemy = (number: number): RaidEnemy => ENEMIES[(number - 1) % ENEMIES.length]!
 /** Lequel des `count` chefs commande cette fois. */
 export const raidChief = (siege: number, count: number): number => Math.floor(chance(siege, 900) * count)
 
@@ -78,4 +84,11 @@ export const weakTurn = (now: number): number => Math.floor(now / RAID.weakMs)
 export function weakSpot(siege: number, turn: number, count: number): number {
   const side = turn % 2, places = Math.ceil((count - side) / 2)
   return side + 2 * Math.floor(chance(siege, turn) * places)
+}
+
+/** Où court la cible du train, parmi ses arrêts `stops` : la même pour tout le groupe. `way` : 1 vers l'avant, -1 vers l'arrière, 0 à l'arrêt. */
+export function runner(siege: number, now: number, stops: readonly number[]): { x: number; way: -1 | 0 | 1 } {
+  const turn = weakTurn(now), from = stops[weakSpot(siege, turn - 1, stops.length)]!, to = stops[weakSpot(siege, turn, stops.length)]!
+  const t = Math.min(1, (now - turn * RAID.weakMs) / RAID.runMs)
+  return { x: from + (to - from) * t, way: t === 1 ? 0 : to > from ? 1 : -1 }
 }

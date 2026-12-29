@@ -511,6 +511,25 @@ body {
   100% { transform: none; }
 }
 .fx-raid-in { animation: raid-in 1.8s linear both; }
+@keyframes raid-loot { 0% { opacity: 0; } 1% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 60px)) rotate(200deg); } 100% { transform: translate(var(--dx), var(--dy)) rotate(380deg); } }
+/* Chaque sac reste caché jusqu'à son envol */
+.fx-raid-loot { animation-name: raid-loot; animation-fill-mode: both; }
+/* Le train blindé : le sol défile, la colline passe, les cavaliers montent et descendent avec leur cheval */
+@keyframes raid-band { to { transform: translateX(calc(-260 * var(--px))); } }
+.fx-raid-band { animation: raid-band 1s linear infinite; will-change: transform; }
+@keyframes raid-hill { from { transform: translateX(calc(520 * var(--px))); } to { transform: translateX(calc(-820 * var(--px))); } }
+.fx-raid-hill { animation: raid-hill 2735ms linear both; will-change: transform; }
+@keyframes raid-chase { from { transform: translateX(calc(300 * var(--px))); } to { transform: none; } }
+.fx-raid-chase { animation: raid-chase 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes raid-rattle { 50% { transform: translateY(calc(-1 * var(--px))); } }
+.fx-raid-rattle { animation: raid-rattle 260ms steps(2) infinite; }
+@keyframes raid-ride {
+  0%, 100% { transform: translateY(calc(-2 * var(--px))); animation-timing-function: step-end; }
+  16.67%, 33.33% { transform: translateY(calc(-4 * var(--px))); animation-timing-function: step-end; }
+  50% { transform: translateY(calc(-2 * var(--px))); animation-timing-function: step-end; }
+  66.67%, 83.33% { transform: none; animation-timing-function: step-end; }
+}
+.fx-raid-ride { animation: raid-ride 480ms infinite; }
 @keyframes raid-idle { 50% { transform: translateY(calc(1 * var(--px))); } }
 .fx-raid-idle { animation: raid-idle 900ms steps(2) infinite; }
 @keyframes raid-wreck {
@@ -769,6 +788,7 @@ body {
 .reduce-motion {
   [class*='fx-legend-'], [class*='fx-raid-'] { animation: none; }
   .fx-raid-ball, .fx-raid-boom { display: none; }
+  .fx-raid-hill { transform: translateX(calc(-150 * var(--px))); }
   .fx-legend-hat, .fx-legend-out { display: none; }
   .fx-snow { animation: none; }
   .fx-point, .fx-target, .fx-forge-pick, .fx-gleam, .fx-glory, [class*='fx-chest-'] { animation: none; }

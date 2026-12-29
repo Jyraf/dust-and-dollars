@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
 import { play } from '../../audio/sound'
 import { getBandit, Sprite } from '../../assets/sprites'
-import { H, HIDEOUT, moodOf, near, W } from '../../assets/street/scene'
+import { H, moodOf, near, W } from '../../assets/street/scene'
 import { PLACES } from '../../assets/street/buildings'
 import { figure, hostagePost, tiedFigure } from '../../assets/street/figures'
 import { PixelSprite } from '../../assets/sprites/PixelSprite'
@@ -20,6 +20,7 @@ import { formatDecimal, formatNumber } from '../../core/numbers/format'
 import { t, tList } from '../../i18n'
 import { useDuel, type Duel } from '../../store/duelStore'
 import { useHeist } from '../../store/heistStore'
+import { raidEnemy } from '../../content/raid'
 import { useRaid } from '../../store/raidStore'
 import { useCalmGame } from '../../store/calm'
 import { useGame } from '../../store/gameStore'
@@ -36,6 +37,7 @@ import { Snow } from './Snow'
 import { Counter } from './Counter'
 import { HeistGang, HeistLoot, HeistTrain } from './HeistCast'
 import { Dizzy, RaidBoss, RaidMates } from './RaidCast'
+import { ChaseGround, ChaseMates, ChaseTrain, RidingBilly } from './RaidTrain'
 import { Labels } from './Labels'
 import { GloryButton } from './GloryButton'
 import { StreakBar } from './StreakBar'
@@ -46,11 +48,13 @@ import { duskTint, StreetView } from './StreetView'
 import { TownAir, TownLife } from './TownLife'
 import { Townsfolk } from './Townsfolk'
 import { useTutorialTarget } from '../tutorial/Tutorial'
-import { useHideout, useStreet } from './useStreet'
+import { LAIRS, useLair, useStreet, type Lair } from './useStreet'
 import { Built, WorkSite } from './WorkSite'
 
 /** Hauteur du ciel ajouté : jusqu'au haut de la rue, même quand elle occupe moins de la moitié de l'écran. */
 const SKY = `max(50%, 100% - ${H} * var(--px) + 2px)`
+
+const lairOf = (number: number): Lair => (raidEnemy(number) === 'train' ? 'prairie' : 'hideout')
 
 /** Rue vide : toujours le même objet, pour ne rien redessiner à chaque tir. */
 const NOTHING: Record<string, number> = {}
@@ -63,7 +67,7 @@ const [BANDIT_X, BANDIT_FEET] = [309, H - 52]
 
 /** Sur grand écran, presque toute la rue. Sur téléphone, un plan serré sur l'action : on fait glisser la rue pour voir le reste. */
 const WIDE_VIEW: View = { visible: 440, focus: W / 2 }
-const PHONE_VIEWS = { street: { visible: 240, focus: 256 }, duel: { visible: 236, focus: 274 }, legend: { visible: 270, focus: 314 }, heist: { visible: 300, focus: 294 }, siege: { visible: 300, focus: 328 } } satisfies Record<string, View>
+const PHONE_VIEWS = { street: { visible: 240, focus: 256 }, duel: { visible: 236, focus: 274 }, legend: { visible: 270, focus: 314 }, heist: { visible: 300, focus: 294 }, siege: { visible: 300, focus: 328 }, chase: { visible: 324, focus: 296 } } satisfies Record<string, View>
 /** Sans y toucher pendant ce temps, la rue revient sur Billy. */
 const PAN_BACK_MS = 2_500
 
@@ -113,14 +117,15 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const raidHits = useRaid((s) => (s.fighting ? s.damage : 0))
   const tiers = useMemo(() => Object.fromEntries(BUILDINGS.map((def) => [def.id, visualTier(buildings[def.id] ?? 0)])), [buildings])
   const { shown, pixels: street, works } = useStreet(tiers, town, scenery)
-  // Le siège se passe loin de la ville, au repaire des bandits.
+  // Le siège se passe loin de la ville : au repaire des bandits, ou derrière le train.
   const gone = useRaid((s) => s.enteredAt > 0)
   const siege = useRaid((s) => s.fighting || s.known)
-  const hideout = useHideout(siege)
-  const pixels = raid ? hideout : street
+  const number = useRaid((s) => s.raid?.number ?? 1), lair = lairOf(number), far = useLair(lair, lairOf(number + 1), siege)
+  const chase = raid && lair === 'prairie'
+  const pixels = raid ? far : street
   const next = useGame((s) => BUILDINGS.find((def) => !tiers[def.id] && isForSale(s.game, def))?.id)
   const visible = shown?.tiers ?? NOTHING
-  const mood = moodOf(raid ? HIDEOUT : shown ?? { mood: town, scenery })
+  const mood = moodOf(raid ? LAIRS[lair] : shown ?? { mood: town, scenery })
 
   const night = useNight()
   const aimed = useTutorialTarget('bandit')
@@ -129,7 +134,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
   const { layer, floatText, dropBills, puff } = useEffectsLayer()
   const box = useRef<HTMLDivElement>(null)
   const phone = usePhone()
-  const view: keyof typeof PHONE_VIEWS = raid ? 'siege' : heist ? 'heist' : duel?.target.kind === 'legend' ? 'legend' : duel ? 'duel' : 'street'
+  const view: keyof typeof PHONE_VIEWS = chase ? 'chase' : raid ? 'siege' : heist ? 'heist' : duel?.target.kind === 'legend' ? 'legend' : duel ? 'duel' : 'street'
   const camera = phone ? PHONE_VIEWS[view] : WIDE_VIEW
   useLayoutEffect(() => {
     const el = box.current!, measure = () => measureStage(el, camera), observer = new ResizeObserver(measure)
@@ -309,6 +314,7 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
         style={{ '--night': night, width: u(W), height: u(H) } as CSSProperties}
       >
         {pixels && <StreetView pixels={pixels} railTier={raid ? 0 : visible.railroad ?? 0} night={night} />}
+        {chase && <ChaseGround night={night} />}
         {!raid && <Labels tiers={visible} />}
         {!raid && <TownAir tiers={visible} dark={night > 0.5} />}
         {/* Face à une légende, les passants courent se cacher. */}
@@ -327,6 +333,8 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
           <DuelCast duel={duel} />
         ) : heist ? (
           <HeistGang heist={heist} />
+        ) : chase ? (
+          <ChaseTrain />
         ) : raid ? (
           <RaidBoss />
         ) : (
@@ -344,13 +352,13 @@ export function Scene({ registerShoot }: { registerShoot: (fn: () => void) => vo
             </button>
           </div>
         )}
-        <RaidMates />
+        {chase ? <ChaseMates /> : <RaidMates />}
         <Companion layer="front" />
-        <div className="absolute" style={at(190, H - 88, 42)}>
+        {chase ? <RidingBilly shots={hitKey + raidHits} /> : <div className="absolute" style={at(190, H - 88, 42)}>
           <Shadow />
           <div className={lost ? 'fx-fall origin-bottom [--fall-lift:-14%] [--fall-side:1]' : ''}><Billy shots={duel ? (duel.hits ? hitKey + duel.hits : 0) : hitKey + (heist?.bags ?? 0) + raidHits} calm={!!duel || !!heist || raid} /></div>
           {raid && <Dizzy />}
-        </div>
+        </div>}
         {heist && <HeistLoot heist={heist} />}
       </div>
       {/* Il neige sur les Rocheuses, et bien plus fort quand le Trappeur blanc arrive. */}

@@ -44,9 +44,12 @@ export const SCENERIES: Record<string, Mood> = {
 }
 /** Le repaire des bandits, où se passe le siège en coop (GDD §9.12). */
 export const HIDEOUT: StreetSpec = { tiers: {}, mood: 0, scenery: 'hideout' }
+/** La grande plaine, où l'on poursuit le train blindé. */
+export const PRAIRIE: StreetSpec = { tiers: {}, mood: 0, scenery: 'plains', bare: true }
 export const moodOf = ({ mood: n, scenery }: Pick<StreetSpec, 'mood' | 'scenery'>): Mood => SCENERIES[scenery ?? ''] ?? MOODS[n % MOODS.length]!
 let mood = MOODS[0]!
 let land: Land | undefined
+let bare = false
 let SKY = mood.sky.map(hex)
 
 /** Mesa : strates horizontales, face gauche au soleil, ravines. */
@@ -56,7 +59,7 @@ function mesa(x: number, y: number, top: number, light: string, dark: string, se
   return mul(c, y - top < 2 ? 1.18 : strata > 0.66 ? 0.88 : strata < 0.3 ? 1.07 : 1)
 }
 /** La montagne de la mine et du tunnel : flancs raides, puis un sommet bien au-dessus du viaduc. */
-const hillTop = (cx: number) => { if (land === 'hideout') return 999; const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
+const hillTop = (cx: number) => { if (land === 'hideout' || bare) return 999; const k = 1 - Math.abs(cx - 104) / 98; return k <= 0 ? 999 : HORIZON - Math.round((Math.min(1, k * 3) * 112 + Math.max(0, k - 0.42) * 40 + smooth(cx / 8 + 40, 9) * 12) / 3) * 3 }
 /** Couleur du lointain, et ce que c'est : la nuit, les étoiles ne brillent que dans le ciel. */
 type Far = 'sky' | 'cloud' | 'rock'
 function background(x: number, y: number): [Rgb, Far] {
@@ -147,7 +150,8 @@ function farGround(x: number, y: number): Rgb {
 export const VIEW = { x: 24, y: 44, w: 220, h: 120 } as const
 /** Le paysage d'une gare, seul : le lointain et le sol à son pied. */
 export function landscape(scenery: string): Uint8ClampedArray<ArrayBuffer> {
-  const before = { mood, land, SKY }
+  const before = { mood, land, SKY, bare }
+  bare = false
   mood = moodOf({ mood: 0, scenery })
   land = mood.land
   SKY = mood.sky.map(hex)
@@ -156,12 +160,12 @@ export function landscape(scenery: string): Uint8ClampedArray<ArrayBuffer> {
     const [x, y] = [VIEW.x + u, VIEW.y + v]
     out.set([...(y < HORIZON ? background(x, y)[0] : farGround(x, y)), 255], (v * VIEW.w + u) * 4)
   }
-  ;({ mood, land, SKY } = before)
+  ;({ mood, land, SKY, bare } = before)
   return out
 }
 
 /** Ce qu'il faut pour dessiner la rue : le palier visuel de chaque bâtiment (0 = absent) et l'ambiance. */
-export interface StreetSpec { tiers: Record<string, number>; mood: number; scenery?: string }
+export interface StreetSpec { tiers: Record<string, number>; mood: number; scenery?: string; /** Le paysage nu, sans la clôture de la rue. */ bare?: boolean }
 /** Le ciel et les lointains d'un côté, le reste de l'autre : le train passe entre les deux. */
 export interface StreetPixels { back: Uint8ClampedArray<ArrayBuffer>; front: Uint8ClampedArray<ArrayBuffer>; nightBack: Uint8ClampedArray<ArrayBuffer>; nightFront: Uint8ClampedArray<ArrayBuffer> }
 /** Ligne du tablier du viaduc et fin de la voie (entrée du tunnel). */
@@ -211,9 +215,10 @@ export function drawStreet(spec: StreetSpec): StreetPixels {
   mood = moodOf(spec)
   paved = spec.tiers.roads ?? 0
   land = mood.land
+  bare = spec.bare ?? false
   SKY = mood.sky.map(hex)
   const owned = Object.keys(spec.tiers).filter((id) => spec.tiers[id]! > 0), has = new Set(owned)
-  const groups = [...(land === 'hideout' ? [] : [fence()]), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
+  const groups = [...(land === 'hideout' || spec.bare ? [] : [fence()]), ...owned.map((id) => building(id, spec.tiers[id]!)).filter((g) => g !== null)]
   // Les enseignes sont tracées vides, puis leurs lettres sont posées par-dessus
   const signs = groups.flatMap((g) => g.prims.filter((p) => p.mat === 'sign').map((p): Sign => { const { text } = p; p.text = ''; return { g, p, text } }))
   const N = W * H, out = new Canvas(W, H), depth = new Float32Array(N), ids = new Int32Array(N), glow = new Uint8Array(N), sky = new Uint8Array(N), color: Rgb[] = new Array(N), kinds: (Far | undefined)[] = new Array(N)

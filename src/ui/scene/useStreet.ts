@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { drawStreet, HIDEOUT, type StreetPixels, type StreetSpec } from '../../assets/street/scene'
+import { drawStreet, HIDEOUT, PRAIRIE, type StreetPixels, type StreetSpec } from '../../assets/street/scene'
 import { reducedMotion } from '../effects/motion'
 
 /** Durée minimale d'un chantier : le dessin est parfois plus rapide, mais on veut voir les travaux. */
@@ -34,16 +34,20 @@ export function renderStreet(spec: StreetSpec): Promise<StreetPixels> {
   }).catch(() => drawStreet(spec))
 }
 
-/** Le repaire des bandits, dessiné d'avance dès que le joueur a un groupe. */
-export function useHideout(wanted: boolean): StreetPixels | null {
-  const [pixels, setPixels] = useState<StreetPixels | null>(null)
+/** Lieux du siège en coop : le repaire des bandits, et la plaine où file le train. */
+export const LAIRS = { hideout: HIDEOUT, prairie: PRAIRIE }
+export type Lair = keyof typeof LAIRS
+/** Le lieu du siège, dessiné d'avance dès que le joueur a un groupe ; puis `next`, celui du siège suivant. */
+export function useLair(lair: Lair, next: Lair, wanted: boolean): StreetPixels | null {
+  const [drawn, setDrawn] = useState<Partial<Record<Lair, StreetPixels>>>({})
+  const missing = [lair, next].find((id) => !drawn[id])
   useEffect(() => {
-    if (!wanted || pixels) return
+    if (!wanted || !missing) return
     let alive = true
-    void renderStreet(HIDEOUT).then((drawn) => alive && setPixels(drawn))
+    void renderStreet(LAIRS[missing]).then((pixels) => alive && setDrawn((all) => ({ ...all, [missing]: pixels })))
     return () => { alive = false }
-  }, [wanted, pixels])
-  return pixels
+  }, [wanted, missing])
+  return drawn[lair] ?? null
 }
 
 interface Street {

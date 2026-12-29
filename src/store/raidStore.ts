@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { cannons, RAID, STAGES, weakDamage } from '../content/raid'
+import { cannons, lastVolley, RAID, STAGES, weakDamage } from '../content/raid'
 import { formatNumber } from '../core/numbers/format'
 import { t } from '../i18n'
 import type { RaidReward } from '../core/engine/raids'
@@ -47,7 +47,8 @@ interface RaidStore {
   enter: () => void
   shoot: (weak: boolean) => 'hit' | 'stunned' | null
   leave: () => void
-  rehearse: () => void
+  /** `number` : numéro du premier siège de l'essai, qui décide de l'ennemi. */
+  rehearse: (number?: number) => void
   skipStage: () => void
   endRehearsal: () => void
   /** Un pas de la boucle. */
@@ -79,7 +80,8 @@ export const friendsHere = (raid: Raid | null): number => raid?.fighters.filter(
 export const siegeOpen = (raid: Raid | null): raid is Raid => !!raid && raid.stage < STAGES
 /** Vie restante de l'étape, avec les tirs du joueur que le serveur ne connaît pas encore. */
 export const hpLeft = (raid: Raid, damage: number): number => Math.max(0, raid.left - Math.max(0, damage - (myFighter(raid)?.damage ?? 0)))
-export const gunsNow = (raid: Raid, calmUntil: number, now: number) => (now < calmUntil ? 'calm' : cannons(raid.id, now))
+/** Une salve partie pendant le répit ne compte pas : on n'arrive jamais au milieu. */
+export const gunsNow = (raid: Raid, calmUntil: number, now: number) => (Math.min(now, lastVolley(raid.id, now)) < calmUntil ? 'calm' : cannons(raid.id, now))
 
 export const useRaid = create<RaidStore>((set, get) => {
   const pace = (): number => {
@@ -212,7 +214,7 @@ export const useRaid = create<RaidStore>((set, get) => {
       step()
     },
 
-    rehearse: () => {
+    rehearse: (number = 1) => {
       if (get().fighting || useGame.getState().eventsPaused) return
       // L'essai continue où on l'avait laissé.
       if (fake) {
@@ -222,7 +224,7 @@ export const useRaid = create<RaidStore>((set, get) => {
         return
       }
       const { name, skin = '', gear = '' } = toScore(useGame.getState().game)
-      fake = rehearse({ name, skin, gear }, Date.now())
+      fake = rehearse({ name, skin, gear }, Date.now(), number)
       set({ rehearsing: true })
       step()
       // La réponse arrive au tour suivant.
