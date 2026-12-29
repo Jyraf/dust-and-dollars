@@ -10,6 +10,8 @@ import { useUi } from './uiStore'
 /** Synchro entre appareils (GDD §15.10). Le code reste dans ce navigateur : il n'est jamais dans la partie exportée. */
 const LINK_KEY = 'dust-and-dollars:sync'
 const EVERY_MS = 60_000
+/** Échecs pendant ce temps : on prévient le joueur, qui croit sa partie en lieu sûr. */
+const STUCK_MS = 5 * 60_000
 
 export type SyncStatus = 'idle' | 'busy' | 'ok' | 'offline' | 'full' | 'unknown' | 'badCode' | 'outdated' | 'gone' | 'duel'
 
@@ -26,6 +28,8 @@ interface SyncStore {
   link: SyncLink | null
   status: SyncStatus
   lastOk: number
+  /** La partie n'arrive plus en ligne depuis un moment. */
+  stuck: boolean
   choice: SyncChoice | null
   enable: () => Promise<void>
   join: (text: string) => Promise<void>
@@ -51,6 +55,9 @@ const actions = () => playerActions(useGame.getState().game)
 
 export const useSync = create<SyncStore>((set, get) => {
   let running = false
+  /** Départ demandé pendant un échange : la dernière version doit partir aussi. */
+  let leftDuring = false
+  let failingSince = 0
 
   const keep = (link: SyncLink | null) => {
     const store = gameStorage()
@@ -60,14 +67,24 @@ export const useSync = create<SyncStore>((set, get) => {
   }
   const read = (remote: RemoteSave) => parseExport(remote.data, Date.now(), createRng(Date.now()))
 
-  /** Remplace la partie d'ici ; l'ancienne reste récupérable par « Annuler le dernier import ». */
-  const take = (code: string, loaded: LoadedSave, rev: number): boolean => {
-    if (!useGame.getState().importSave(loaded)) {
+  const done = () => {
+    failingSince = 0
+    set({ status: 'ok', lastOk: Date.now(), stuck: false })
+  }
+  const fail = (status: 'offline' | 'full' | 'outdated') => {
+    failingSince ||= Date.now()
+    // Une page trop ancienne ne se remettra pas toute seule.
+    set({ status, stuck: status === 'outdated' || Date.now() - failingSince >= STUCK_MS })
+  }
+
+  /** Remplace la partie d'ici ; l'ancienne est mise de côté. */
+  const take = (code: string, loaded: LoadedSave, rev: number, auto = false): boolean => {
+    if (!useGame.getState().importSave(loaded, auto)) {
       set({ status: 'duel' })
       return false
     }
     keep({ code, rev, actions: actions() })
-    set({ status: 'ok', lastOk: Date.now() })
+    done()
     useUi.getState().pushSynced()
     return true
   }
@@ -84,20 +101,22 @@ export const useSync = create<SyncStore>((set, get) => {
     if (get().link?.code !== link.code) return
     if (reply.type === 'saved') {
       keep({ code: link.code, rev: reply.rev, actions: sent })
-      set({ status: 'ok', lastOk: Date.now() })
+      done()
     } else if (reply.type === 'newer') {
       const result = read(reply.remote)
-      if (!result.ok) return set({ status: 'outdated' })
+      if (!result.ok) return fail('outdated')
       const { rev, updatedAt } = reply.remote
       const ours = rev === link.rev + 1 && link.sent !== undefined && playerActions(result.state) === link.sent
       if (ours) return send({ code: link.code, rev, actions: link.sent! }, leaving)
-      if (decide(link, rev, actions() !== link.actions) === 'take') take(link.code, result, rev)
+      const decision = decide(link, useGame.getState().game, result.state)
+      if (decision === 'send') return send({ ...link, rev }, leaving)
+      if (decision === 'take') take(link.code, result, rev, true)
       else set({ status: 'idle', choice: { code: link.code, remote: result, rev, updatedAt, joining: false } })
     } else if (reply.type === 'unknown') {
       // Effacée depuis un autre appareil : on ne la recrée pas dans son dos.
       keep(null)
       set({ status: 'gone' })
-    } else set({ status: reply.type === 'full' ? 'full' : 'offline' })
+    } else fail(reply.type === 'full' ? 'full' : 'offline')
   }
 
   const alone = async (work: () => Promise<void>) => {
@@ -114,6 +133,7 @@ export const useSync = create<SyncStore>((set, get) => {
     link: syncAvailable ? readLink() : null,
     status: 'idle',
     lastOk: 0,
+    stuck: false,
     choice: null,
 
     enable: () =>
@@ -126,7 +146,7 @@ export const useSync = create<SyncStore>((set, get) => {
         const reply = await sendSave(code, game.exportSave(), 0)
         if (reply.type !== 'saved') return set({ status: reply.type === 'full' ? 'full' : 'offline' })
         keep({ code, rev: reply.rev, actions: sent })
-        set({ status: 'ok', lastOk: Date.now() })
+        done()
       }),
 
     join: (text) =>
@@ -145,7 +165,14 @@ export const useSync = create<SyncStore>((set, get) => {
     sync: async (leaving = false) => {
       const { link, choice } = get()
       if (!link || choice || useGame.getState().takenOver) return
+      if (running) {
+        leftDuring ||= leaving
+        return
+      }
       await alone(() => send(link, leaving))
+      if (!leftDuring) return
+      leftDuring = false
+      await get().sync(true)
     },
 
     choose: async (which) => {
@@ -156,6 +183,8 @@ export const useSync = create<SyncStore>((set, get) => {
         if (take(choice.code, choice.remote, choice.rev)) set({ choice: null })
         return
       }
+      // Celle en ligne va être remplacée : elle reste récupérable ici.
+      useGame.getState().shelve(choice.remote)
       keep({ code: choice.code, rev: choice.rev, actions: '' })
       set({ choice: null })
       await get().sync()
@@ -163,7 +192,8 @@ export const useSync = create<SyncStore>((set, get) => {
 
     unlink: () => {
       keep(null)
-      set({ status: 'idle', choice: null })
+      failingSince = 0
+      set({ status: 'idle', choice: null, stuck: false })
     },
 
     removeOnline: () =>

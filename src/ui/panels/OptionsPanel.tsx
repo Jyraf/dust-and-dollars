@@ -202,8 +202,8 @@ function ImportSave() {
   const [message, setMessage] = useState<string | null>(null)
   const duelling = useGame((s) => s.eventsPaused)
   const importSave = useGame((s) => s.importSave)
-  const undoImport = useGame((s) => s.undoImport)
-  const canUndo = useGame((s) => s.canUndoImport())
+  const restore = useGame((s) => s.restore)
+  const [shelf, setShelf] = useState(() => useGame.getState().shelf())
 
   const file = useRef<HTMLInputElement>(null)
   const read = (value: string) => setResult(parseExport(value, Date.now(), createRng(Date.now())))
@@ -268,6 +268,7 @@ function ImportSave() {
               onClick={() => {
                 if (!importSave(result)) return
                 edit('')
+                setShelf(useGame.getState().shelf())
                 setMessage(t('options.imported'))
               }}
             >
@@ -277,19 +278,33 @@ function ImportSave() {
         </div>
       )}
       {message && <p className="font-bold text-good" role="status">{message}</p>}
-      {canUndo && (
-        <button
-          type="button"
-          className={BUTTON}
-          disabled={duelling}
-          onClick={() => {
-            if (!window.confirm(t('options.undoConfirm'))) return
-            undoImport()
-            setMessage(t('options.undone'))
-          }}
-        >
-          {t('options.undoImport')}
-        </button>
+      {shelf.length > 0 && (
+        <div className="space-y-1">
+          <h4 className="font-bold">{t('options.shelf')}</h4>
+          <p className="text-xs">{t('options.shelfHelp')}</p>
+          <ul className="space-y-1">
+            {shelf.map((s) => (
+              <li key={s.id} className="flex items-center justify-between gap-2 rounded border border-line/40 bg-surface px-2 py-1">
+                <span className="min-w-0 text-xs">
+                  <b className="block text-sm">{s.town} (n° {s.towns + 1})</b>
+                  {formatNumber(s.earned)} $, {new Date(s.savedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}
+                </span>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={duelling}
+                  onClick={() => {
+                    if (!window.confirm(t('options.shelfConfirm', { town: s.town }))) return
+                    setMessage(t(restore(s.id) ? 'options.shelfDone' : 'options.shelfFailed'))
+                    setShelf(useGame.getState().shelf())
+                  }}
+                >
+                  {t('options.shelfTake')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Section>
   )

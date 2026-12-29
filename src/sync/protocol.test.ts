@@ -5,8 +5,6 @@ import { createRng } from '../core/rng'
 import { createInitialState } from '../core/state/initialState'
 import { decide, newCode, playerActions, readCode, showCode, type SyncLink } from './protocol'
 
-const link: SyncLink = { code: '', rev: 4, actions: '' }
-
 describe('synchro', () => {
   it('le code se recopie sans piège', () => {
     const code = newCode()
@@ -16,10 +14,15 @@ describe('synchro', () => {
     expect(readCode('trop court')).toBeNull()
   })
 
-  it('ne demande que si les deux appareils ont joué', () => {
-    expect(decide(link, 4, true)).toBe('send')
-    expect(decide(link, 5, false)).toBe('take')
-    expect(decide(link, 5, true)).toBe('ask')
+  it('ne demande que si les deux appareils ont joué, ou si la partie en ligne recule', () => {
+    const rng = createRng(1), start = createInitialState(0, rng)
+    const one = clickBandit(start, rng).state, two = clickBandit(one, rng).state
+    const link: SyncLink = { code: '', rev: 4, actions: playerActions(one) }
+    expect(decide(link, one, two)).toBe('take')
+    expect(decide(link, two, one)).toBe('send')
+    expect(decide(link, two, clickBandit(two, rng).state)).toBe('ask')
+    expect(decide(link, one, start)).toBe('ask')
+    expect(decide(link, one, createInitialState(1, rng))).toBe('ask')
   })
 
   it('le temps qui passe n’est pas une action ; un tir, si', () => {

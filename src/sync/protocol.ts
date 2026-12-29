@@ -42,10 +42,23 @@ export function playerActions({ run, layer1, permanent }: GameState): string {
   return [permanent.createdAt, stats.clicks, stats.buildingsBought, sum(run.equipment) + sum(permanent.mythics), sum(layer1.nodes), layer1.townsFounded, stats.eventsCaught, stats.tumbleweedsCaught, stats.duelsWon, stats.duelsLost, permanent.companion.active].join('/') + permanent.league.group
 }
 
-export type Decision = 'send' | 'take' | 'ask'
+/** Vrai si `game` ne peut pas être la suite de `before` : autre partie, ou compteur qui a reculé. */
+export function goesBack(game: GameState, before: GameState): boolean {
+  const [a, b] = [game.permanent, before.permanent]
+  if (a.createdAt !== b.createdAt || game.layer1.townsFounded < before.layer1.townsFounded) return true
+  const counters = ['clicks', 'buildingsBought', 'eventsCaught', 'duelsWon', 'duelsLost'] as const
+  return counters.some((key) => a.stats[key] < b.stats[key])
+}
 
-/** `rev` : version en ligne ; `acted` : le joueur a agi ici depuis le dernier échange. */
-export function decide(link: SyncLink, rev: number, acted: boolean): Decision {
-  if (rev === link.rev) return 'send'
-  return acted ? 'ask' : 'take'
+export type Decision = 'send' | 'take' | 'ask'
+/** Au-delà, ce que l'autre appareil a gagné tout seul mérite une question. */
+const IDLE_GAIN = 1.5
+
+/** La partie en ligne a changé depuis notre dernier échange : que faire ? */
+export function decide(link: SyncLink, local: GameState, remote: GameState): Decision {
+  // Rien fait ici : on prend la suite, si c'en est bien une.
+  if (playerActions(local) === link.actions) return goesBack(remote, local) ? 'ask' : 'take'
+  // Rien fait là-bas : c'est un appareil resté ouvert tout seul, la partie d'ici est la suite.
+  const idle = playerActions(remote) === link.actions && remote.permanent.stats.totalEarned.lte(local.permanent.stats.totalEarned.mul(IDLE_GAIN))
+  return idle ? 'send' : 'ask'
 }

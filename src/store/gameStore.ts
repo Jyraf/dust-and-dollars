@@ -55,7 +55,7 @@ import { setDefaultNumberStyle } from '../core/numbers/format'
 import { createRng } from '../core/rng'
 import { exportSave } from '../core/save/codec'
 import type { LoadedSave } from '../core/save/serialize'
-import { claimSave, clearSave, ownsSave, readSave, stashSave, STASH_KEY, takeStash, writeSave, type KeyValueStore } from '../core/save/storage'
+import { claimSave, clearSave, ownsSave, dropShelved, listShelf, readSave, readShelved, shelve, writeSave, type KeyValueStore, type ShelfItem } from '../core/save/storage'
 import { createInitialState } from '../core/state/initialState'
 import { BUILDINGS_BY_ID } from '../content/buildings'
 import type { BuyMode, GameState, Settings } from '../core/state/types'
@@ -182,9 +182,13 @@ interface GameStore {
   debugMultiplyDollars: (factor: number) => void
   exportSave: () => string
   /** Remplace la partie par une partie importée (déjà validée) ; l'ancienne est mise de côté. */
-  importSave: (loaded: LoadedSave) => boolean
-  canUndoImport: () => boolean
-  undoImport: () => void
+  /** `auto` : suite de cette partie jouée sur un autre appareil. La partie remplacée est mise de côté. */
+  importSave: (loaded: LoadedSave, auto?: boolean) => boolean
+  /** Parties mises de côté (GDD §15.5). */
+  shelf: () => ShelfItem[]
+  shelve: (loaded: LoadedSave) => void
+  /** Reprend une partie mise de côté ; celle en cours prend sa place. */
+  restore: (id: number) => boolean
   updateSettings: (patch: Partial<Settings>) => void
   /** La partie vient d'être copiée ou téléchargée. */
   backupDone: () => void
@@ -585,27 +589,39 @@ export const useGame = create<GameStore>((set, get) => ({
 
   exportSave: () => exportSave(get().game, Date.now()),
 
-  importSave: (loaded) => {
+  importSave: (loaded, auto = false) => {
     const store = storage()
     // Ni pendant un duel, ni si un autre onglet a la main.
     if (get().eventsPaused || !get().checkOwnership()) return false
     get().save()
-    if (store) stashSave(store)
+    if (store) shelve(store, get().game, Date.now(), auto)
     const { state, report } = applyOffline(loaded.state, Date.now() - loaded.savedAt)
     set({ game: commit(state), speed: 1, events: createEvents(rng), offlineReport: report })
     get().save()
     return true
   },
 
-  canUndoImport: () => storage()?.getItem(STASH_KEY) != null,
-
-  undoImport: () => {
+  shelf: () => {
     const store = storage()
-    if (!store || get().eventsPaused || !get().checkOwnership()) return
-    const loaded = takeStash(store, Date.now(), rng)
-    if (!loaded) return
+    return store ? listShelf(store) : []
+  },
+
+  shelve: (loaded) => {
+    const store = storage()
+    if (store && get().checkOwnership()) shelve(store, loaded.state, loaded.savedAt)
+  },
+
+  restore: (id) => {
+    const store = storage()
+    if (!store || get().eventsPaused || !get().checkOwnership()) return false
+    const loaded = readShelved(store, id, Date.now(), rng)
+    if (!loaded) return false
+    // Retirée d'abord : celle en cours prend sa place sans en chasser une autre.
+    dropShelved(store, id)
+    shelve(store, get().game, Date.now())
     set({ game: commit(loaded.state), speed: 1, events: createEvents(rng), offlineReport: null })
     get().save()
+    return true
   },
 
   updateSettings: (patch) => {

@@ -1393,7 +1393,7 @@ Mesure de l'étape 2 (historique). Mesure de l'étape 2 (bâtiments seuls, joueu
 - **Son** : bruitages oui ou non, volume.
 - Les réglages d'affichage et de son survivent à une réinitialisation.
 - **Export** : fichier texte à télécharger (`dust-and-dollars-<ville>-<date>.txt`), ou copie dans le presse-papiers ; si le navigateur refuse, le texte reste affiché pour une copie à la main.
-- **Import** : un fichier ou un texte collé, d'abord lu et résumé (ville, $, succès, date), puis confirmé. La partie remplacée est mise de côté : « Annuler le dernier import » la rend, jusqu'à l'import suivant. Le temps écoulé depuis l'export compte comme une absence (section 11). Impossible pendant un duel.
+- **Import** : un fichier ou un texte collé, d'abord lu et résumé (ville, $, succès, date), puis confirmé. La partie remplacée est mise de côté (v1.37.2) : les Options listent les cinq dernières, avec ville, fortune et date. En reprendre une met celle en cours de côté à sa place ; seul « Tout effacer » vide la liste.
 - **Réinitialisation complète** : double confirmation (« Tu vas tout perdre, même ton chapeau. »).
 
 ### 14.6 Son
@@ -1530,7 +1530,11 @@ Facultative : sans elle, le jeu n'envoie rien. Elle n'apparaît dans les Options
 
 - **Identité** : pas de compte. « Activer la synchro » tire au hasard un code de 20 caractères (100 bits), et un code = une partie. L'autre appareil se relie avec le lien `…#sync=CODE` ou en tapant le code. Le serveur ne garde que l'empreinte SHA-256 du code, la partie, un numéro de version et une date. Un code perdu n'est pas récupérable, sauf depuis un appareil encore relié.
 - **Échanges** : l'appareil qu'on regarde envoie sa partie à l'ouverture, toutes les minutes et en partant. Un onglet masqué n'envoie plus rien.
-- **Conflits** : chaque envoi cite la version dont il part ; le serveur refuse s'il en a une plus récente et la renvoie. Si le joueur n'a rien fait ici depuis le dernier échange, la partie en ligne est reprise sans question. Sinon, une fenêtre compare les deux (ville, fortune, succès, temps de jeu) et il choisit. La partie remplacée ici reste récupérable (« Annuler le dernier import »).
+- **Conflits** : chaque envoi cite la version dont il part ; le serveur refuse s'il en a une plus récente et la renvoie. Trois cas (v1.37.2) :
+  - rien fait ici depuis le dernier échange : la partie en ligne est reprise sans question, sauf si elle recule (autre partie, moins de villes, de tirs, de bâtiments achetés, d'événements ou de duels) ;
+  - rien fait là-bas (appareil resté ouvert tout seul) : la partie d'ici la remplace, sauf si l'autre a gagné plus de 1,5 fois sa fortune ;
+  - sinon, une fenêtre compare les deux (ville, fortune, succès, temps de jeu) et le joueur choisit. Celle qui n'est pas choisie est mise de côté sur cet appareil, quel que soit le choix. Les reprises sans question n'occupent qu'une place de plus.
+- **Panne** : après cinq minutes d'échecs, ou si la page est trop ancienne, une bulle prévient que la partie n'est plus enregistrée en ligne et propose un fichier.
 - **Sécurités** : un envoi sans réponse est reconnu au suivant ; une partie d'une version plus récente du jeu n'est jamais écrasée ; « Tout effacer » délie l'appareil au lieu de vider la partie en ligne ; le code n'est jamais dans la partie exportée. Le rappel de sauvegarde (15.5) se tait sur un appareil relié.
 - **Serveur** (`server/`) : un Worker Cloudflare et une base D1. Garde-fous : 60 ko par partie, 2 000 parties, 60 requêtes par minute et par adresse. Offre gratuite au 2026-12-22 : 100 000 requêtes et 100 000 écritures par jour, 5 Go. Le siège en coop (9.12) a sa propre limite, 300 requêtes par minute et par adresse, pour plusieurs joueurs sous le même toit ; un quart d'heure de siège coûte environ 450 requêtes et autant d'écritures par joueur.
 - **Code** : règles dans `src/sync/`, déroulement dans `store/syncStore.ts`, écrans `SyncDialog.tsx` et `SyncOptions.tsx`.
@@ -1652,3 +1656,4 @@ Chaque étape se termine par un jeu jouable, des tests verts et la mise à jour 
 | 2026-12-28 | **v1.36** : compagnons mythiques (6.7), sur une idée du joueur : complicité par animal, rodéo de huit secondes, tenue, talent doublé et étoiles sans fin. Rythme presque inchangé : 10ᵉ ville entre 19,2 et 20,4 h sur quatre parties simulées. |
 | 2026-12-28 | **v1.37** : étoiles sans limite pour les alliés mythiques (6.8), à la demande du joueur. Rythme des dix premières villes inchangé en simulation. Corrigé : la morsure du serpent mythique annonçait ×2 au lieu de ×3. |
 | 2026-12-28 | **v1.37.1** : le délai après un duel perdu contre un ravisseur ne comptait que le temps de jeu ouvert ; il s'écoule maintenant aussi pendant une absence ou un rechargement. |
+| 2026-12-29 | **v1.37.2** : un ami a perdu une partie en changeant d'appareil. La synchro ne reprend plus sans question une partie moins avancée, un PC resté ouvert ne provoque plus de faux choix, les cinq dernières parties remplacées sont récupérables (15.5) et une panne de synchro se voit (15.10). |

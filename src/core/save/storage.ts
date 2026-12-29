@@ -1,5 +1,7 @@
 import type { Rng } from '../rng'
+import { Decimal } from '../numbers/decimal'
 import type { GameState } from '../state/types'
+import type { RawSave } from './migrations'
 import { deserializeSave, serializeState, type LoadedSave } from './serialize'
 
 /** Accès au stockage, injecté pour rester testable (localStorage en jeu, Map en test). */
@@ -11,9 +13,12 @@ export interface KeyValueStore {
 
 export const SAVE_KEY = 'dust-and-dollars:save'
 export const BACKUP_KEY = 'dust-and-dollars:backup'
-/** Identifiant de l'onglet qui a la main sur la sauvegarde. */
-/** Partie mise de côté avant un import, pour pouvoir l'annuler. */
+/** Ancienne mise de côté, à une seule place (jusqu'à la v1.37.1) : toujours lue. */
 export const STASH_KEY = 'dust-and-dollars:before-import'
+/** Parties remplacées, la plus récente d'abord (GDD §15.5). */
+export const SHELF_KEY = 'dust-and-dollars:shelf'
+export const SHELF_SIZE = 5
+/** Identifiant de l'onglet qui a la main sur la sauvegarde. */
 export const OWNER_KEY = 'dust-and-dollars:owner'
 
 /**
@@ -48,23 +53,74 @@ export function readSave(store: KeyValueStore, now: number, rng: Rng): LoadedSav
   return null
 }
 
-/** Met la sauvegarde actuelle de côté. */
-export function stashSave(store: KeyValueStore): void {
-  const current = store.getItem(SAVE_KEY)
-  if (current) store.setItem(STASH_KEY, current)
+/** Partie remplacée. `auto` : par la suite jouée ailleurs, donc sans rien perdre ; une seule est gardée. */
+interface Shelved {
+  id: number
+  auto: boolean
+  save: RawSave
+}
+export interface ShelfItem {
+  id: number
+  savedAt: number
+  town: string
+  towns: number
+  earned: Decimal
 }
 
-/** Reprend la partie mise de côté (et l'oublie), ou null. */
-export function takeStash(store: KeyValueStore, now: number, rng: Rng): LoadedSave | null {
-  const text = store.getItem(STASH_KEY)
-  if (!text) return null
-  const loaded = deserializeSave(JSON.parse(text), now, rng)
+function readShelf(store: KeyValueStore): Shelved[] {
+  const parse = <T>(key: string): T | null => {
+    try {
+      return JSON.parse(store.getItem(key) ?? 'null') as T | null
+    } catch {
+      return null
+    }
+  }
+  const list = parse<Shelved[]>(SHELF_KEY), old = parse<RawSave>(STASH_KEY)
+  const items = Array.isArray(list) ? list.filter((s) => s?.save?.state) : []
+  return old?.state ? [...items, { id: 0, auto: false, save: old }] : items
+}
+
+function writeShelf(store: KeyValueStore, items: Shelved[]): void {
+  store.setItem(SHELF_KEY, JSON.stringify(items))
   store.removeItem(STASH_KEY)
-  return loaded
+}
+
+/** Met une partie de côté. Les reprises automatiques n'occupent qu'une place : elles ne chassent pas les autres. */
+export function shelve(store: KeyValueStore, state: GameState, savedAt: number, auto = false): void {
+  const items = readShelf(store)
+  const item = { id: Math.max(0, ...items.map((s) => s.id)) + 1, auto, save: serializeState(state, savedAt) }
+  const chosen = [item, ...items].filter((s) => !s.auto).slice(0, SHELF_SIZE)
+  const lastAuto = [item, ...items].find((s) => s.auto)
+  writeShelf(store, [...chosen, ...(lastAuto ? [lastAuto] : [])].sort((a, b) => b.id - a.id))
+}
+
+export function listShelf(store: KeyValueStore): ShelfItem[] {
+  return readShelf(store).map(({ id, save }) => {
+    const { layer1, permanent } = save.state as { layer1?: { townName?: string; townsFounded?: number }; permanent?: { stats?: { totalEarned?: string } } }
+    const earned = new Decimal(String(permanent?.stats?.totalEarned ?? '0').replace(/^D:/, ''))
+    return { id, savedAt: save.savedAt, town: layer1?.townName ?? '?', towns: layer1?.townsFounded ?? 0, earned }
+  })
+}
+
+/** Lit une partie mise de côté, sans l'enlever. */
+export function readShelved(store: KeyValueStore, id: number, now: number, rng: Rng): LoadedSave | null {
+  const item = readShelf(store).find((s) => s.id === id)
+  if (!item) return null
+  try {
+    return deserializeSave(item.save, now, rng)
+  } catch (error) {
+    console.warn('Partie mise de côté illisible :', error)
+    return null
+  }
+}
+
+export function dropShelved(store: KeyValueStore, id: number): void {
+  writeShelf(store, readShelf(store).filter((s) => s.id !== id))
 }
 
 export function clearSave(store: KeyValueStore): void {
   store.removeItem(SAVE_KEY)
   store.removeItem(BACKUP_KEY)
+  store.removeItem(SHELF_KEY)
   store.removeItem(STASH_KEY)
 }
